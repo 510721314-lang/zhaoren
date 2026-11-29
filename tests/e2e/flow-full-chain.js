@@ -100,6 +100,7 @@ function assertOk(step, r, extra) {
       content_options: ['排队代办'],
       start_time: Date.now() + 2 * 3600 * 1000, duration_h: 1,
       location: { name: '测试地点', address: '测试地点', latitude: 39.9042, longitude: 116.4074, city: '成都' },
+      service_address: '测试地点',
       publish_location: { latitude: 39.9042, longitude: 116.4074 },
       project_attr: 'commercial', match_mode: 'broadcast',
       aa_tier: '0-50', aa_promise_checked: true, disclaimer_signed: true,

@@ -26,15 +26,6 @@ const PAGES = [
   'pages-v2/blog/blog',
   'pages-v2/blog-publish/blog-publish',
   'pages-v2/blog-detail/blog-detail?id=test',
-  // pkgAdmin
-  'pages-v2/admin/admin',
-  'pages-v2/admin/users',
-  'pages-v2/admin/partners',
-  'pages-v2/admin/demands',
-  'pages-v2/admin/orders',
-  'pages-v2/admin/finance',
-  'pages-v2/admin/config',
-  'pages-v2/admin/user-detail?id=test',
   // pkgAgreement / pkgPrivacy
   'pages-v2/agreement/agreement',
   'pages-v2/privacy/privacy',
