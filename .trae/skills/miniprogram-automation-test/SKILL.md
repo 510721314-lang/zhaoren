@@ -229,3 +229,10 @@ async function callCloud(mp, name, event, mockOpenid) {
 ### 异常兜底
 
 catch 块必须 `force_set_env(prod)` 切回生产环境，防止 env 永久留在 dev。残留数据靠下次运行的前置 purge 清理。
+
+### 实测真值纪律（2026-11-29，与规则 §48 对齐）
+
+- **环境切换不信脚本日志**：catch / 收尾 `force_set_env(prod)` 后，脚本打印的 PASS 只作旁证；**必须独立直读 DB 核对**——连 DevTools 调 `wx.cloud.callFunction({name:'init-db', data:{action:'quick_check'}})`，读 `result.config.env` / `result.mock_gate.env` 均为 `prod` 才算切回成功。曾出现脚本 [1] 打印 `from=dev to=dev`（上次未切回）而 [17] 打印 PASS 的矛盾，独立回读才定真值。
+- **模拟器取不到的性能指标必须标「未测」，禁编造**：DevTools 模拟器下 `wx.getPerformance().getEntries()` 不填充 appLaunch entry、`timeOrigin=undefined`。冷启精确耗时 / setData 频次 / 内存 / Audits 评分只能**真机**或**开发者工具 GUI**（规则 §47）取；reLaunch 后的 firstRender 是页面渲染耗时，不是冷启动。取不到的指标在报告里如实标「未测（模拟器限制）」。
+- **e2e 导航 FAIL 先双侧核实，排除脚本清单漂移**：页面 FAIL 先查 ①`app.json` 是否注册该路径 ②文件系统该目录/文件是否存在。两者皆无 = 脚本清单过时（如 admin 页已迁 admin-web），修脚本清单，**勿报产品缺陷**；两者皆有仍 FAIL 才可能是产品缺陷，需进一步复现。
+- **运行时产物不入库**：`tests/e2e/.last-testdata.json`（造单 _id 点名清理登记）、`tests/e2e/artifacts/`（日志/截图）均为运行时产物，已 gitignore；新增同类产物须同步加忽略，勿提交。

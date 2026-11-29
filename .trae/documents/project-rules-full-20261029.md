@@ -836,3 +836,23 @@ alwaysApply: true
 - 实证：2026-11-27 connect OK 后 currentPage / reLaunch / systemInfo 全报 lost，轮询 120s 无果；用户决定改手工。
 
 - 与既有规则关系：本会话能力边界（无 computer-use MCP，RequestAuthorization 两次 invalid_service）属环境相关，不固化为通用规则；本节只固化可复用的入口/连接结论。core §47 为本节摘要。
+## 48. e2e 与性能实测的真值纪律（2026-11-29 实证新增）
+
+> 背景：2026-11-29 执行四项整改时，在 flow-full-chain 全链路回归与性能基线实测中踩三个坑，固化为通用真值纪律，防止「脚本说成功=真成功」「模拟器取不到=编造数字」「e2e 报 FAIL=产品缺陷」三类假阳性。
+
+**R1 环境切换不信脚本日志，必须独立回读 DB**：
+- 现象：flow-full-chain 脚本 [1] 打印 `from=dev to=dev`（说明上次运行 catch 切 prod 可能未生效），[17] 打印 `force_set_env(prod) PASS`。若只信脚本 PASS 就宣称「已切回 prod」，env 实际可能仍留在 dev。
+- 纪律：任何 `force_set_env` 操作后（尤其测试收尾切回 prod），**必须独立直读 DB 核对**：连 DevTools 调 `wx.cloud.callFunction({name:'init-db', data:{action:'quick_check'}})`，读 `result.config.env` / `result.mock_gate.env`，确认两者均为 `prod`。脚本日志的 PASS 只作旁证，不作准据（与 §44 push 不凭 exit code、须 ls-remote 实证同构）。
+- 实证（2026-11-29）：一次性脚本连 DevTools 调 quick_check，回读 `config_env=prod, mock_gate_env=prod, mock_gate_status=BLOCK`（status=BLOCK 是本期模拟支付设计态，非本次引入），EXIT=0，确认环境安全后才宣称切回完成。
+
+**R2 模拟器取不到的性能指标必须标「未测」，禁止编造**：
+- 现象：性能基线实测时，DevTools 模拟器下 `wx.getPerformance().getEntries()` 返回空数组，`getEntriesByType('appLaunch')` 空，`timeOrigin=undefined`——模拟器不填充 appLaunch entry。只有 reLaunch 导航后能取到 `render/firstRender`（duration≈1003ms）/FCP/LCP/resource。
+- 纪律：**冷启精确耗时 / setData 频次 / 内存占用 / Audits 评分**只能在**真机**或**开发者工具 GUI**（§47）取数；模拟器取不到的指标，报告里必须如实标注「未测（模拟器限制）」，**禁止编造/估算数字填入性能报告或台账**。reLaunch 后的 firstRender 是页面渲染耗时，不是冷启动耗时，标注时须区分采样条件。
+- 实证（2026-11-29）：探针 `tests/e2e/perf-baseline-probe.js` 实测 getEntries() 总数=0、appLaunch 0 条、timeOrigin=undefined；报告 `docs/perf-baseline-20261129.md` 对冷启/setData/内存/Audits 四项标注「未测」，未编造。
+
+**R3 e2e 报页面 FAIL 先双侧核实，排除脚本清单漂移再判产品缺陷**：
+- 现象：run-all 报告把 8 个 `pages-v2/admin/*` 导航 FAIL 归因为「产品缺陷」。但双侧核实：①`app.json` 无 admin 页面注册；②文件系统无 `pages-v2/admin/` 目录——admin 页已从小程序端迁移至 admin-web，是 `smoke-pages.js` 页面清单过时，不是产品缺陷。
+- 纪律：e2e 导航类 FAIL，先做双侧核实——**app.json 是否注册该路径** + **文件系统该页面目录/文件是否存在**。两者皆无 = 脚本清单过时漂移，修脚本清单，不要报成产品缺陷；两者皆有但仍 FAIL = 才可能是产品缺陷，需进一步复现。
+- 实证（2026-11-29）：smoke-pages.js 移除 8 个过时 admin 路径（45→37 页），重跑 37/37 PASS，无 FAIL。
+
+**与既有规则关系**：R1 与 §42（e2e force_set_env 前置 purge）互补——§42 管「跑前」，R1 管「跑后收尾验证」；R2 与 §46（verify 真值判定）、§47（Audits 仅 GUI）同属「真值/诚实」系列；R3 防 e2e 误报。core §48 为本节摘要。

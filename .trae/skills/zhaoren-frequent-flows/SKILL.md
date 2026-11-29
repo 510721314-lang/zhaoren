@@ -448,6 +448,7 @@ Invoke-RestMethod -Uri ".../api" -Method Post -Headers @{'X-Admin-Key'=$k;'Conte
 | 直连 / HTTP1.1 / 代理三种方式都 `Connection was reset` | **443 被中间网络重置**，并非全断网（2026-11-08 实测：`ssh -T git@github.com` 返回 `Permission denied (publickey)` ⇒ 22 端口可达） | 先 `Test-Path ~/.ssh/id_*`：本机无密钥时 SSH 通道不可用，只能 a) 起 7890 代理 b) 新建密钥并在 GitHub 添加 c) 换网；**禁止继续盲试同一通道**（§35「失败即停」） |
 | 后台登录 `401 Request failed with status code 401` | **整行粘贴带 `AWK_KEY=` 前缀**（实测必 401；半角首尾空白会被 HTTP 剥离、不是真凶；全角空格会在浏览器抛非法头异常） | 已实现 `normalizeKey` 自动剥前缀+trim；仍失败则查 `gateway_bad_key` 事件 |
 | 后台页面看不到新改动 | 开的是网关域（CDN 旧构建） | 换托管域 `tcloudbaseapp.com` + Ctrl+F5 |
+| `Invoke-WebRequest` 直连 github 返回 200，但 `git push` 直连报 `Connection was reset`（exit 128） | git 的 TLS 握手层（openssl+HTTP/1.1 固化）与浏览器不同：中间网络对 git 协议 reset 但放过浏览器 HTTPS；四象限判读用的 `Invoke-WebRequest -Proxy $null` 200 只证明**浏览器层**可达，不证明 git 直连可用（2026-11-29 实证：直连 IWR 200，git 直连 reset；git config 默认 `http.proxy=127.0.0.1:7897` 代理一次成功） | 走**默认代理通道**（不加 `-c` 覆盖，用 git config 已配的代理端口）；push 与 `ls-remote` 必须同通道（§44）；直连 reset 即换代理，不反复试直连（§35 失败即停） |
 
 ## 流程 9：测试用例增删与用例清单门（2026-11-13 误删实证）
 
