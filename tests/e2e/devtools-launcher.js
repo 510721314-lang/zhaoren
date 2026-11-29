@@ -6,11 +6,20 @@ const { devtools } = require('../../scripts/load-env.cjs');
 
 const PORT = devtools.autoPort || 9420;
 
+// IDE server 端口随 DevTools 版本变化（旧版 33306，本机新版 28023）。
+// 优先读 .env 的 WX_SERVICE_PORT；未配置时按候选列表探测，命中即用。
+const IDE_PORT_CANDIDATES = devtools.servicePort ? [devtools.servicePort] : [28023, 33306];
+
 function isListening(port) {
   try {
     execSync(`netstat -ano | findstr ":${port}.*LISTENING"`, { encoding: 'utf8' });
     return true;
   } catch (_) { return false; }
+}
+
+function detectIdePort() {
+  for (const p of IDE_PORT_CANDIDATES) { if (isListening(p)) return p; }
+  return null;
 }
 
 async function waitForPort(port, label, maxSec) {
@@ -25,14 +34,18 @@ async function waitForPort(port, label, maxSec) {
 // 启动 DevTools GUI（如未运行）+ 开启自动化端口
 async function startDevTools() {
   const ideExe = path.join(path.dirname(devtools.cliPath), '微信开发者工具.exe');
-  if (!isListening(33306)) {
+  let idePort = detectIdePort();
+  if (!idePort) {
     console.log('启动 DevTools GUI ...');
     spawn(ideExe, [], { detached: true, stdio: 'ignore' }).unref();
+    for (let i = 0; i < 30 && !idePort; i++) {
+      idePort = detectIdePort();
+      if (!idePort) { process.stdout.write('.'); await new Promise(r => setTimeout(r, 1000)); }
+    }
+    if (!idePort) throw new Error(`DevTools IDE server 未在 30s 内启动（候选端口: ${IDE_PORT_CANDIDATES.join('/')}）`);
+    console.log(`  IDE server :${idePort} 已监听`);
   } else {
-    console.log('DevTools 已在运行 (33306)');
-  }
-  if (!await waitForPort(33306, 'IDE server', 30)) {
-    throw new Error('DevTools IDE server 未在 30s 内启动');
+    console.log(`DevTools 已在运行 (${idePort})`);
   }
   console.log('开启自动化端口 ...');
   // cli auto 在「IDE 已在运行」或「已处于自动化模式」时常返回非 0，不代表失败。
