@@ -61,6 +61,18 @@
     <view class="pd__route-hint" wx:elif="{{locDenied}}">开启定位授权后，可查看距你的距离与到达耗时</view>
   </view>
 
+  <!-- T3.5 动态入口: 条数 + 最新更新时间, 点击进 TA 的动态流 -->
+  <view class="pd__card pd__blog-entry" wx:if="{{blogInfo}}" bindtap="goBlog" hover-class="pd__blog-entry--hover">
+    <view class="pd__blog-left">
+      <text class="pd__blog-icon">📝</text>
+      <view class="pd__blog-text">
+        <view class="pd__blog-title">动态 <text class="pd__blog-count">{{blogInfo.count}} 条</text></view>
+        <view class="pd__blog-sub" wx:if="{{blogTimeText}}">最新更新于 {{blogTimeText}}</view>
+      </view>
+    </view>
+    <text class="pd__blog-arrow">›</text>
+  </view>
+
   <!-- T3 个人简介(审核通过快照; 无内容不渲染) -->
   <view class="pd__card" wx:if="{{partner.bio}}">
     <view class="pd__profile-title">个人简介</view>
@@ -101,18 +113,6 @@
     <view class="pd__hl" wx:if="{{partner.honors.titles.length > 0}}">
       <view class="pd__media-item" wx:for="{{partner.honors.titles}}" wx:key="*this">✦ {{item}}</view>
     </view>
-  </view>
-
-  <!-- T3.5 动态入口: 条数 + 最新更新时间, 点击进 TA 的动态流 -->
-  <view class="pd__card pd__blog-entry" wx:if="{{blogInfo}}" bindtap="goBlog" hover-class="pd__blog-entry--hover">
-    <view class="pd__blog-left">
-      <text class="pd__blog-icon">📝</text>
-      <view class="pd__blog-text">
-        <view class="pd__blog-title">动态 <text class="pd__blog-count">{{blogInfo.count}} 条</text></view>
-        <view class="pd__blog-sub" wx:if="{{blogTimeText}}">最新更新于 {{blogTimeText}}</view>
-      </view>
-    </view>
-    <text class="pd__blog-arrow">›</text>
   </view>
 
   <!-- T4 tab -->
