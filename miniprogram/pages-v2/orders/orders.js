@@ -189,6 +189,6 @@ Page({
   },
 
   goPublish() {
-    wx.switchTab({ url: '/pages-v2/index/index' });
+    wx.switchTab({ url: '/pages-v2/index/index', fail: () => {} });
   }
 });

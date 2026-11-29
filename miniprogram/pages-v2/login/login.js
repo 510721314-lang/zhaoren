@@ -154,7 +154,7 @@ Page({
   askUserType() {
     // 机构登录入口已取消，登录成功直接进首页
     this.setData({ logging: false });
-    wx.switchTab({ url: '/pages-v2/index/index' });
+    wx.switchTab({ url: '/pages-v2/index/index', fail: () => {} });
   },
 
   backReject() {

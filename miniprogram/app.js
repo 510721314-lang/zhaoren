@@ -159,7 +159,7 @@ App({
   onPageNotFound(res) {
     const path = (res && res.path) || '';
     console.warn('[onPageNotFound] path="' + path + '" → reLaunch 首页');
-    wx.reLaunch({ url: '/pages-v2/index/index' });
+    wx.reLaunch({ url: '/pages-v2/index/index', fail: () => {} });
   },
 
   // 全局错误上报(P1 立项, 2026-11-19 综合评审): 运行时 JS 错误 → 微信事件分析 + Console
