@@ -1,6 +1,50 @@
 // order-action · 四确认分组（从 index.js 物理抽出，行为逐字不变）
 // 共享符号通过 ctx 注入，禁止反向 require('./index')。
 
+/* ===== 契约类型注解（JSDoc 试点，仅文档/IDE 提示，不改运行时逻辑）=====
+ * 试点说明：暂不加 // @ts-check（ctx 注入符号多为隐式 any，强制检查会满屏飘红）；
+ * 先以注解固化前后端契约，覆盖足够后再评估纳入 tsc --noEmit 可选检查。
+ */
+
+/**
+ * 统一响应体（order-action 所有 action 共用）
+ * @typedef {Object} ActionResult
+ * @property {boolean} ok - 是否成功
+ * @property {string} [code] - 失败错误码（ok=false 时）
+ * @property {string} [msg] - 失败提示文案（ok=false 时，≤14 字）
+ * @property {Object} [data] - 成功时的业务数据
+ */
+
+/**
+ * 单个确认项结构（时间/地点/内容/费用 之一）
+ * @typedef {Object} ConfirmItemField
+ * @property {*} value - 项值：time=毫秒时间戳(number) / location={name,latitude,longitude} / content=string[] / fee=分数(number)
+ * @property {boolean} user_ok - 发单人是否确认
+ * @property {boolean} partner_ok - 耍伴是否确认
+ */
+
+/**
+ * get_confirmation 返回的确认单数据（前端确认页核心渲染契约）
+ * @typedef {Object} ConfirmationData
+ * @property {string} order_id
+ * @property {string} order_no
+ * @property {string} status - 订单状态（S0/S1/...）
+ * @property {'user'|'partner'} role - 当前调用方角色
+ * @property {string} scene - 场景编码
+ * @property {number} total_fen - 订单总额（单位：分）
+ * @property {number} start_time - 服务开始时间（毫秒时间戳）
+ * @property {Object<string, ConfirmItemField>} items - 四项确认明细（time/location/content/fee）
+ * @property {number} confirmed_count - 已确认位数（0-8）
+ * @property {number} total_count - 总位数（固定 8）
+ * @property {boolean} all_confirmed - 是否已 8 位全齐
+ * @property {boolean} batch_blocked - 是否禁止一键全确认（需逐项确认）
+ */
+
+/**
+ * 读取订单四确认单详情（S1 阶段双方查看确认进度）
+ * @param {Object} ctx - 由 order-action/index.js 注入的上下文（含 getOrder/roleOf/getConfirmation 等）
+ * @returns {Promise<ActionResult & {data?: ConfirmationData}>} 成功时 data 为确认单；失败时 code/msg
+ */
 async function get_confirmation(ctx) {
   const { order_id, openid, getOrder, roleOf, getConfirmation, CONFIRM_FIELDS, allConfirmed, getConfig, isFrozen } = ctx;
   if (!order_id) return { ok: false, code: 'oa_no_order', msg: '缺少订单 ID' };
@@ -86,6 +130,14 @@ async function get_confirmation(ctx) {
   };
 }
 
+/**
+ * 修改某一确认项的值（会重置该项双方确认位，其余三项确认位保持原状——2026-11-22 口径）
+ * @param {Object} ctx - 注入上下文
+ * @param {Object} ctx.event - 入参
+ * @param {'time'|'location'|'content'|'fee'} ctx.event.item - 确认项（须 ∈ CONFIRM_FIELDS）
+ * @param {number|Object|string[]} ctx.event.value - 新值：time=未来毫秒时间戳 / location={name,latitude,longitude} / content=string[] / fee=正整数(分)
+ * @returns {Promise<ActionResult & {data?: {item:string, reset:boolean, version:number, confirmed_count:number, total_count:number}}>}
+ */
 async function update_item(ctx) {
   const { event, order_id, openid, CONFIRM_FIELDS, getOrder, roleOf, getConfig, splitOrderAmount, col, _, getConfirmation, log, casStatus, writeNotice, sendCommSub, FIELD_CN } = ctx;
   const { item, value } = event;
@@ -241,6 +293,13 @@ async function promoteS0IfDone(ctx, order, openid, now) {
   return 'S0';
 }
 
+/**
+ * 单项确认（当前角色勾选某一项）
+ * @param {Object} ctx - 注入上下文
+ * @param {Object} ctx.event - 入参
+ * @param {'time'|'location'|'content'|'fee'} ctx.event.item - 确认项
+ * @returns {Promise<ActionResult>} 成功时 data 含 role/confirmed_count/total_count/all_confirmed/status（结构同 confirm_all）
+ */
 async function confirm_item(ctx) {
   const { event, order_id, openid, CONFIRM_FIELDS, getOrder, roleOf, getConfirmation, wxCtx, db, log, writeAudit, col, _, allConfirmed, getConfig, casStatus, logStatus, writeNotice, FIELD_CN } = ctx;
   const { item } = event;
@@ -349,6 +408,13 @@ async function confirm_item(ctx) {
   };
 }
 
+/**
+ * 一键全部确认（当前角色勾选全部四项；特别授权场景 W9/batch_confirm=false 禁止，须逐项）
+ * @param {Object} ctx - 注入上下文
+ * @param {Object} ctx.event - 入参
+ * @param {string} [ctx.event.device] - 设备标识（审计留痕，可选，截断 200 字）
+ * @returns {Promise<ActionResult & {data?: {role:string, confirmed_count:number, total_count:number, all_confirmed:boolean, status:string}}>} 8 位全齐则推进 S1→S0
+ */
 async function confirm_all(ctx) {
   const { event, order_id, openid, CONFIRM_FIELDS, getOrder, roleOf, getConfirmation, wxCtx, db, log, writeAudit, col, _, allConfirmed, getConfig, casStatus, logStatus, writeNotice } = ctx;
   if (!order_id) return { ok: false, code: 'oa_no_order', msg: '缺少订单 ID' };
@@ -436,6 +502,14 @@ async function confirm_all(ctx) {
 
 // 2026-10-26 用量治理: 聊天页轮询聚合 —— 四确认 + 订单通知合并为 1 次调用
 // 客户端每 4 轮(60s)调用一次; 消息由 im-conv.messages(after_ts) 单独增量拉取
+/**
+ * 聊天页轮询聚合（四确认 + 订单通知合并一次调用；客户端每 4 轮约 60s 调一次）
+ * @param {Object} ctx - 注入上下文
+ * @param {Object} ctx.event - 入参
+ * @param {boolean} [ctx.event.with_confirm] - 是否返回确认单（true 时 data.confirmation = get_confirmation 的 data）
+ * @param {boolean} [ctx.event.with_notice] - 是否返回未读通知（true 时 data.notices = {has_new, list}）
+ * @returns {Promise<ActionResult & {data?: {confirmation?: ConfirmationData, notices?: {has_new:boolean, list:Array}}}>}
+ */
 async function chat_poll(ctx) {
   const { event, openid, order_id, col } = ctx;
   if (!order_id) return { ok: false, code: 'oa_no_order', msg: '缺少订单 ID' };
