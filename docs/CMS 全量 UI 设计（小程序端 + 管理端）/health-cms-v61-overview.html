@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>9:30 健康大使 · CMS v6.1 设计总览</title>
+<style>
+  :root{
+    --paper:#F4F1E9; --paper-deep:#EBE6D9; --card:#FFFDF8;
+    --ink:#14211B; --ink-soft:#314039; --muted:#6F7A72; --faint:#9AA39C;
+    --line:#E2DCCD; --line-strong:#D3CBB8;
+    --green:#0B6B4F; --green-bright:#07C160; --green-weak:#E8F3EC;
+    --indigo:#1D4ED8; --indigo-weak:#EEF2FF;
+    --teal:#0EA5A4; --teal-weak:#E6F7F6;
+    --amber:#B45309; --amber-weak:#FBF0DF;
+    --rose:#DB2777; --rose-weak:#FCE9F2;
+    --red:#C23B3B;
+    --radius:18px;
+    --shadow:0 1px 0 rgba(20,33,27,.04), 0 18px 40px -24px rgba(20,33,27,.28);
+    --serif:"Source Han Serif SC","Noto Serif SC","Songti SC",STSong,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--sans); background:
+      radial-gradient(1200px 500px at 82% -8%, #FBF7EC 0%, rgba(251,247,236,0) 62%),
+      var(--paper);
+    color:var(--ink); font-size:14px; line-height:1.65; -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  ::selection{background:#CFEBDD;color:#0B3D2D}
+
+  .wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+  .topbar{
+    position:sticky;top:0;z-index:40;background:rgba(244,241,233,.86);
+    backdrop-filter:blur(14px);border-bottom:1px solid rgba(211,203,184,.7);
+  }
+  .topbar-in{display:flex;align-items:center;gap:18px;height:64px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+  .brand-mark{
+    width:34px;height:34px;border-radius:11px;color:#fff;display:grid;place-items:center;
+    background:linear-gradient(145deg,#0B6B4F,#0E8F68);font-family:var(--serif);font-size:15px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 14px -8px rgba(11,107,79,.7);
+  }
+  .brand small{display:block;font-weight:500;font-size:11px;color:var(--muted);letter-spacing:.08em;white-space:nowrap}
+  .topnav{display:flex;gap:4px;margin-left:10px;flex-wrap:wrap}
+  .topnav a{padding:7px 12px;border-radius:999px;font-size:12.5px;color:#4A5650}
+  .topnav a:hover{background:#EDE8DC;color:var(--green)}
+  .topbar .spacer{flex:1}
+  .seal{
+    font-size:11px;color:var(--green);background:var(--green-weak);border:1px solid #C9E4D6;
+    padding:4px 10px;border-radius:999px;white-space:nowrap;
+  }
+  .seal.mock{color:#8A5A18;background:#FBF0DF;border-color:#EAD3AF}
+
+  .hero{padding:64px 0 20px;display:grid;grid-template-columns:1.15fr .85fr;gap:52px;align-items:end}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:11.5px;letter-spacing:.18em;color:var(--green);text-transform:uppercase}
+  .eyebrow::before{content:"";width:26px;height:1px;background:var(--green)}
+  h1{
+    font-family:var(--serif);font-weight:700;font-size:clamp(36px,4.6vw,58px);
+    line-height:1.14;letter-spacing:.01em;margin:18px 0 18px;
+  }
+  h1 em{font-style:normal;color:var(--green);position:relative;white-space:nowrap}
+  h1 em::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:9px;background:#CFE8DC;z-index:-1;border-radius:2px}
+  .lede{font-size:15.5px;line-height:1.9;color:var(--ink-soft);max-width:620px}
+  .lede b{color:var(--ink);font-weight:650}
+
+  .hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 17px;
+    box-shadow:var(--shadow);
+  }
+  .stat .n{font-family:var(--serif);font-size:30px;line-height:1;color:var(--ink)}
+  .stat .n small{font-size:12px;font-family:var(--sans);color:var(--muted);margin-left:3px}
+  .stat .k{font-size:12px;color:var(--muted);margin-top:7px}
+  .stat.accent{background:linear-gradient(150deg,#0B6B4F,#128263);border-color:#0B6B4F;color:#fff}
+  .stat.accent .n{color:#fff}
+  .stat.accent .k{color:#CDE7DC}
+
+  .section{padding:54px 0 4px}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:22px}
+  .sec-kicker{font-size:11px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+  .sec-title{font-family:var(--serif);font-size:27px;font-weight:700;letter-spacing:.01em;margin-top:4px}
+  .sec-desc{font-size:13px;color:var(--muted);max-width:560px;text-align:right}
+
+  .entry-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .entry{
+    position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);padding:26px 28px;box-shadow:var(--shadow);
+    transition:transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+  }
+  .entry:hover{transform:translateY(-3px);border-color:#B9D8C8;box-shadow:0 24px 50px -26px rgba(20,33,27,.4)}
+  .entry::after{
+    content:"";position:absolute;right:-70px;top:-70px;width:220px;height:220px;border-radius:50%;
+    background:radial-gradient(circle,#DCF1E6 0%,rgba(220,241,230,0) 68%);
+  }
+  .entry.admin::after{background:radial-gradient(circle,#E4E9FB 0%,rgba(228,233,251,0) 68%)}
+  .entry .tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--green);background:var(--green-weak);padding:4px 9px;border-radius:999px;margin-bottom:16px}
+  .entry.admin .tag{color:var(--indigo);background:var(--indigo-weak)}
+  .entry h3{font-family:var(--serif);font-size:24px;margin-bottom:8px}
+  .entry p{font-size:13px;color:var(--muted);line-height:1.8;max-width:430px}
+  .entry .go{display:inline-flex;align-items:center;gap:8px;margin-top:20px;font-size:13px;font-weight:650;color:var(--green)}
+  .entry.admin .go{color:var(--indigo)}
+  .entry .go span{transition:transform .2s}
+  .entry:hover .go span{transform:translateX(4px)}
+  .entry .detail{display:flex;gap:16px;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--faint);flex-wrap:wrap}
+  .entry .detail b{color:var(--ink-soft);font-weight:600}
+
+  .principles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .principle{background:rgba(255,253,248,.65);border:1px solid var(--line);border-radius:15px;padding:18px}
+  .principle .no{font-family:var(--serif);font-size:13px;color:var(--green);margin-bottom:8px}
+  .principle h4{font-size:14px;margin-bottom:5px}
+  .principle p{font-size:12px;color:var(--muted);line-height:1.75}
+
+  .tokens{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:4px}
+  .token{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--card)}
+  .token .swatch{height:58px}
+  .token .meta{padding:9px 11px}
+  .token .meta b{display:block;font-size:12px}
+  .token .meta span{font-size:10.5px;color:var(--faint);font-family:ui-monospace,Consolas,monospace}
+
+  .matrix{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .matrix + .matrix{margin-top:18px}
+  .matrix-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);background:#FBF9F3}
+  .matrix-head h3{font-size:15px;display:flex;align-items:center;gap:9px}
+  .matrix-head .pill{font-size:10.5px;color:var(--muted);border:1px solid var(--line);padding:2px 8px;border-radius:999px;background:#fff}
+  .matrix table{width:100%;border-collapse:collapse}
+  .matrix th{font-size:11px;text-align:left;letter-spacing:.06em;color:var(--faint);font-weight:600;padding:10px 20px;border-bottom:1px solid var(--line);background:#FDFBF6;white-space:nowrap}
+  .matrix td{font-size:12.5px;padding:11px 20px;border-bottom:1px solid #F0ECE2;vertical-align:top;color:var(--ink-soft)}
+  .matrix tr:last-child td{border-bottom:0}
+  .matrix tr:hover td{background:#FCFAF4}
+  .matrix td b{color:var(--ink);font-weight:650}
+  .matrix td .screens{display:flex;flex-wrap:wrap;gap:5px}
+  .screens span{font-size:10.5px;background:#F1EEE5;color:#5D6862;border-radius:5px;padding:2px 6px;white-space:nowrap}
+  .screens span.hot{background:var(--green-weak);color:var(--green)}
+  .screens span.indigo{background:var(--indigo-weak);color:var(--indigo)}
+  .screens span.amber{background:var(--amber-weak);color:var(--amber)}
+  .screens span.teal{background:var(--teal-weak);color:var(--teal)}
+  .ch{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--faint);white-space:nowrap}
+
+  .merge{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .merge-card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px;position:relative}
+  .merge-card .old{font-size:11px;color:var(--faint);font-family:ui-monospace,Consolas,monospace;word-break:break-all}
+  .merge-card h4{font-size:14.5px;margin:8px 0 6px}
+  .merge-card p{font-size:12px;color:var(--muted);line-height:1.75}
+  .merge-card .arrow{position:absolute;right:16px;top:16px;color:#B9C4BD;font-size:16px}
+
+  .note{
+    margin-top:18px;background:#FBF6E9;border:1px solid #EAD9B8;border-radius:14px;
+    padding:22px 24px;display:flex;gap:16px;align-items:flex-start;
+  }
+  .note .ico{width:28px;height:28px;border-radius:9px;background:#F4E3BE;color:#8A5A18;display:grid;place-items:center;flex:none;font-weight:700}
+  .note h4{font-size:13.5px;margin-bottom:4px;color:#6E4612}
+  .note p{font-size:12px;color:#7C6339;line-height:1.8}
+
+  footer{margin-top:64px;border-top:1px solid var(--line);padding:26px 0 40px;display:flex;justify-content:space-between;gap:20px;font-size:11.5px;color:var(--faint);flex-wrap:wrap}
+  footer b{color:var(--ink-soft);font-weight:600}
+
+  @media (max-width:1100px){
+    .topnav{display:none}
+  }
+  @media (max-width:980px){
+    .hero{grid-template-columns:1fr;gap:28px}
+    .hero-stats{grid-template-columns:repeat(4,1fr)}
+    .principles{grid-template-columns:1fr 1fr}
+    .tokens{grid-template-columns:repeat(3,1fr)}
+    .entry-grid{grid-template-columns:1fr}
+    .merge{grid-template-columns:1fr}
+    .sec-desc{text-align:left}
+    .sec-head{flex-direction:column;align-items:flex-start}
+    .topnav{display:none}
+    .matrix{overflow-x:auto}
+  }
+  @media (max-width:620px){
+    .wrap{padding:0 18px}
+    .hero-stats{grid-template-columns:1fr 1fr}
+    .tokens{grid-template-columns:1fr 1fr}
+    .principles{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <div class="brand-mark">九</div>
+      <div>健康大使 · 时间银行<small>CMS v6.1 · DESIGN SYSTEM</small></div>
+    </div>
+    <nav class="topnav">
+      <a href="#entries">设计稿入口</a>
+      <a href="#principles">设计原则</a>
+      <a href="#tokens">视觉 Token</a>
+      <a href="#coverage">功能覆盖</a>
+      <a href="#merge">合并说明</a>
+    </nav>
+    <div class="spacer"></div>
+    <span class="seal">v6.1 全量覆盖</span>
+    <span class="seal mock">设计稿 · 不接接口</span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow">9:30 HEALTH AMBASSADOR · TIME BANK</div>
+      <h1>把「学 · 陪 · 记 · 兑 · 带」<br>画成<em>能看见</em>的产品。</h1>
+      <p class="lede">
+        依据《健康及生活养生资讯 CMS · 技术开发设计运维手册 v6.1》设计。
+        用户端以 <b>一屏三段流</b> 为核心，管理端以 <b>内容 · 社区 · 健康 · 懂康帝 · 大使 · 时间银行</b> 六域组织，
+        覆盖 0.5 发稿版、1.0 闭环版 13 页、V2 扩展页，以及后台全部运营模块。所有页面均为静态设计稿，<b>不接真实接口、不改业务代码</b>。
+      </p>
+    </div>
+    <div class="hero-stats">
+      <div class="stat accent"><div class="n">13<small>页</small></div><div class="k">V1 闭环用户页面</div></div>
+      <div class="stat"><div class="n">47<small>屏</small></div><div class="k">用户端设计屏 + 五屏流程</div></div>
+      <div class="stat"><div class="n">44<small>视图</small></div><div class="k">后台管理视图</div></div>
+      <div class="stat"><div class="n">50<small>集合</small></div><div class="k">手册数据模型覆盖</div></div>
+    </div>
+  </section>
+
+  <section class="section" id="entries">
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">DELIVERABLES</div>
+        <div class="sec-title">两份设计稿，一个入口</div>
+      </div>
+      <div class="sec-desc">点击直接打开；纯静态 HTML，无外部依赖，可离线评审。</div>
+    </div>
+
+    <div class="entry-grid">
+      <a class="entry" href="health-cms-v61-reader.html">
+        <span class="tag">小程序 · 用户端</span>
+        <h3>从首页三段流到时间账户</h3>
+        <p>资讯、社区、懂康帝、健康档案、健康大使、时间银行、设置与合规。含 0.5 发稿版五页、1.0 闭环十三页、V2 七个扩展页与组件状态库。</p>
+        <div class="detail">
+          <span><b>47</b> 屏 + 五屏流程</span><span><b>7</b> 个业务域</span><span><b>375×812</b> 手机画板</span><span>可点击放大</span>
+        </div>
+        <div class="go">打开用户端设计稿 <span>→</span></div>
+      </a>
+
+      <a class="entry admin" href="health-cms-v61-admin.html">
+        <span class="tag">admin-web · 管理端</span>
+        <h3>内容、治理、账本与看板</h3>
+        <p>资讯与广告、UGC 治理、健康档案、懂康帝、健康大使、时间银行、动员资源、闭环看板。左侧 44 个视图可切换，含机审侧栏、采集全链路、医疗资料与 AI 报告、设备 / 微信运动接入、审计日志、异常空态、对账报告与双人复核示例。</p>
+        <div class="detail">
+          <span><b>44</b> 视图</span><span><b>6</b> 域菜单</span><span><b>1440</b> 桌面画板</span><span>可交互切换</span>
+        </div>
+        <div class="go">打开管理端设计稿 <span>→</span></div>
+      </a>
+
+      <a class="entry" href="health-cms-v61-ai-plan.html">
+        <span class="tag">落地规划 · AI 报告</span>
+        <h3>从资料上传到报告推送</h3>
+        <p>投喂范围与脱敏、OCR 与结构化、提示词与模板、人工审核与版本、推送到达率、失败重试、成本配额、审计合规、分阶段验收。不推到二期。</p>
+        <div class="detail">
+          <span><b>12</b> 个规划章节</span><span><b>4</b> 个落地阶段</span><span><b>≈36</b> 元/月起</span><span>可评审</span>
+        </div>
+        <div class="go">打开 AI 落地规划 <span>→</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="section" id="principles">
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">PRINCIPLES</div>
+        <div class="sec-title">四条设计原则</div>
+      </div>
+      <div class="sec-desc">来自手册 1.2 / 1.8 / 1.9 / 31.5：判断力、正向激励、平台隐身、合规先行。</div>
+    </div>
+    <div class="principles">
+      <div class="principle"><div class="no">01</div><h4>先判断，后行动</h4><p>懂康帝只讲「怎么判断」，内容卡固定呈现出处、边界、反例，不出现指令式疗效话术。</p></div>
+      <div class="principle"><div class="no">02</div><h4>正向激励</h4><p>榜单只展示前 N 与「我的名次」，不做末位公示、不做负分排行；健康数值不参与竞技。</p></div>
+      <div class="principle"><div class="no">03</div><h4>发布即入账</h4><p>陪伴发布器第五屏把「发布」与「时间入账」合成一个动作，降低理解成本，保留幂等重试。</p></div>
+      <div class="principle"><div class="no">04</div><h4>合规常驻</h4><p>免责条固定不可关闭；健康数值默认「仅自己可见」；隐私中心提供撤回、导出与清空。</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="tokens">
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">VISUAL TOKENS</div>
+        <div class="sec-title">六域主色与统一语义</div>
+      </div>
+      <div class="sec-desc">只使用色相区分业务域，形态、圆角、间距保持一致；卡片 12px、图片 8px、页边距 12px、热区 ≥44px。</div>
+    </div>
+    <div class="tokens">
+      <div class="token"><div class="swatch" style="background:#07C160"></div><div class="meta"><b>社区 / 大使</b><span>#07C160</span></div></div>
+      <div class="token"><div class="swatch" style="background:#1D4ED8"></div><div class="meta"><b>懂康帝 · 判断力</b><span>#1D4ED8</span></div></div>
+      <div class="token"><div class="swatch" style="background:#0EA5A4"></div><div class="meta"><b>健康档案 · 青</b><span>#0EA5A4</span></div></div>
+      <div class="token"><div class="swatch" style="background:#B45309"></div><div class="meta"><b>时间银行 · 琥珀</b><span>#B45309</span></div></div>
+      <div class="token"><div class="swatch" style="background:#DB2777"></div><div class="meta"><b>捐赠 / 公益</b><span>#DB2777</span></div></div>
+      <div class="token"><div class="swatch" style="background:#F5A524"></div><div class="meta"><b>警示 / 金牌</b><span>#F5A524</span></div></div>
+      <div class="token"><div class="swatch" style="background:#059669"></div><div class="meta"><b>存入 / 正常</b><span>#059669</span></div></div>
+      <div class="token"><div class="swatch" style="background:#EF4444"></div><div class="meta"><b>陪诊 / 风险</b><span>#EF4444</span></div></div>
+      <div class="token"><div class="swatch" style="background:#8B5CF6"></div><div class="meta"><b>组局</b><span>#8B5CF6</span></div></div>
+      <div class="token"><div class="swatch" style="background:#EC4899"></div><div class="meta"><b>挑战</b><span>#EC4899</span></div></div>
+      <div class="token"><div class="swatch" style="background:#14211B"></div><div class="meta"><b>正文墨色</b><span>#14211B</span></div></div>
+      <div class="token"><div class="swatch" style="background:#F4F1E9;border-bottom:1px solid #E2DCCD"></div><div class="meta"><b>纸感底色</b><span>#F4F1E9</span></div></div>
+    </div>
+  </section>
+
+  <section class="section" id="coverage">
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">COVERAGE MATRIX</div>
+        <div class="sec-title">功能模块 × 设计落点</div>
+      </div>
+      <div class="sec-desc">逐项对照手册第 8 / 17 / 19 / 28 / 31 / 34 章。设计稿为静态示例，数值与状态用于评审视觉与信息架构。</div>
+    </div>
+
+    <div class="matrix">
+      <div class="matrix-head"><h3>用户端 · 小程序</h3><span class="pill">47 屏 + 五屏流程 · 点击画板可放大</span></div>
+      <table>
+        <thead><tr><th style="width:130px">业务域</th><th>页面 / 功能</th><th style="width:170px">设计屏</th><th style="width:100px">手册</th></tr></thead>
+        <tbody>
+          <tr><td><b>PGC 资讯</b><br><span class="ch">继承 v3/v4</span></td><td>分类导航、信息流、广告位、搜索、文章详情、内文广告、服务卡、评论、骨架/空/失败/无更多四态</td><td><div class="screens"><span>资讯首页</span><span>资讯详情</span><span>搜索</span><span>四态</span></div></td><td class="ch">8.4 / 8.5</td></tr>
+          <tr><td><b>0.5 发稿版</b><br><span class="ch">34.2</span></td><td>登录授权与身份、首页三段流、内容卡（三件套+一测）、发稿器、公开分享页（免登录/署名到区/阅读转发）</td><td><div class="screens"><span class="hot">登录授权</span><span class="hot">首页三段流</span><span class="hot">内容卡</span><span class="hot">发稿器</span><span class="hot">分享页</span></div></td><td class="ch">31.2 / 34.2</td></tr>
+          <tr><td><b>1.0 闭环</b><br><span class="ch">13 页</span></td><td>任务列表、任务详情、发布器五屏、作品详情、我的（含个人主页 Tab）、时间账户、兑换目录、兑换单、设置与合规</td><td><div class="screens"><span class="hot">任务列表</span><span class="hot">任务详情</span><span class="hot">五屏</span><span class="hot">作品</span><span class="hot">我的</span><span class="hot">账户</span><span class="hot">兑换</span><span class="hot">设置</span></div></td><td class="ch">31.3 / 31.4</td></tr>
+          <tr><td><b>社区 UGC</b><br><span class="ch">v4</span></td><td>社区首页（关注/热门/精华）、圈子详情、帖子详情、UGC 发布器、消息中心、草稿箱</td><td><div class="screens"><span>社区首页</span><span>圈子</span><span>帖子</span><span>UGC 发布</span><span>消息</span><span>草稿</span></div></td><td class="ch">8.2 / 8.3</td></tr>
+          <tr><td><b>懂康帝</b><br><span class="ch">v5/v6</span></td><td>7 维目录、内容卡、一测解析、训练与挑战、勋章墙、讲师课详情、考核与级别</td><td><div class="screens"><span class="indigo">7 维目录</span><span class="indigo">训练挑战</span><span class="indigo">一测</span><span class="indigo">讲师课</span><span class="indigo">考核级别</span></div></td><td class="ch">28.4 / 1.4</td></tr>
+          <tr><td><b>健康档案</b><br><span class="ch">v5 / v6.2</span></td><td>授权引导、档案首页、指标录入、趋势、体质问卷、体质结果、隐私中心、医疗资料上传、识别核对、AI 健康报告、设备绑定、设备数据看板、微信运动（仅步数）</td><td><div class="screens"><span class="teal">授权</span><span class="teal">档案</span><span class="teal">录入</span><span class="teal">趋势</span><span class="teal">问卷</span><span class="teal">结果</span><span class="teal">隐私</span><span class="teal">资料上传</span><span class="teal">识别核对</span><span class="teal">AI 报告</span><span class="teal">设备绑定</span><span class="teal">设备看板</span><span class="teal">微信运动</span></div></td><td class="ch">17.6 / 19.1</td></tr>
+          <tr><td><b>健康大使</b><br><span class="ch">v6</span></td><td>身份卡、任务广场、任务详情、五屏发布器、作品流、我的认证、榜单、大使圈</td><td><div class="screens"><span>大使圈</span><span>认证等级</span><span>贡献榜单</span></div></td><td class="ch">31.2 / 31.3</td></tr>
+          <tr><td><b>时间银行</b><br><span class="ch">v6</span></td><td>余额四条、三流水、兑换目录（服务优先/亲属代兑）、兑换单、捐赠与公共池、递减转捐同意</td><td><div class="screens"><span class="amber">时间账户</span><span class="amber">兑换</span><span class="amber">兑换单</span></div></td><td class="ch">27.4 / 31.2</td></tr>
+          <tr><td><b>组件与状态</b></td><td>service-card、mission-card、rank-board、免责条、距离/时间胶囊、Toast、Modal、四态</td><td><div class="screens"><span>组件库</span><span>交互状态</span></div></td><td class="ch">8.4 / 8.5</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="matrix">
+      <div class="matrix-head"><h3>管理端 · admin-web</h3><span class="pill">44 视图 · 左侧菜单切换</span></div>
+      <table>
+        <thead><tr><th style="width:130px">域</th><th>模块</th><th style="width:210px">关键能力</th><th style="width:100px">手册</th></tr></thead>
+        <tbody>
+          <tr><td><b>总览</b></td><td>运营总览、闭环看板、配额与告警、审计日志、异常与空态</td><td>闭环四条进度、V1–V4 分期、配额用量、监控告警、高危操作审计、统一异常状态</td><td class="ch">32.1 / 12.4</td></tr>
+          <tr><td><b>内容中心</b></td><td>资讯列表、编辑发布、三级审核台、基础数据/词表、角色与权限、采集管理、读者端预览</td><td>三级分类、审核 SLA、敏感词、权限点矩阵、采集源/规则/调度/失败重试/快照差异</td><td class="ch">8.1 / 31.1</td></tr>
+          <tr><td><b>广告</b></td><td>广告位定义、广告列表、新建广告、投放数据、合规与状态机</td><td>频控、受众、素材审核、CTR、法条命中</td><td class="ch">8.1 / 8.4</td></tr>
+          <tr><td><b>社区治理</b></td><td>帖子、评论、机审队列、举报台、处罚台、圈子与话题、社区配置、服务卡片、导流统计、通知与消息</td><td>三队列 SLA、命中词侧栏、一键处置、禁言封禁、曝光/CTR、订阅消息与站内信到达率</td><td class="ch">8.1 / 9.1</td></tr>
+          <tr><td><b>健康档案</b></td><td>健康档案管理（检索、单人详情、随访干预、字段级权限、导出控制）、医疗资料与 AI 报告、设备与数据接入（手表 / 手环 / 微信运动，微信运动仅步数）、健康配置、匿名统计看板、授权与合规</td><td>受控检索用途、脱敏列表、指标趋势、字段权限矩阵、双人审批、身份关联、AI 报告人工审核、设备异常标注</td><td class="ch">19.1 / 17</td></tr>
+          <tr><td><b>懂康帝</b></td><td>7 维内容、题库与训练、课程与讲师</td><td>三件套校验、题目 CRUD、评委会投票与平台否决</td><td class="ch">31.1 / 28</td></tr>
+          <tr><td><b>健康大使</b></td><td>大使档案、任务与订单、认证与资质、榜单与勋章、动员资源库</td><td>冻结解冻、异常单复核、资质保单、四圈与话术、榜单快照</td><td class="ch">31.1 / 26 / 27</td></tr>
+          <tr><td><b>时间银行</b></td><td>账本流水、兑换目录、公共池与捐赠、日终对账/冲正</td><td>哈希链校验、借贷成对、双人复核、对账差异 0</td><td class="ch">27.5 / 31.1 / 34.3</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <div class="ico">!</div>
+      <div>
+        <h4>评审边界</h4>
+        <p>设计稿只表达信息架构、视觉语言与关键交互，不包含真实数据、接口调用、权限校验与业务状态机实现。页面中的数字、姓名、订单、体质结果均为示例数据；实际开发以手册第 4 / 5 / 27 / 29 / 30 章与云端回读为准。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="merge">
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">CONSOLIDATION</div>
+        <div class="sec-title">三份旧草稿已合并升级</div>
+      </div>
+      <div class="sec-desc">旧文件不再平行维护；原内容已归入新的用户端与管理端设计稿。</div>
+    </div>
+    <div class="merge">
+      <div class="merge-card">
+        <span class="arrow">→</span>
+        <div class="old">docs/design/health-cms-ui.html</div>
+        <h4>后台资讯与审核</h4>
+        <p>资讯列表、编辑发布、三级审核台、基础数据/词表、角色权限、采集管理、读者端预览，并入管理端「内容中心」。</p>
+      </div>
+      <div class="merge-card">
+        <span class="arrow">→</span>
+        <div class="old">docs/design/health-cms-reader-v2.html</div>
+        <h4>读者端分类与搜索</h4>
+        <p>三级分类导航、搜索、详情、骨架/空态，并入用户端「PGC 资讯」域并升级视觉。</p>
+      </div>
+      <div class="merge-card">
+        <span class="arrow">→</span>
+        <div class="old">docs/design/health-cms-ads.html</div>
+        <h4>广告位与广告管理</h4>
+        <p>读者端广告位、后台广告位定义、广告列表、新建广告、数据、合规状态机，并入用户端资讯域与管理端「广告」域。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div><b>9:30 健康大使 · 时间银行 CMS v6.1</b> · 设计稿（静态）</div>
+    <div>依据手册 8 / 17 / 19 / 28 / 31 / 34 章 · 2026-12-02</div>
+  </footer>
+</main>
+
+</body>
+</html>

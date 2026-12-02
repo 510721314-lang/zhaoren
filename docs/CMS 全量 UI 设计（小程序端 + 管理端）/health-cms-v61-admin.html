@@ -1,0 +1,2851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>9:30 健康大使 · 运营后台设计稿 v6.1</title>
+<style>
+  :root{
+    --bg:#F2F4F3; --card:#FFFFFF; --ink:#18221D; --ink-2:#3B4842; --muted:#6F7C75; --faint:#9AA59F;
+    --line:#E3E8E5; --line-2:#D3DBD7;
+    --green:#0B6B4F; --green-2:#07C160; --green-weak:#E9F5EF;
+    --indigo:#1D4ED8; --indigo-weak:#EEF2FF;
+    --teal:#0E9C9B; --teal-weak:#E7F6F5;
+    --amber:#B45309; --amber-weak:#FBF0DF;
+    --rose:#DB2777; --rose-weak:#FCE9F2;
+    --red:#C23B3B; --red-weak:#FBEEEE;
+    --gold:#C98A2E;
+    --side:#0E1B16; --side-2:#13261E; --side-line:#213329; --side-muted:#8FA69A;
+    --radius:12px;
+    --shadow:0 1px 2px rgba(16,24,20,.03),0 10px 28px -22px rgba(16,24,20,.3);
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:13px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:12.5px;color:var(--ink)}
+
+  .topbar{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 20px;position:sticky;top:0;z-index:40}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+  .logo-mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,#0B6B4F,#15906C);color:#fff;display:grid;place-items:center;font-family:"Source Han Serif SC","Songti SC",serif;font-size:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+  .logo small{font-weight:500;font-size:10.5px;color:var(--faint);letter-spacing:.08em;display:block;white-space:nowrap}
+  .env{font-size:10.5px;padding:3px 8px;border-radius:999px;background:var(--green-weak);color:var(--green);border:1px solid #CFE6D9;white-space:nowrap}
+  .env.mock{background:#FBF0DF;color:#8A5A18;border-color:#EAD3AF}
+  .topbar .spacer{flex:1}
+  .topsearch{width:240px;height:32px;border:1px solid var(--line);border-radius:8px;background:#F7F9F8;padding:0 10px;display:flex;align-items:center;gap:7px;color:var(--faint);font-size:12px}
+  .topsearch kbd{margin-left:auto;font-family:var(--mono);font-size:9.5px;border:1px solid var(--line-2);border-radius:4px;padding:1px 4px;background:#fff}
+  .icon-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--muted);position:relative}
+  .icon-btn .dot{position:absolute;top:6px;right:7px;width:6px;height:6px;border-radius:50%;background:#E5484D;border:1.5px solid #fff}
+  .who{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(145deg,#D6E7DD,#9CC0AB);color:#1E4030;display:grid;place-items:center;font-size:11px;font-weight:700;border:2px solid #fff}
+  .role{font-size:10.5px;background:var(--indigo-weak);color:var(--indigo);border:1px solid #DBE3FB;padding:1px 7px;border-radius:999px}
+
+  .shell{display:flex;min-height:calc(100vh - 56px)}
+  .sidebar{width:228px;flex:none;background:var(--side);color:#DCE7E0;padding:14px 10px 26px;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2A3E33 transparent}
+  .side-head{display:flex;align-items:center;gap:8px;padding:4px 10px 12px;font-size:10px;letter-spacing:.14em;color:var(--side-muted)}
+  .side-head .pill{font-size:9px;border:1px solid #2D4136;color:#9FB8AB;border-radius:999px;padding:1px 6px;letter-spacing:.04em}
+  .snav{margin-bottom:13px}
+  .snav .gl{font-size:9.5px;letter-spacing:.14em;color:#6F8A7C;padding:9px 11px 5px}
+  .snav a{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;font-size:12.3px;color:#C6D5CC;position:relative;margin:1px 0}
+  .snav a:hover{background:var(--side-2);color:#fff}
+  .snav a.on{background:#173328;color:#fff;font-weight:600}
+  .snav a.on::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:2.5px;border-radius:2px;background:var(--green-2)}
+  .snav a .ic{width:16px;text-align:center;font-size:12px;color:#7FA18F}
+  .snav a.on .ic{color:var(--green-2)}
+  .snav a .cnt{margin-left:auto;font-size:9.5px;background:#254033;color:#A9C7B6;border-radius:999px;padding:0 5px;min-width:16px;text-align:center}
+  .snav a.on .cnt{background:#2C5A44;color:#DDF4E7}
+
+  .main{flex:1;min-width:0;padding:22px 26px 50px;max-width:1560px}
+  .crumb{font-size:11px;color:var(--faint);margin-bottom:5px;display:flex;gap:6px;align-items:center}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:18px;flex-wrap:wrap}
+  .page-head h1{font-size:21px;font-weight:750;letter-spacing:.2px;line-height:1.35}
+  .page-head p{font-size:12px;color:var(--muted);margin-top:3px;max-width:820px}
+  .page-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+  .abtn{height:32px;padding:0 12px;border-radius:7px;border:1px solid var(--line-2);background:#fff;color:var(--ink-2);font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+  .abtn:hover{border-color:#B9C6BF;background:#FAFCFB}
+  .abtn.primary{background:var(--green);border-color:var(--green);color:#fff}
+  .abtn.primary:hover{background:#095A42}
+  .abtn.ghost{background:transparent;border-color:transparent;color:var(--green)}
+  .abtn.danger{background:var(--red-weak);border-color:#F0D2D2;color:var(--red)}
+  .abtn.warn{background:var(--amber-weak);border-color:#EAD3AF;color:var(--amber)}
+  .abtn.soft{background:var(--green-weak);border-color:#D5E9DE;color:var(--green)}
+  .abtn.sm{height:26px;font-size:11px;padding:0 9px;border-radius:6px}
+  .abtn.xs{height:23px;font-size:10.5px;padding:0 7px;border-radius:5px}
+  .abtn:disabled{opacity:.45;cursor:not-allowed}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .kpi .k{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .kpi .v{font-size:25px;font-weight:750;letter-spacing:.2px;line-height:1.3;margin-top:4px}
+  .kpi .v small{font-size:11px;color:var(--faint);font-weight:500;margin-left:3px}
+  .kpi .d{font-size:10.5px;color:var(--faint);margin-top:2px;display:flex;gap:7px;align-items:center}
+  .kpi .up{color:#0B7A55}
+  .kpi .down{color:var(--red)}
+  .kpi.accent{background:linear-gradient(145deg,#0B6B4F,#128263);border-color:#0B6B4F;color:#fff}
+  .kpi.accent .k,.kpi.accent .d{color:#CDE7DC}
+  .kpi.accent .v small{color:#BFDCCF}
+  .kpi.indigo{background:linear-gradient(145deg,#173DA8,#2A5AD6);border-color:#1D4ED8;color:#fff}
+  .kpi.indigo .k,.kpi.indigo .d{color:#CCD8FA}
+  .kpi.amber{background:linear-gradient(145deg,#8A3E07,#B45309);border-color:#B45309;color:#fff}
+  .kpi.amber .k,.kpi.amber .d{color:#F3D5B5}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .split{display:grid;grid-template-columns:1fr 330px;gap:14px;align-items:start}
+  .split-wide{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start}
+  .stack{display:flex;flex-direction:column;gap:14px}
+  .row{display:flex;align-items:center;gap:8px}
+  .row.top{align-items:flex-start}
+  .between{justify-content:space-between}
+  .wrap{flex-wrap:wrap}
+  .grow{flex:1;min-width:0}
+  .muted{color:var(--muted)}
+  .faint{color:var(--faint)}
+  .tiny{font-size:10.5px}
+  .small{font-size:11.5px}
+  .strong{font-weight:700}
+  .mono{font-family:var(--mono);font-size:10.5px}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .panel-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line);background:#FBFCFB}
+  .panel-h h3{font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px}
+  .panel-h .sub{font-size:10.5px;color:var(--faint);font-weight:400}
+  .panel-b{padding:15px}
+  .panel-b.flush{padding:0}
+  .panel-desc{font-size:11px;color:var(--muted);line-height:1.7}
+  .panel-ft{padding:10px 15px;border-top:1px solid var(--line);background:#FBFCFB;display:flex;justify-content:flex-end;gap:8px}
+
+  .toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:12px 15px;border-bottom:1px solid var(--line);background:#fff}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:10.5px;color:var(--muted);font-weight:600}
+  .input,select.input{height:32px;border:1px solid var(--line-2);border-radius:7px;background:#fff;padding:0 9px;outline:none;width:100%}
+  .input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(11,107,79,.1)}
+  .input.search{width:220px}
+  select.input{width:130px}
+  .textarea{width:100%;border:1px solid var(--line-2);border-radius:7px;padding:9px 10px;outline:none;resize:vertical;line-height:1.7;font-size:12.5px;background:#fff}
+  .textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(11,107,79,.1)}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .form-grid .full{grid-column:1/3}
+
+  table{width:100%;border-collapse:collapse}
+  th{font-size:10.5px;letter-spacing:.03em;text-align:left;color:var(--faint);font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);background:#FBFCFB;white-space:nowrap;position:sticky;top:0;z-index:1}
+  td{font-size:12px;padding:10px 12px;border-bottom:1px solid #EEF1EF;vertical-align:middle;color:var(--ink-2)}
+  tr:last-child td{border-bottom:0}
+  tbody tr:hover td{background:#FBFCFB}
+  td .ttl{font-size:12.3px;font-weight:650;color:var(--ink);line-height:1.45}
+  td .sub{font-size:10.5px;color:var(--faint);margin-top:2px;line-height:1.5}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  th.num{text-align:right}
+  .table-wrap{overflow:auto;max-height:610px}
+  .tfoot{padding:10px 14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--faint);background:#FBFCFB}
+  .pager{display:flex;gap:4px}
+  .pager span{min-width:23px;height:23px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font-size:10px;background:#fff}
+  .pager span.on{background:var(--green);border-color:var(--green);color:#fff}
+
+  .bdg{display:inline-flex;align-items:center;gap:3px;font-size:10px;line-height:1.5;padding:1.5px 7px;border-radius:999px;background:#F1F3F2;color:#5E6B64;border:1px solid transparent;white-space:nowrap}
+  .bdg.green{background:var(--green-weak);color:var(--green);border-color:#CFE6D9}
+  .bdg.indigo{background:var(--indigo-weak);color:var(--indigo);border-color:#DBE3FB}
+  .bdg.amber{background:var(--amber-weak);color:var(--amber);border-color:#EAD3AF}
+  .bdg.red{background:var(--red-weak);color:var(--red);border-color:#F0D2D2}
+  .bdg.teal{background:var(--teal-weak);color:var(--teal);border-color:#C7E9E7}
+  .bdg.rose{background:var(--rose-weak);color:var(--rose);border-color:#F3CFDF}
+  .bdg.gray{background:#F3F5F4;color:#7B8780;border-color:#E6EAE8}
+  .bdg.gold{background:#FBF1DD;color:#9A6417;border-color:#EFDBB6}
+  .bdg .d{width:5px;height:5px;border-radius:50%;background:currentColor}
+
+  .tabs{display:flex;gap:4px;padding:3px;background:#EDF0EE;border-radius:9px;width:max-content}
+  .tabs span{font-size:11.5px;padding:5px 12px;border-radius:7px;color:#68766F;font-weight:600}
+  .tabs span.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px -2px rgba(0,0,0,.25)}
+  .seg-link{display:flex;gap:6px;flex-wrap:wrap}
+  .seg-link a{font-size:11.5px;padding:5px 10px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--muted)}
+  .seg-link a.on{background:var(--green);color:#fff;border-color:var(--green)}
+
+  .prog{height:7px;border-radius:999px;background:#EDF0EE;overflow:hidden}
+  .prog i{display:block;height:100%;border-radius:999px;background:var(--green)}
+  .prog.thin{height:4px}
+  .prog.amber i{background:var(--amber)}
+  .prog.indigo i{background:var(--indigo)}
+  .prog.rose i{background:var(--rose)}
+  .prog.teal i{background:var(--teal)}
+
+  .bars{display:flex;align-items:flex-end;gap:7px;height:150px;padding:8px 4px 0}
+  .bars .b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%}
+  .bars .b i{width:100%;max-width:28px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#39B383,#0B6B4F);display:block}
+  .bars .b span{font-size:9px;color:var(--faint)}
+  .bars .b.hl i{background:linear-gradient(180deg,#F0BC74,#B45309)}
+  .legend{display:flex;gap:12px;font-size:10px;color:var(--muted);flex-wrap:wrap}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+  .donut{width:105px;height:105px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--green) 0 62%,#EDF0EE 62% 100%);flex:none}
+  .donut>div{width:74px;height:74px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;font-size:17px;font-weight:750;line-height:1.1}
+  .donut>div small{display:block;font-size:8.5px;color:var(--faint);font-weight:500}
+  .kv{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;padding:6px 0;border-bottom:1px solid #F0F3F1}
+  .kv:last-child{border-bottom:0}
+  .kv .k{color:var(--muted)}
+  .kv .v{font-weight:600;text-align:right}
+
+  .banner{display:flex;gap:10px;padding:11px 13px;border-radius:9px;background:var(--amber-weak);border:1px solid #EAD3AF;color:#7C6339;font-size:11.5px;line-height:1.7}
+  .banner .i{width:18px;height:18px;border-radius:5px;background:#F0DCB9;color:#8A5A18;display:grid;place-items:center;font-weight:800;font-size:10px;flex:none;margin-top:1px}
+  .banner.red{background:var(--red-weak);border-color:#F0D2D2;color:#8F3C3C}
+  .banner.red .i{background:#F4D8D8;color:#9C2F2F}
+  .banner.blue{background:#F1F5FE;border-color:#D8E2F8;color:#3D5683}
+  .banner.blue .i{background:#DCE6FB;color:#2A4E9E}
+  .banner.green{background:var(--green-weak);border-color:#CFE6D9;color:#3D6B52}
+  .banner.green .i{background:#D7ECDF;color:#0B6B4F}
+
+  .timeline{position:relative;padding-left:16px}
+  .timeline::before{content:"";position:absolute;left:4px;top:4px;bottom:4px;width:1px;background:var(--line-2)}
+  .tl{position:relative;padding:0 0 13px}
+  .tl::before{content:"";position:absolute;left:-15px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--green);border:2px solid #fff;box-shadow:0 0 0 1px #CFE6D9}
+  .tl .when{font-size:10px;color:var(--faint)}
+  .tl .what{font-size:11.5px;line-height:1.65;margin-top:1px}
+  .tl.amber::before{background:var(--amber);box-shadow:0 0 0 1px #EAD3AF}
+  .tl.red::before{background:var(--red);box-shadow:0 0 0 1px #F0D2D2}
+
+  .stepper{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .stepper .st{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--faint)}
+  .stepper .st b{width:19px;height:19px;border-radius:50%;background:#EDF0EE;color:#7B8780;display:grid;place-items:center;font-size:9.5px}
+  .stepper .st.on{color:var(--ink);font-weight:600}
+  .stepper .st.on b{background:var(--green);color:#fff}
+  .stepper .line{width:26px;height:1px;background:var(--line-2)}
+
+  .codebox{background:#0F1A15;color:#C9DED2;border-radius:9px;padding:11px 12px;font-family:var(--mono);font-size:10.5px;line-height:1.8;overflow:auto}
+  .codebox .g{color:#7FE3B0}
+  .codebox .y{color:#F0C987}
+  .codebox .r{color:#F09A9A}
+  .codebox .m{color:#8EA79B}
+
+  .drawer{background:#FBFCFB;border:1px solid var(--line);border-radius:10px;padding:13px}
+  .drawer h4{font-size:12px;margin-bottom:7px;display:flex;align-items:center;gap:6px}
+  .drawer .hit{display:inline-block;font-size:10px;padding:1px 5px;border-radius:4px;background:var(--red-weak);color:var(--red);border:1px solid #F0D2D2;margin:2px 3px 0 0}
+  .drawer .pass{background:var(--green-weak);color:var(--green);border-color:#CFE6D9}
+  .drawer .warn{background:var(--amber-weak);color:var(--amber);border-color:#EAD3AF}
+
+  .thumb{width:34px;height:34px;border-radius:7px;background:linear-gradient(145deg,#DCEBE2,#8FB9A2);flex:none}
+  .thumb.b{background:linear-gradient(145deg,#F5E6CC,#D9A96C)}
+  .thumb.c{background:linear-gradient(145deg,#E3E9FB,#93A9E8)}
+  .thumb.d{background:linear-gradient(145deg,#F8E1E9,#E39AB4)}
+  .thumb.e{background:linear-gradient(145deg,#E6F4F3,#8FCFCB)}
+  .avatar-sm{width:22px;height:22px;border-radius:50%;background:#E4EFE8;color:#35604B;display:inline-grid;place-items:center;font-size:9px;font-weight:700;margin-right:5px;vertical-align:-6px}
+  .empty{padding:34px;text-align:center;color:var(--faint);font-size:11.5px}
+  .empty b{display:block;font-size:12.5px;color:var(--ink-2);margin-bottom:3px}
+
+  .iframe-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#EDE9E0;display:flex;justify-content:center;padding:14px}
+  .iframe-wrap iframe{width:375px;height:720px;border:0;border-radius:28px;background:#F7F5EF;box-shadow:0 18px 40px -20px rgba(0,0,0,.4)}
+
+  footer.main-ft{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;font-size:10.5px;color:var(--faint);flex-wrap:wrap}
+
+  @media (max-width:1100px){
+    .topsearch{display:none}
+    .topbar .role{display:none}
+  }
+  @media (max-width:1200px){
+    .kpis{grid-template-columns:1fr 1fr}
+    .split,.split-wide,.grid2,.grid3{grid-template-columns:1fr}
+    .sidebar{width:196px}
+  }
+  @media (max-width:860px){
+    .sidebar{display:none}
+    .main{padding:16px}
+    .form-grid{grid-template-columns:1fr}
+    .form-grid .full{grid-column:auto}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-mark">九</div>
+    <div>健康大使 · 运营后台<small>ADMIN-WEB · CMS v6.1</small></div>
+  </div>
+  <span class="env">内容中心 + 六域</span>
+  <span class="env mock">设计稿 · mock 数据</span>
+  <div class="spacer"></div>
+  <div class="topsearch">⌕ 搜索内容 / 用户 / 订单 <kbd>⌘K</kbd></div>
+  <button class="icon-btn" title="通知">♧<span class="dot"></span></button>
+  <div class="who"><span class="avatar">运</span><div><div style="color:var(--ink);font-weight:600;font-size:12px">运营管理员</div><div class="tiny faint">sysadmin · 郑州</div></div><span class="role">总编</span></div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="crumb" id="crumb">内容中心 / 总览</div>
+    <div class="page-head">
+      <div><h1 id="pgTitle"></h1><p id="pgDesc"></p></div>
+      <div class="page-actions" id="pgActions"></div>
+    </div>
+    <div id="view"></div>
+    <footer class="main-ft"><span>9:30 健康大使 · 时间银行 CMS v6.1 · 运营后台设计稿（静态）</span><span>依据手册 8 / 17 / 19 / 28 / 31 章 · 2026-12-02</span></footer>
+  </main>
+</div>
+
+<script>
+/* ================= 菜单 ================= */
+const GROUPS = [
+  {label:'总览', items:[
+    ['dash','闭环看板','◈',''],
+    ['monitor','监控与配额','◷',''],
+    ['audit','审计日志','◎',''],
+    ['states','异常与空态','▧','']
+  ]},
+  {label:'内容中心', items:[
+    ['content-list','资讯列表','▤','286'],
+    ['content-edit','编辑与发布','✎',''],
+    ['content-review','三级审核台','✓','6'],
+    ['content-base','基础数据 / 词表','≡',''],
+    ['roles','角色与权限','◆',''],
+    ['crawl','采集管理','⇩','试'],
+    ['reader-preview','读者端预览','▣','']
+  ]},
+  {label:'广告', items:[
+    ['ad-slots','广告位定义','▥',''],
+    ['ad-list','广告列表','▤',''],
+    ['ad-new','新建广告','＋',''],
+    ['ad-stats','投放数据','▥',''],
+    ['ad-compliance','合规与状态机','⚖','']
+  ]},
+  {label:'社区治理', items:[
+    ['ugc-posts','帖子管理','▤',''],
+    ['ugc-comments','评论管理','◌',''],
+    ['ugc-machine','机审队列','◐','12'],
+    ['ugc-reports','举报台','⚑','4'],
+    ['ugc-bans','处罚台','⊘',''],
+    ['ugc-circles','圈子与话题','◎',''],
+    ['ugc-config','社区配置','⚙',''],
+    ['ugc-service','服务卡片管理','▣',''],
+    ['ugc-referral','导流统计','▥',''],
+    ['notices','通知与消息','◷','']
+  ]},
+  {label:'健康档案', items:[
+    ['health-records','健康档案管理','▤','控'],
+    ['health-docs','医疗资料与 AI','◈','新'],
+    ['health-devices','设备与数据接入','◫','新'],
+    ['health-config','健康配置','⚙',''],
+    ['health-stats','匿名统计看板','▥',''],
+    ['health-compliance','授权与合规','◆','']
+  ]},
+  {label:'懂康帝', items:[
+    ['kongdi-content','7 维内容','◈',''],
+    ['kongdi-quiz','题库与训练','✎',''],
+    ['kongdi-course','课程与讲师','▤','']
+  ]},
+  {label:'健康大使', items:[
+    ['amb-profiles','大使档案','☺',''],
+    ['amb-tasks','任务与订单','▤','3'],
+    ['amb-certs','认证与资质','◆',''],
+    ['amb-ranks','榜单与勋章','◈',''],
+    ['mobilize','动员资源库','⌘','']
+  ]},
+  {label:'时间银行', items:[
+    ['tb-ledger','账本流水','▤',''],
+    ['tb-redeem','兑换目录','⌘',''],
+    ['tb-pool','公共池与捐赠','♡',''],
+    ['tb-recon','日终对账 / 冲正','⚖','']
+  ]}
+];
+
+/* ================= 通用组件 ================= */
+const bdg = (t,tone='') => `<span class="bdg ${tone}">${t}</span>`;
+const btn = (t,tone='',attr='') => `<button class="abtn ${tone}" ${attr}>${t}</button>`;
+const kpis = (list) => `<div class="kpis">${list.map(k=>`<div class="kpi ${k.tone||''}"><div class="k">${k.k}</div><div class="v">${k.v}${k.unit?`<small>${k.unit}</small>`:''}</div><div class="d">${k.d||''}</div></div>`).join('')}</div>`;
+const progress = (pct,tone='') => `<div class="prog ${tone}"><i style="width:${pct}%"></i></div>`;
+const panel = (title,sub,body,extra='',flush=false) => `<section class="panel"><div class="panel-h"><h3>${title}${sub?`<span class="sub">${sub}</span>`:''}</h3>${extra}</div><div class="panel-b ${flush?'flush':''}">${body}</div></section>`;
+const table = (cols,rows,foot='') => `<div class="table-wrap"><table><thead><tr>${cols.map(c=>`<th class="${c.num?'num':''}">${c.t||c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${cols[i]&&cols[i].num?'num':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${foot?`<div class="tfoot">${foot}</div>`:''}`;
+const pager = (n=3) => `<span>共 ${n} 页</span><div class="pager"><span>‹</span><span class="on">1</span><span>2</span><span>3</span><span>›</span></div>`;
+const field = (label,inner,cls='') => `<div class="field ${cls}"><label>${label}</label>${inner}</div>`;
+const input = (v='',ph='',cls='') => `<input class="input ${cls}" value="${v}" placeholder="${ph}">`;
+const select = (opts,cls='') => `<select class="input ${cls}">${opts.map(o=>`<option>${o}</option>`).join('')}</select>`;
+const banner = (text,tone='',icon='!') => `<div class="banner ${tone}"><span class="i">${icon}</span><div>${text}</div></div>`;
+const timeline = (items) => `<div class="timeline">${items.map(i=>`<div class="tl ${i.tone||''}"><div class="when">${i.when}</div><div class="what">${i.what}</div></div>`).join('')}</div>`;
+
+/* ================= 视图 ================= */
+const VIEWS = {};
+
+/* ---------- 总览 ---------- */
+VIEWS.dash = {
+  title:'闭环看板',
+  crumb:'总览 / 闭环看板',
+  desc:'V1 闭环验收四条、V1–V4 分期状态、配额用量与当日告警。数据为示例，真实口径以云端回读为准。',
+  actions: btn('导出周报') + btn('刷新','primary'),
+  body: `
+    ${kpis([
+      {k:'3 分钟首传播',v:'1,284',unit:'人',d:'<span class="up">↑ 12.4%</span> 较上周',tone:'accent'},
+      {k:'7 天首陪伴并获评',v:'326',unit:'人',d:'<span class="up">↑ 8.1%</span> 目标 400',tone:''},
+      {k:'30 天首兑或捐',v:'118',unit:'人',d:'<span class="up">↑ 4.6%</span> 转化 9.2%',tone:'amber'},
+      {k:'60 天带进 1 人',v:'42',unit:'人',d:'<span class="down">↓ 2</span> 较上周',tone:'indigo'}
+    ])}
+    <div class="grid2">
+      ${panel('闭环验收四条','V1 北极星指标',`
+        <div class="row between mb4"><span class="small">首传播 · 3 分钟</span><span class="tiny muted">1,284 / 1,500</span></div>${progress(86)}
+        <div class="row between mt12 mb4"><span class="small">首陪伴并获评 · 7 天</span><span class="tiny muted">326 / 400</span></div>${progress(81,'amber')}
+        <div class="row between mt12 mb4"><span class="small">首兑或捐 · 30 天</span><span class="tiny muted">118 / 200</span></div>${progress(59,'indigo')}
+        <div class="row between mt12 mb4"><span class="small">带进 1 人 · 60 天</span><span class="tiny muted">42 / 80</span></div>${progress(52,'rose')}
+        <div class="banner green mt14"><span class="i">✓</span><div>0.5 发稿版三项验收已通过：1 分钟发成、非注册可读全文、阅读/转发/来源可查。</div></div>
+      `,'<span class="bdg green">进行中</span>')}
+      ${panel('本周新增','传播 / 陪伴 / 入账',`
+        <div class="bars">
+          ${[['一',42],['二',58],['三',51],['四',72],['五',88],['六',96],['日',66]].map(([d,h],i)=>`<div class="b ${i===5?'hl':''}"><i style="height:${h}%"></i><span>${d}</span></div>`).join('')}
+        </div>
+        <div class="legend mt10"><span><i style="background:#0B6B4F"></i>传播发布</span><span><i style="background:#B45309"></i>陪伴入账</span><span class="faint">单位：条 / 次</span></div>
+      `,'<span class="tiny faint">近 7 天</span>')}
+    </div>
+    <div class="grid3 mt14">
+      ${panel('V1–V4 分期','按闭环完整度切',`
+        <div class="tl"><div class="when">V1 · 3–6 月 · 进行中</div><div class="what">13 页闭环：学 → 陪 → 记 → 兑 → 带</div></div>
+        <div class="tl"><div class="when">V2 · 7–12 月</div><div class="what">圈子、榜单、任务广场、讲师认证</div></div>
+        <div class="tl"><div class="when">V3 · 13–18 月</div><div class="what">陪诊资质、组局、圈子自治</div></div>
+        <div class="tl"><div class="when">V4 · 19–24 月</div><div class="what">用户发任务、多圈子、好物与广告</div></div>
+      `)}
+      ${panel('配额用量','今日 / 月度',`
+        <div class="row between mb4"><span class="small">云函数调用</span><span class="tiny muted">42.1%</span></div>${progress(42)}
+        <div class="row between mt12 mb4"><span class="small">数据库读写</span><span class="tiny muted">31.8%</span></div>${progress(32,'indigo')}
+        <div class="row between mt12 mb4"><span class="small">存储与 CDN</span><span class="tiny muted">18.6%</span></div>${progress(19,'teal')}
+        <div class="row between mt12 mb4"><span class="small">短信 / 订阅消息</span><span class="tiny muted">64.0%</span></div>${progress(64,'amber')}
+      `,'<span class="bdg amber">余量充足</span>')}
+      ${panel('今日告警','按严重度',`
+        <div class="timeline">
+          <div class="tl amber"><div class="when">14:08 · 社区机审</div><div class="what">人审队列 1 单超 12h，SLA 24h 倒计时</div></div>
+          <div class="tl red"><div class="when">13:42 · 时间银行</div><div class="what">1 笔入账哈希校验待复核，已冻结该笔</div></div>
+          <div class="tl"><div class="when">11:20 · 任务</div><div class="what">同一对用户 7 天第 4 单，转异常抽查</div></div>
+        </div>
+      `,'<a class="abtn sm" href="#monitor">查看全部</a>')}
+    </div>
+  `
+};
+
+VIEWS.monitor = {
+  title:'监控与配额',
+  crumb:'总览 / 监控与配额',
+  desc:'云函数、数据库、触发器与告警规则。配额余量不足 1 万时禁止并行部署与触发器变更。',
+  actions: btn('导出日志') + btn('告警设置'),
+  body: `
+    ${kpis([
+      {k:'今日调用',v:'128,420',unit:'次',d:'成功率 99.82%'},
+      {k:'平均耗时',v:'186',unit:'ms',d:'P95 420ms'},
+      {k:'错误率',v:'0.18',unit:'%',d:'<span class="down">↑ 0.03%</span> 近 1h'},
+      {k:'配额余量',v:'8.6',unit:'万',d:'低于 1 万停并行写操作',tone:'amber'}
+    ])}
+    <div class="split">
+      ${panel('云函数运行状态','近 1 小时', table(
+        [{t:'函数'},{t:'调用',num:true},{t:'错误',num:true},{t:'P95',num:true},{t:'状态'}],
+        [
+          ['<b>api-home</b><div class="sub">首页三段聚合</div>','38,402','0.04%','182ms',bdg('正常','green')],
+          ['<b>api-kongdi</b><div class="sub">懂康帝读 / 写</div>','18,226','0.02%','140ms',bdg('正常','green')],
+          ['<b>api-task</b><div class="sub">任务与派单</div>','12,904','0.12%','210ms',bdg('正常','green')],
+          ['<b>api-service-record</b><div class="sub">服务记录 / 入账</div>','8,412','0.31%','260ms',bdg('观察','amber')],
+          ['<b>api-timebank</b><div class="sub">账户与流水</div>','7,886','0.05%','155ms',bdg('正常','green')],
+          ['<b>api-ugc-admin</b><div class="sub">社区治理与机审</div>','5,102','0.48%','330ms',bdg('观察','amber')]
+        ],
+        '<span>仅展示 Top 6 · 共 36 个云函数</span><span class="tiny">最近刷新 14:20</span>'
+      ))}
+      <div class="stack">
+        ${panel('触发器','定时任务',`
+          <div class="kv"><span class="k">order-timeout</span><span class="v">每 1 分钟 · 正常</span></div>
+          <div class="kv"><span class="k">ugc-human-sla</span><span class="v">每 10 分钟 · 正常</span></div>
+          <div class="kv"><span class="k">task-auto-settle</span><span class="v">每 30 分钟 · 正常</span></div>
+          <div class="kv"><span class="k">timebank-reconcile</span><span class="v">每日 02:00 · 待跑</span></div>
+        `,'<span class="bdg amber">1 项待跑</span>')}
+        ${panel('告警规则','只读',`
+          <div class="kv"><span class="k">机审人审超 12h</span><span class="v">站内 + 短信</span></div>
+          <div class="kv"><span class="k">哈希链校验失败</span><span class="v">即时电话</span></div>
+          <div class="kv"><span class="k">单日入账 &gt; 8h</span><span class="v">自动冻结待核</span></div>
+          <div class="kv"><span class="k">配额余量 &lt; 1 万</span><span class="v">禁止并行部署</span></div>
+        `,'<span class="bdg red">高优先级</span>')}
+      </div>
+    </div>
+  `
+};
+
+/* ---------- 内容中心 ---------- */
+VIEWS.audit = {
+  title:'审计日志',
+  crumb:'总览 / 审计日志',
+  desc:'所有查看、编辑、审核、导出、撤回、冲正与权限变更的只增不改记录。敏感原值不落日志，只存哈希与脱敏摘要。',
+  actions: btn('导出审计','warn') + btn('筛选','primary'),
+  body: `
+    ${banner('审计日志只增不改：高危操作（导出、冲正、冻结、权限变更）必须填写原因；日志不记录健康原值、证件号、手机号与完整姓名。','blue','i')}
+    <div class="mt12">${kpis([
+      {k:'今日事件',v:'1,284',unit:'条',d:'查看 982 · 写操作 302'},
+      {k:'高危操作',v:'12',unit:'条',d:'导出 3 · 冲正 2 · 授权 7',tone:'amber'},
+      {k:'失败 / 越权',v:'6',unit:'条',d:'403 已告警',tone:'red'},
+      {k:'日志完整率',v:'100',unit:'%',d:'按事件类型核对',tone:'accent'}
+    ])}</div>
+    <div class="split mt14">
+      ${panel('事件流水','最近 1,284 条',table(
+        [{t:'时间'},{t:'操作人 / 角色'},{t:'动作'},{t:'对象'},{t:'原因'},{t:'结果'},{t:'请求 ID'},{t:'操作'}],
+        [
+          ['12-02 15:06','王医生 · 健康管理员','报告审核通过','RPT-1202-012','—',bdg('成功','green'),'<span class="mono">req_8f21</span>','<button class="abtn xs">详情</button>'],
+          ['12-02 14:58','李总编 · 总编','导出审计','2026-12-02 全量','合规复核',bdg('需双人','amber'),'<span class="mono">req_8f19</span>','<button class="abtn xs">详情</button>'],
+          ['12-02 14:40','赵复核 · 账本复核员','冲正申请','0x8f…a2','复核驳回',bdg('待复核','amber'),'<span class="mono">req_8f14</span>','<button class="abtn xs">详情</button>'],
+          ['12-02 14:20','随访员 A · 随访员','查看档案','U-0931 王**','随访服务',bdg('成功','green'),'<span class="mono">req_8f10</span>','<button class="abtn xs">详情</button>'],
+          ['12-02 13:55','运营 B · 运营','查看健康档案','U-0931 王**','无授权',bdg('403 拒绝','red'),'<span class="mono">req_8f06</span>','<button class="abtn xs">详情</button>']
+        ],
+        '<span>只读 · 保留 ≥3 年</span><span class="tiny">可按操作人 / 对象 / 动作筛选</span>'
+      ))}
+      <div class="stack">
+        ${panel('事件详情','req_8f21',`
+          <div class="kv"><span class="k">操作人</span><span class="v">王医生 · 健康管理员</span></div>
+          <div class="kv"><span class="k">动作</span><span class="v">报告审核通过并推送</span></div>
+          <div class="kv"><span class="k">对象</span><span class="v mono">RPT-1202-012 / U-0931</span></div>
+          <div class="kv"><span class="k">审核清单</span><span class="v">6 / 6 通过</span></div>
+          <div class="kv"><span class="k">IP / 设备</span><span class="v mono">10.12.*.31 · macOS</span></div>
+          <div class="kv"><span class="k">请求 ID</span><span class="v mono">req_8f21c4</span></div>
+          <div class="drawer mt8"><h4>变更摘要（脱敏）</h4><div class="tiny muted" style="line-height:1.8">status: in_review → approved<br>reviewer: 王医生<br>reportVersion: v3<br>pushChannel: subscription + inbox</div></div>
+          <div class="banner green mt8"><span class="i">✓</span><div>日志哈希已写入审计链，不可修改。</div></div>
+        `,'<span class="bdg green">可追溯</span>')}
+        ${panel('导出与保留','合规',`
+          <div class="kv"><span class="k">导出审批</span><span class="v">${bdg('双人审批','red')}</span></div>
+          <div class="kv"><span class="k">导出水印</span><span class="v">操作人 + 时间 + 用途</span></div>
+          <div class="kv"><span class="k">保留</span><span class="v">≥3 年（法务确认）</span></div>
+          <div class="kv"><span class="k">敏感原值</span><span class="v">${bdg('不落日志','green')}</span></div>
+          <div class="row mt8">${btn('查看导出申请','sm')}${btn('审计规则','sm')}</div>
+        `)}
+      </div>
+    </div>
+  `
+};
+
+VIEWS.states = {
+  title:'异常与空态',
+  crumb:'总览 / 异常与空态',
+  desc:'所有列表、详情、上传、同步、审核与推送的统一异常状态库：加载、空数据、无结果、无权限、404、429、断网、部分失败与重试。',
+  actions: btn('状态规范') + btn('复制组件','primary'),
+  body: `
+    ${banner('每个页面必须至少覆盖：加载中、空数据、请求失败、无权限四种状态；列表筛选无结果不得显示「系统错误」，必须给出清除筛选出口。','blue','i')}
+    <div class="grid3 mt14">
+      ${[
+        ['加载中','骨架屏 · 保留布局','▦','列表 / 详情首次加载，禁止白屏'],
+        ['空数据','还没有内容 · 去创建','□','新账号、新圈子、无任务'],
+        ['无结果','没有匹配结果 · 清除筛选','⌕','筛选 / 搜索无命中'],
+        ['无权限','403 · 申请权限 / 返回','⊘','越权访问、角色不足'],
+        ['不存在','404 · 返回列表','!','对象已删除 / 链接失效'],
+        ['限频','429 · 稍后重试','◷','接口频控、抓取限频'],
+        ['断网','网络不可用 · 重试','≈','弱网、超时、离线'],
+        ['部分失败','3 成功 / 2 失败 · 查看失败项','◐','批量操作、同步、推送'],
+        ['成功','已完成 · 查看结果','✓','操作完成，给出下一步']
+      ].map(([t,d,i,h])=>`
+        <div class="panel"><div class="panel-b">
+          <div class="row between"><b>${t}</b><span class="bdg">${i}</span></div>
+          <div style="margin:10px 0;padding:14px;border:1px dashed var(--line);border-radius:9px;background:#FAFBF9;text-align:center">
+            <div style="font-size:20px;color:#9AA39C">${i}</div>
+            <div class="tiny" style="font-weight:650;margin-top:4px">${d}</div>
+            <div class="tiny faint mt2">${h}</div>
+            <button class="abtn xs mt6">主操作</button>
+          </div>
+        </div></div>`).join('')}
+    </div>
+    <div class="grid2 mt14">
+      ${panel('错误码映射','前后端统一',table(
+        [{t:'场景'},{t:'HTTP / 业务码'},{t:'页面文案'},{t:'动作'}],
+        [
+          ['未登录 / 会话过期','401','登录已过期','重新登录'],
+          ['无权限','403','暂无权限查看','申请权限 / 返回'],
+          ['对象不存在','404','内容已删除','返回列表'],
+          ['频控','429','操作太频繁','稍后重试'],
+          ['服务异常','500','服务开小差','重试 / 联系客服'],
+          ['超时','timeout','网络较慢','重试'],
+          ['部分失败','partial','部分成功','查看失败项']
+        ],
+        '<span>禁止把 403 显示成 500</span>'
+      ))}
+      ${panel('交互规范','避免死路',`
+        <div class="kv"><span class="k">重试</span><span class="v">保留筛选与输入</span></div>
+        <div class="kv"><span class="k">空态</span><span class="v">必须有一个出口</span></div>
+        <div class="kv"><span class="k">批量</span><span class="v">显示成功 / 失败明细</span></div>
+        <div class="kv"><span class="k">上传</span><span class="v">进度、暂停、重试、删除</span></div>
+        <div class="kv"><span class="k">同步</span><span class="v">最近成功时间 + 失败原因</span></div>
+        <div class="kv"><span class="k">推送</span><span class="v">送达 / 失败 / 降级站内信</span></div>
+        <div class="banner mt8"><span class="i">i</span><div>异常态不得使用「应该没问题」「稍后再试」等无出口文案；必须给出下一步。</div></div>
+      `)}
+    </div>
+  `
+};
+
+VIEWS.notices = {
+  title:'通知与消息',
+  crumb:'社区治理 / 通知与消息',
+  desc:'站内信、订阅消息与模板消息的统一管理：模板、受众、发送、送达、失败重试与降级。AI 报告推送走同一套到达率口径。',
+  actions: btn('新建通知','primary'),
+  body: `
+    ${banner('订阅消息需用户逐次授权，拒绝后不得强推；失败必须降级站内信，不得把「已发送」当「已送达」。','amber','!')}
+    <div class="mt12">${kpis([
+      {k:'今日发送',v:'3,842',unit:'条',d:'订阅 1,286 · 站内 2,556'},
+      {k:'触达率',v:'96.4',unit:'%',d:'accepted + 站内可展示',tone:'accent'},
+      {k:'失败待降级',v:'18',unit:'条',d:'订阅拒绝 12 · 模板失效 6',tone:'amber'},
+      {k:'已读率',v:'41.2',unit:'%',d:'近 7 天 · 不含营销',tone:'indigo'}
+    ])}</div>
+    <div class="mt14">${panel('消息模板','5 个启用',table(
+      [{t:'模板'},{t:'场景'},{t:'渠道'},{t:'触发'},{t:'状态'},{t:'操作'}],
+      [
+        ['AI 报告可查看','健康档案','订阅消息 + 站内信','审核通过后','启用','<button class="abtn xs">编辑</button>'],
+        ['报告待审核提醒','健康档案','站内信','生成草稿后','启用','<button class="abtn xs">编辑</button>'],
+        ['任务即将开始','健康大使','订阅消息 + 站内信','开始前 2h','启用','<button class="abtn xs">编辑</button>'],
+        ['时间币到账','时间银行','站内信','入账后','启用','<button class="abtn xs">编辑</button>'],
+        ['社区处罚通知','社区治理','站内信','处罚生效','启用','<button class="abtn xs">编辑</button>']
+      ],
+      '<span>模板 ID 以后台申请为准</span>'
+    ))}</div>
+    <div class="split mt14">
+      ${panel('发送任务','最近 5 条',table(
+        [{t:'任务'},{t:'受众'},{t:'模板'},{t:'渠道'},{t:'发送 / 送达 / 已读'},{t:'状态'},{t:'操作'}],
+        [
+          ['<span class="mono">MSG-1202-018</span>','王** 等 42 人','AI 报告可查看','订阅 + 站内','42 / 40 / 18',bdg('已送达','green'),'<button class="abtn xs">详情</button>'],
+          ['<span class="mono">MSG-1202-017</span>','金水大使圈','任务即将开始','订阅 + 站内','386 / 372 / 164',bdg('已送达','green'),'<button class="abtn xs">详情</button>'],
+          ['<span class="mono">MSG-1202-016</span>','赵** 等 6 人','AI 报告可查看','订阅','6 / 4 / 1',bdg('部分失败','amber'),'<button class="abtn xs">降级</button>'],
+          ['<span class="mono">MSG-1202-015</span>','时间银行用户','时间币到账','站内','1,286 / 1,286 / 512',bdg('已送达','green'),'<button class="abtn xs">详情</button>'],
+          ['<span class="mono">MSG-1202-014</span>','处罚对象 3 人','社区处罚通知','站内','3 / 3 / 2',bdg('已送达','green'),'<button class="abtn xs">详情</button>']
+        ],
+        '<span>失败自动降级站内信</span>'
+      ))}
+      <div class="stack">
+        ${panel('送达漏斗','MSG-1202-016',`
+          <div class="kv"><span class="k">应通知</span><span class="v">6</span></div>
+          <div class="kv"><span class="k">平台接受</span><span class="v">4</span></div>
+          <div class="kv"><span class="k">站内可展示</span><span class="v">6</span></div>
+          <div class="kv"><span class="k">已读</span><span class="v">1</span></div>
+          <div class="kv"><span class="k">失败原因</span><span class="v">用户拒绝订阅 2</span></div>
+          <div class="banner mt8"><span class="i">!</span><div>拒绝订阅的用户只走站内信 + 首页红点；不重复弹订阅框。</div></div>
+          <div class="row mt8">${btn('降级站内信','sm primary')}${btn('查看用户','sm')}</div>
+        `,'<span class="bdg amber">部分失败</span>')}
+        ${panel('AI 报告推送规则','与落地规划一致',`
+          <div class="kv"><span class="k">触发</span><span class="v">人工审核通过</span></div>
+          <div class="kv"><span class="k">渠道</span><span class="v">订阅消息 + 站内信</span></div>
+          <div class="kv"><span class="k">静默时段</span><span class="v">21:00–08:00 不推送</span></div>
+          <div class="kv"><span class="k">失败</span><span class="v">降级站内信，不重复订阅</span></div>
+          <div class="kv"><span class="k">已读</span><span class="v">报告打开即回执</span></div>
+          <div class="row mt8"><a class="abtn sm" href="health-cms-v61-ai-plan.html">查看落地规划</a></div>
+        `)}
+      </div>
+    </div>
+  `
+};
+
+VIEWS['content-list'] = {
+  title:'资讯列表',
+  crumb:'内容中心 / 资讯列表',
+  desc:'全站 PGC 文章列表，支持三级分类、状态、时间与关键词筛选；保留批量操作、精选转稿与审核状态。',
+  actions: btn('导入') + btn('新建文章','primary'),
+  body: `
+    <section class="panel">
+      <div class="toolbar">
+        ${input('','搜索标题 / 作者','search')}
+        ${select(['全部分类','四季养生','体质调理','食疗药膳','日常起居','疾病预防'])}
+        ${select(['全部状态','草稿','审核中','已发布','已下线'])}
+        ${select(['全部来源','编辑原创','采集','UGC 精选转稿'])}
+        ${btn('筛选','sm')}${btn('重置','sm ghost')}
+        <span class="tiny faint" style="margin-left:auto">共 286 条 · 今日更新 8 条</span>
+      </div>
+      ${table(
+        [{t:'标题'},{t:'分类'},{t:'状态'},{t:'作者'},{t:'阅读',num:true},{t:'更新时间'},{t:'操作'}],
+        [
+          ['<div class="ttl">立春之后，先把作息从「冬藏」调到「春生」</div><div class="sub">置顶 · 5 分钟 · 已通过三级审核</div>','四季养生 / 春季 / 立春',bdg('已发布','green'),'林知远','12,860','12-02 09:12','<a class="abtn xs" href="#content-edit">编辑</a> <a class="abtn xs">下线</a>'],
+          ['<div class="ttl">雨水前后湿气重，饮食上先做减法</div><div class="sub">含 2 张图 · 关联服务卡 1 个</div>','食疗药膳 / 雨水',bdg('已发布','green'),'周禾','8,420','12-02 08:40','<a class="abtn xs" href="#content-edit">编辑</a> <a class="abtn xs">下线</a>'],
+          ['<div class="ttl">春困不是懒：三个信号提示你该补觉了</div><div class="sub">编辑复审中 · 敏感词 0 命中</div>','日常起居 / 睡眠',bdg('审核中','amber'),'林知远','5,106','12-02 08:10','<a class="abtn xs" href="#content-review">去审核</a>'],
+          ['<div class="ttl">体检报告上的「结节」，先别急着下结论</div><div class="sub">懂康帝联动 · 三件套齐全</div>','疾病预防 / 判断力',bdg('已发布','green'),'林知远','9,842','12-01 17:22','<a class="abtn xs" href="#content-edit">编辑</a> <a class="abtn xs">下线</a>'],
+          ['<div class="ttl">社区精选：陪李阿姨快走的一小时</div><div class="sub">来源 UGC 帖 · 已获作者授权</div>','四季养生 / 动',bdg('草稿','gray'),'王大勇','—','12-01 15:06','<a class="abtn xs" href="#content-edit">编辑</a> <a class="abtn xs">删除</a>'],
+          ['<div class="ttl">春季过敏，先把家里的这三处收一收</div><div class="sub">采集稿 · 未通过来源校验</div>','疾病预防 / 住',bdg('已下线','red'),'采集','—','11-30 20:18','<a class="abtn xs" href="#content-edit">查看</a>']
+        ],
+        `<span>已选 0 条</span>${pager(24)}`
+      )}
+    </section>
+  `
+};
+
+VIEWS['content-edit'] = {
+  title:'编辑与发布',
+  crumb:'内容中心 / 编辑与发布',
+  desc:'PGC 编辑器。发布前必须通过三级审核与「三件套」校验（出处 / 边界 / 反例），健康内容不得出现指令式疗效话术。',
+  actions: btn('预览') + btn('存草稿') + btn('提交审核','primary'),
+  body: `
+    <div class="split">
+      <div class="stack">
+        ${panel('基础信息','必填 4 项',`
+          <div class="form-grid">
+            ${field('标题',input('立春之后，先把作息从「冬藏」调到「春生」'),'full')}
+            ${field('摘要',`<textarea class="textarea" rows="2">顺应节气并不玄：起床时间、日照暴露与晚餐时间，是三个最容易调整的杠杆。</textarea>`,'full')}
+            ${field('一级分类',select(['四季养生','体质调理','食疗药膳','日常起居','疾病预防']))}
+            ${field('二级 / 三级',select(['春季 / 立春','夏季 / 立夏','秋季 / 立秋','冬季 / 立冬']))}
+            ${field('标签',input('季节, 作息, 日照'))}
+            ${field('阅读时长',input('5 分钟'))}
+          </div>
+        `)}
+        ${panel('正文','支持富文本 · PGC 专属',`
+          <div class="row wrap" style="gap:4px;padding-bottom:9px;border-bottom:1px solid var(--line)">
+            ${['B','I','U','H2','引用','列表','图片','视频','链接'].map(x=>`<button class="abtn xs">${x}</button>`).join('')}
+            <span class="tiny faint" style="margin-left:auto">自动保存于 14:32</span>
+          </div>
+          <div style="min-height:220px;padding-top:12px;font-size:12.5px;line-height:1.9;color:var(--ink-2)">
+            <p><b>立春不是一句口号。</b>对多数人来说，真正能调整的是三个杠杆：起床时间、日照暴露、晚餐时间。它们共同决定睡眠窗口，而不是靠某一种「养生茶」。</p>
+            <p class="mt8">判断自己是否「春困」，先看连续两周的睡眠日志，再看午后困倦、注意力与情绪三条信号，出现两条以上再考虑调整。</p>
+            <p class="mt8 muted">（此处为设计稿示例正文，实际编辑器能力以现有 PGC 编辑器为准。）</p>
+          </div>
+        `)}
+        ${panel('三件套校验','发布硬门槛',`
+          <div class="grid3">
+            <div class="drawer"><h4>出处 <span class="bdg green">已填</span></h4><div class="tiny muted">《中国居民膳食指南》2022 · 第 3 章</div></div>
+            <div class="drawer" style="background:#F1F5FE"><h4>边界 <span class="bdg green">已填</span></h4><div class="tiny muted">不适用于已确诊疾病人群；不替代医生面诊。</div></div>
+            <div class="drawer" style="background:#FFF9E8"><h4>反例 <span class="bdg green">已填</span></h4><div class="tiny muted">只靠保健品调整作息，或长期熬夜后周末补觉。</div></div>
+          </div>
+          <div class="banner green mt12"><span class="i">✓</span><div>三件套齐全，可进入三级审核。缺任一项将阻断发布。</div></div>
+        `)}
+      </div>
+      <div class="stack">
+        ${panel('封面与素材','',`
+          <div style="height:120px;border-radius:9px;background:linear-gradient(135deg,#3E6B57,#88B79D 58%,#DCE8D8);position:relative;overflow:hidden"><span style="position:absolute;left:10px;bottom:8px;color:#fff;font-size:11px;text-shadow:0 1px 6px rgba(0,0,0,.3)">立春 · 作息</span></div>
+          <div class="row mt8">${btn('更换封面','sm')}${btn('裁剪','sm')}</div>
+          <div class="tiny faint mt6">建议 16:9，长边 ≤1600px；仅 cloud:// 素材。</div>
+        `)}
+        ${panel('发布检查清单','5 项',`
+          <div class="kv"><span class="k">标题 ≤30 字</span><span class="v">${bdg('通过','green')}</span></div>
+          <div class="kv"><span class="k">三件套齐全</span><span class="v">${bdg('通过','green')}</span></div>
+          <div class="kv"><span class="k">敏感词 / 法条</span><span class="v">${bdg('0 命中','green')}</span></div>
+          <div class="kv"><span class="k">图片安全</span><span class="v">${bdg('2/2 通过','green')}</span></div>
+          <div class="kv"><span class="k">关联服务卡</span><span class="v">${bdg('1 个','indigo')}</span></div>
+          <div class="banner mt10"><span class="i">!</span><div>健康内容不得出现「治疗」「治愈」等指令式宣称；标题与摘要同样校验。</div></div>
+        `)}
+        ${panel('审核链路','三级',`
+          <div class="stepper" style="flex-direction:column;align-items:flex-start;gap:10px">
+            <div class="st on"><b>1</b>编辑初审 · 已通过</div>
+            <div class="st on"><b>2</b>主编复审 · 已通过</div>
+            <div class="st"><b>3</b>总编终审 · 待提交</div>
+          </div>
+          <div class="tiny faint mt10">版本 v2.3 · 最近保存 14:32</div>
+        `)}
+      </div>
+    </div>
+  `
+};
+
+VIEWS['content-review'] = {
+  title:'三级审核台',
+  crumb:'内容中心 / 三级审核台',
+  desc:'按 SLA 倒计时处理编辑初审、主编复审、总编终审。支持差异对比、敏感词命中与法条依据展示。',
+  actions: btn('我的队列') + btn('批量通过','soft'),
+  body: `
+    <div class="row between mb14">
+      <div class="stepper"><span class="st on"><b>1</b>编辑初审</span><span class="line"></span><span class="st on"><b>2</b>主编复审</span><span class="line"></span><span class="st"><b>3</b>总编终审</span></div>
+      <span class="bdg red">SLA 剩余 03:42:18</span>
+    </div>
+    <div class="split">
+      ${panel('待审稿件 · 春困不是懒：三个信号提示你该补觉了','v2.1 → v2.2',`
+        <div class="row between mb10"><span class="small muted">作者：林知远 · 提交于 12-02 08:10 · 复审：周禾</span>${bdg('健康内容 · 需终审','amber')}</div>
+        <div class="grid2">
+          <div class="drawer"><h4>当前版本 v2.2</h4><div class="tiny" style="line-height:1.8">午后困倦、注意力涣散、情绪低落，出现两条以上就该调整睡眠窗口。先看连续两周的睡眠日志，再决定是否补觉。</div></div>
+          <div class="drawer" style="background:#FFF9F5"><h4>上一版本 v2.1</h4><div class="tiny" style="line-height:1.8">午后困倦、注意力涣散、情绪低落，出现两条以上就说明你睡眠不足，应该立刻补觉。</div></div>
+        </div>
+        <div class="banner mt12"><span class="i">!</span><div>差异高亮：删除了「就说明你睡眠不足」「应该立刻补觉」等指令式表述，改为判断路径。</div></div>
+        <div class="row mt12" style="gap:6px"><span class="bdg green">敏感词 0</span><span class="bdg green">图片 3/3 通过</span><span class="bdg indigo">三件套齐全</span><span class="bdg">关联内容卡 1</span></div>
+      `,'<a class="abtn sm" href="#content-edit">打开编辑器</a>')}
+      <div class="stack">
+        ${panel('审核检查','逐项确认',`
+          <div class="kv"><span class="k">标题 / 摘要合规</span><span class="v">${bdg('通过','green')}</span></div>
+          <div class="kv"><span class="k">三件套完整</span><span class="v">${bdg('通过','green')}</span></div>
+          <div class="kv"><span class="k">无疗效宣称</span><span class="v">${bdg('通过','green')}</span></div>
+          <div class="kv"><span class="k">广告 / 服务卡标识</span><span class="v">${bdg('已标识','green')}</span></div>
+          <div class="kv"><span class="k">免责条</span><span class="v">${bdg('固定展示','green')}</span></div>
+        `)}
+        ${panel('审核意见','将写入留痕',`<textarea class="textarea" rows="4" placeholder="填写通过 / 驳回理由，至少 10 字">内容已改为判断路径，三件套齐全，同意发布。</textarea>
+          <div class="row mt10">${btn('驳回','danger')}${btn('通过并发布','primary')}</div>
+        `)}
+        ${panel('历史记录','最近 3 条',timeline([
+          {when:'12-02 08:10',what:'林知远 提交 v2.2'},
+          {when:'12-02 08:02',what:'周禾 复审通过 v2.1'},
+          {when:'12-01 17:22',what:'总编终审通过 v2.0'}
+        ]))}
+      </div>
+    </div>
+  `
+};
+
+VIEWS['content-base'] = {
+  title:'基础数据 / 词表',
+  crumb:'内容中心 / 基础数据',
+  desc:'三级分类、标签、敏感词与法条词表。词表变更需审计，健康领域词表与广告法条词表分开维护。',
+  actions: btn('导入词表') + btn('新增分类','primary'),
+  body: `
+    <div class="tabs mb14"><span class="on">三级分类 5 / 26 / 104</span><span>标签</span><span>敏感词</span><span>广告法条</span></div>
+    <div class="grid2">
+      ${panel('一级分类','5 类',table(
+        [{t:'名称'},{t:'二级数',num:true},{t:'文章数',num:true},{t:'状态'}],
+        [['四季养生','5','86',bdg('启用','green')],['体质调理','6','64',bdg('启用','green')],['食疗药膳','5','52',bdg('启用','green')],['日常起居','5','48',bdg('启用','green')],['疾病预防','5','36',bdg('启用','green')]],
+        '<span>分类不可自由新增维度</span>'
+      ))}
+      ${panel('敏感词 / 法条','健康域',table(
+        [{t:'词条'},{t:'类型'},{t:'命中处理'},{t:'状态'}],
+        [['治愈 / 根治','医疗宣称',bdg('直接拦截','red'),bdg('生效','green')],['降血压 / 降血糖','疗效宣称',bdg('转人审','amber'),bdg('生效','green')],['替代药物','医疗宣称',bdg('直接拦截','red'),bdg('生效','green')],['最有效 / 第一','广告法',bdg('提示改写','gray'),bdg('生效','green')]],
+        '<span>词表版本 v4.2 · 12-01 更新</span>'
+      ))}
+    </div>
+    <div class="mt14">${panel('分类树预览','三级',`
+      <div class="grid3">
+        <div class="drawer"><h4>四季养生</h4><div class="tiny muted" style="line-height:1.9">春季 · 立春 / 雨水 / 惊蛰<br>夏季 · 立夏 / 小满<br>秋季 · 立秋 / 处暑<br>冬季 · 立冬 / 小雪</div></div>
+        <div class="drawer"><h4>体质调理</h4><div class="tiny muted" style="line-height:1.9">平和质 / 气虚质 / 痰湿质<br>湿热质 / 阳虚质 / 阴虚质</div></div>
+        <div class="drawer"><h4>食疗药膳</h4><div class="tiny muted" style="line-height:1.9">时令食材 / 家常菜谱<br>茶饮 / 汤羹 / 忌口</div></div>
+      </div>
+    `)}</div>
+
+    <div class="mt14">${panel('分类字段编辑','CAT-04 · 四季养生',`
+      <div class="form-grid">
+        ${field('分类编码',input('CAT-04'))}
+        ${field('分类名称',input('四季养生'))}
+        ${field('上级分类',select(['根分类','四季养生','体质调理','食疗药膳']))}
+        ${field('层级',select(['一级','二级','三级']))}
+        ${field('排序',input('40'))}
+        ${field('状态',select(['启用','停用','隐藏']))}
+        ${field('SEO 标题',input('四季养生｜9:30 健康大使'),'full')}
+        ${field('SEO 描述',`<textarea class="textarea" rows="2">按节气讲清作息、饮食与运动边界，不提供诊疗建议。</textarea>`,'full')}
+        ${field('内容模板',select(['标准资讯模板','三件套模板','广告合规模板']))}
+        ${field('旧分类映射',input('seasonal / spring'))}
+      </div>
+      <div class="banner mt10"><span class="i">i</span><div>分类编码创建后不可改；停用分类不删除历史文章，只禁止新增与推荐。</div></div>
+      <div class="row mt10">${btn('预览分类页','sm')}${btn('保存并写审计','sm primary')}</div>
+    `,'<span class="bdg amber">未保存</span>')}</div>
+
+    <div class="grid2 mt14">
+      ${panel('词表编辑','v4.2 · 健康域',`
+        <div class="form-grid">
+          ${field('词条',input('根治'))}
+          ${field('类型',select(['医疗宣称','疗效宣称','广告法','辱骂','联系方式','站外交易']))}
+          ${field('匹配方式',select(['精确','包含','正则']))}
+          ${field('命中动作',select(['直接拦截','转人审','提示改写']))}
+          ${field('适用范围',select(['全站','资讯','UGC','广告','健康档案']))}
+          ${field('生效版本',input('v4.3'))}
+          ${field('测试文本',`<textarea class="textarea" rows="2">这个方子可以根治高血压。</textarea>`,'full')}
+        </div>
+        <div class="drawer mt8"><h4>测试结果</h4><span class="hit warn">根治</span><span class="tiny muted">命中「医疗宣称」→ 直接拦截</span></div>
+        <div class="row mt8">${btn('测试','sm')}${btn('保存词条','sm primary')}</div>
+      `,'<span class="bdg green">生效</span>')}
+      ${panel('导入与变更','最近 3 批',table(
+        [{t:'批次'},{t:'类型'},{t:'变更多'},{t:'操作人'},{t:'状态'},{t:'操作'}],
+        [
+          ['WB-1202-03','敏感词','+12 / −2','王医生',bdg('已生效','green'),'<button class="abtn xs">对比</button>'],
+          ['WB-1201-09','广告法条','+6 / 0','李总编',bdg('已生效','green'),'<button class="abtn xs">对比</button>'],
+          ['WB-1201-04','分类映射','+3 / −1','运营 B',bdg('待复核','amber'),'<button class="abtn xs">复核</button>']
+        ],
+        '<span>导入需预览差异 · 变更写审计</span>'
+      ))}
+    </div>
+
+    <div class="panel mt14"><div class="panel-b">
+      <div class="row between"><b>空态与异常</b><span class="tiny faint">导入 / 检索</span></div>
+      <div class="grid3 mt10">
+        <div class="drawer" style="text-align:center"><div class="tiny faint">□</div><div class="tiny" style="font-weight:650">没有匹配词条</div><div class="tiny muted mt2">保留筛选，提供清除出口</div><button class="abtn xs mt6">清除筛选</button></div>
+        <div class="drawer" style="text-align:center"><div class="tiny faint">!</div><div class="tiny" style="font-weight:650">导入文件格式错误</div><div class="tiny muted mt2">仅支持 CSV / XLSX，首行必须为字段名</div><button class="abtn xs mt6">下载模板</button></div>
+        <div class="drawer" style="text-align:center"><div class="tiny faint">◐</div><div class="tiny" style="font-weight:650">部分导入失败</div><div class="tiny muted mt2">成功 118 / 失败 2，可下载失败行</div><button class="abtn xs mt6">下载失败行</button></div>
+      </div>
+    </div></div>
+  `
+};
+
+VIEWS.roles = {
+  title:'角色与权限',
+  crumb:'内容中心 / 角色与权限',
+  desc:'内容账号域独立体系：编辑、主编、总编、运营、社区治理、健康管理员、时间银行复核员。权限点按最小授权。',
+  actions: btn('导出矩阵') + btn('新增角色','primary'),
+  body: `
+    <div class="grid3 mb14">
+      <div class="panel"><div class="panel-b"><div class="row between"><b>总编</b>${bdg('sysadmin','red')}</div><div class="tiny muted mt4">全量权限 · 平台否决 · 终审</div><div class="tiny faint mt8">3 人</div></div></div>
+      <div class="panel"><div class="panel-b"><div class="row between"><b>主编</b>${bdg('复审','amber')}</div><div class="tiny muted mt4">内容复审 · 举报升级 · 社区处置</div><div class="tiny faint mt8">6 人</div></div></div>
+      <div class="panel"><div class="panel-b"><div class="row between"><b>时间银行复核员</b>${bdg('双人复核','teal')}</div><div class="tiny muted mt4">对账 · 冲正申请 · 只读账本</div><div class="tiny faint mt8">2 人</div></div></div>
+    </div>
+    ${panel('权限点矩阵','12 个角色 × 18 个权限点（节选）',table(
+      [{t:'权限点'},{t:'总编'},{t:'主编'},{t:'编辑'},{t:'社区治理'},{t:'健康管理员'},{t:'账本复核'}],
+      [
+        ['content.publish','✓','✓','✓','—','—','—'],
+        ['content.review.third','✓','—','—','—','—','—'],
+        ['ugc.review.human','✓','✓','—','✓','—','—'],
+        ['ugc.admin','✓','✓','—','✓','—','—'],
+        ['community.ban','✓','✓','—','✓','—','—'],
+        ['health.config.manage','✓','—','—','—','✓','—'],
+        ['ambassador.freeze','✓','—','—','—','—','—'],
+        ['timebank.ledger.read','✓','—','—','—','—','✓'],
+        ['timebank.reversal','✓','—','—','—','—','✓（双人）'],
+        ['rank.manage','✓','—','—','—','—','—']
+      ],
+      '<span>只展示节选 · 完整权限点见手册 3.3 / 26.2</span><span class="tiny">变更写审计</span>'
+    ))}
+    <div class="mt14">${banner('高危权限（平台否决、账本冲正、大使冻结）默认仅总编可用，且冲正必须双人复核；任何授权变更写入审计日志。','red','!')}</div>
+    <div class="grid2 mt14">
+      ${panel('后台账号','内容账号域独立',table(
+        [{t:'账号'},{t:'角色'},{t:'状态'},{t:'最近登录'},{t:'操作'}],
+        [
+          ['王医生','健康管理员',bdg('启用','green'),'12-02 15:06','<button class="abtn xs">编辑</button>'],
+          ['李总编','总编',bdg('启用','green'),'12-02 14:58','<button class="abtn xs">编辑</button>'],
+          ['赵复核','账本复核员',bdg('启用','green'),'12-02 14:40','<button class="abtn xs">编辑</button>'],
+          ['运营 B','运营',bdg('待复核','amber'),'12-02 13:55','<button class="abtn xs">复核</button>']
+        ],
+        '<span>与 C 端 openid 体系隔离</span><a class="abtn sm" href="#audit">审计</a>'
+      ))}
+      ${panel('权限判定五步','全函数统一',`
+        <div class="kv"><span class="k">1 会话</span><span class="v">校验后台会话，非 C 端 token</span></div>
+        <div class="kv"><span class="k">2 账号</span><span class="v">账号状态 / 角色 / 域</span></div>
+        <div class="kv"><span class="k">3 权限点</span><span class="v">动作对应权限点</span></div>
+        <div class="kv"><span class="k">4 数据范围</span><span class="v">本人 / 圈子 / 全站</span></div>
+        <div class="kv"><span class="k">5 高危复核</span><span class="v">双人 / 原因 / 审计</span></div>
+        <div class="banner mt8"><span class="i">i</span><div>任一步失败返回 403 并告警；禁止只在前端隐藏按钮，服务端必须再校验。</div></div>
+        <div class="row mt8">${btn('查看权限点全集','sm')}${btn('导出矩阵','sm')}</div>
+      `)}
+    </div>
+  `
+};
+
+VIEWS.crawl = {
+  title:'采集管理',
+  crumb:'内容中心 / 采集管理',
+  desc:'站外内容采集全链路：采集源与栏目映射 → 选择器规则 → 调度与限频 → 抓取日志与失败重试 → 入库待审 → 原文快照与差异对比。当前为试运行，不对外发布。',
+  actions: btn('试抓取') + btn('立即运行','primary'),
+  body: `
+    ${banner('总开关：<b>试运行</b>。2026-11-20 曾因版权风险停用；恢复正式启用需总编 + 法务书面批准。试运行只写入采集池，必须经三级审核后才能发布。','red','!')}
+    <div class="mt12">${kpis([
+      {k:'今日抓取',v:'286',unit:'篇',d:'试运行 · 4 个源'},
+      {k:'去重后入库',v:'142',unit:'篇',d:'去重率 50.3%',tone:'indigo'},
+      {k:'待审采集稿',v:'38',unit:'篇',d:'最早等待 06:20',tone:'amber'},
+      {k:'失败待重试',v:'6',unit:'篇',d:'失败率 2.1%',tone:''}
+    ])}</div>
+
+    ${panel('采集流水线','从源到发布',`
+      <div class="stepper" style="gap:10px;flex-wrap:wrap">
+        <span class="st on"><b>1</b>采集源 / 栏目映射</span><span class="line"></span>
+        <span class="st on"><b>2</b>规则解析</span><span class="line"></span>
+        <span class="st on"><b>3</b>三级去重</span><span class="line"></span>
+        <span class="st on"><b>4</b>入库待审</span><span class="line"></span>
+        <span class="st"><b>5</b>三级审核</span><span class="line"></span>
+        <span class="st"><b>6</b>发布</span>
+      </div>
+      <div class="grid3 mt12">
+        <div class="drawer"><h4>入库前置</h4><div class="tiny muted" style="line-height:1.8">必须绑定源 + 栏目 + 映射分类；无映射不入库。</div></div>
+        <div class="drawer"><h4>去重三层</h4><div class="tiny muted" style="line-height:1.8">URL 精确 → 标题 simhash → 正文内容哈希。</div></div>
+        <div class="drawer"><h4>审核不豁免</h4><div class="tiny muted" style="line-height:1.8">采集稿与原创稿同一三级审核，不能跳过。</div></div>
+      </div>
+    `,'<span class="bdg amber">试运行</span>')}
+
+    <div class="mt14">${panel('采集源与栏目映射','4 个源 · 12 个栏目',table(
+      [{t:'采集源'},{t:'列表入口'},{t:'栏目 → 映射分类'},{t:'频率'},{t:'规则'},{t:'状态'},{t:'最近运行'},{t:'操作'}],
+      [
+        ['<b>国家卫生健康委 · 健康科普</b><div class="sub mono">www.nhc.gov.cn/jkzx</div>','<span class="mono">/jkzx/index.htm</span>','政策解读 / 健康科普 → 疾病预防','每 6h','v3',bdg('试运行','amber'),'12-02 12:00','<button class="abtn xs">规则</button> <button class="abtn xs">试用</button> <button class="abtn xs">日志</button>'],
+        ['<b>中国营养学会 · 科普</b><div class="sub mono">www.cnsoc.org/kepu</div>','<span class="mono">/kepu/list.html</span>','膳食指南 / 时令饮食 → 食疗药膳','每 12h','v2',bdg('启用','green'),'12-02 06:00','<button class="abtn xs">规则</button> <button class="abtn xs">试用</button> <button class="abtn xs">日志</button>'],
+        ['<b>省疾控中心 · 健康提示</b><div class="sub mono">www.hncdc.com/tips</div>','<span class="mono">/tips/index.shtml</span>','季节提示 / 传染病预防 → 四季养生','每 6h','v4',bdg('启用','green'),'12-02 12:00','<button class="abtn xs">规则</button> <button class="abtn xs">试用</button> <button class="abtn xs">日志</button>'],
+        ['<b>某健康门户 · 养生频道</b><div class="sub mono">health.example.com</div>','<span class="mono">/ys/</span>','起居 / 睡眠 → 日常起居','每日','v1',bdg('暂停 · 版权待确认','red'),'11-19 22:40','<button class="abtn xs">规则</button> <button class="abtn xs">恢复</button>']
+      ],
+      '<span>栏目必须映射到三级分类；暂停源不参与调度</span><a class="abtn sm" href="#crawl">＋ 新增采集源</a>'
+    ))}</div>
+
+    <div class="grid2 mt14">
+      ${panel('抓取规则配置','源：国家卫生健康委 · v3',`
+        <div class="form-grid">
+          ${field('列表页选择器',input('.list li a::attr(href)'),'full')}
+          ${field('标题选择器',input('h1.article-title'))}
+          ${field('作者选择器',input('.meta .author'))}
+          ${field('发布时间选择器',input('.meta time@datetime'))}
+          ${field('封面选择器',input('.cover img@src'))}
+          ${field('正文选择器',`<textarea class="textarea" rows="4">article .content\n> 清洗：去 script/style/广告块\n> 图片仅保留 img@src</textarea>`,'full')}
+          ${field('下一页选择器',input('.pager a.next'))}
+          ${field('最大分页',input('5'))}
+          ${field('去重规则',select(['URL + 标题 simhash + 正文哈希','仅 URL','URL + 正文哈希']))}
+          ${field('相似度阈值',input('0.90'))}
+          ${field('编码 / 超时',input('UTF-8 / 15s'))}
+        </div>
+        <div class="banner mt10"><span class="i">i</span><div>选择器为空不得保存；修改规则后必须「试抓取」通过 3 条样本才可提交总编复核。</div></div>
+        <div class="row mt10">${btn('试抓取 3 条','sm')}${btn('保存规则','sm primary')}</div>
+        <div class="drawer mt10"><h4>试抓取结果 <span class="bdg green">3 / 3 通过</span></h4><div class="tiny muted" style="line-height:1.8">① 立春后作息怎么调 · 正文 1,286 字 · 去重 new<br>② 春季过敏防护 · 正文 986 字 · 去重 new<br>③ 老年人春季运动 · 正文 1,120 字 · 去重 duplicate（标题相似 0.94）</div></div>
+      `,'<span class="bdg amber">未保存</span>')}
+      <div class="stack">
+        ${panel('调度与频次','crawl_config',`
+          <div class="form-grid">
+            ${field('调度方式',select(['固定间隔','Cron 表达式','手动']),'')}
+            ${field('间隔',input('6 小时'))}
+            ${field('随机延迟',input('3–8 秒'))}
+            ${field('并发数',input('2'))}
+            ${field('运行时段',input('06:00–22:00'))}
+            ${field('单次上限',input('50 篇'))}
+            ${field('失败重试',input('3 次'))}
+            ${field('退避策略',input('30s / 2m / 10m'))}
+          </div>
+          <div class="row mt10">${btn('暂停调度','sm danger')}${btn('保存','sm primary')}</div>
+        `,'<span class="bdg green">调度中</span>')}
+        ${panel('限频与出口','防封禁',`
+          <div class="form-grid">
+            ${field('单域名 QPS',input('0.5'))}
+            ${field('单域名日上限',input('200 篇'))}
+            ${field('出口方式',select(['平台固定出口','代理池轮换','直连（仅白名单）']))}
+            ${field('User-Agent',input('Mozilla/5.0 (compatible; 930HealthBot/1.0)'))}
+          </div>
+          <div class="kv mt6"><span class="k">robots.txt</span><span class="v">遵守 · 不抓禁止路径</span></div>
+          <div class="kv"><span class="k">429 / 403</span><span class="v">指数退避 + 暂停该源</span></div>
+          <div class="kv"><span class="k">验证码</span><span class="v">转人工，不绕过</span></div>
+          <div class="banner mt10"><span class="i">!</span><div>禁止绕过验证码、登录墙与付费墙；出口 IP 变更需运维审批。</div></div>
+        `,'<span class="bdg red">高风险</span>')}
+      </div>
+    </div>
+
+    <div class="mt14">${panel('版权三档','当前：摘要 + 原文链接',`
+      <div class="grid3">
+        <div class="drawer"><h4>全文转载 <span class="bdg red">需授权</span></h4><div class="tiny muted" style="line-height:1.8">必须留存授权书与期限；未授权不得全文入库。</div></div>
+        <div class="drawer" style="border-color:#CFE6D9;background:#F4FBF7"><h4>摘要 + 原文链接 <span class="bdg green">当前</span></h4><div class="tiny muted" style="line-height:1.8">摘要 ≤200 字，必须保留来源与原文链接，不替代原文。</div></div>
+        <div class="drawer"><h4>仅选题 <span class="bdg">人工重写</span></h4><div class="tiny muted" style="line-height:1.8">只提取选题与出处，正文由编辑重写并重新审核。</div></div>
+      </div>
+    `)}</div>
+
+    <div class="grid2 mt14">
+      ${panel('规则版本与回滚','v4 · 当前',table(
+        [{t:'版本'},{t:'变更'},{t:'影响源'},{t:'状态'},{t:'操作'}],
+        [
+          ['v4','正文选择器 + 图片懒加载','国家卫健委',bdg('当前','green'),'<button class="abtn xs">对比</button>'],
+          ['v3','增加标题 simhash 去重','全部','<span class="tiny muted">已归档</span>','<button class="abtn xs">对比</button>'],
+          ['v2','分页上限 3 → 5','省疾控','<span class="tiny muted">已归档</span>','<button class="abtn xs">回滚</button>'],
+          ['v1','首版规则','某健康门户',bdg('停用','gray'),'<button class="abtn xs">查看</button>']
+        ],
+        '<span>规则变更需试抓 3 条 + 总编复核</span>'
+      ))}
+      ${panel('去重冲突处理','3 组待确认',table(
+        [{t:'标题 / 来源'},{t:'相似度'},{t:'建议'},{t:'操作'}],
+        [
+          ['老年人春季运动 · 国家卫健委','0.94','与已发布稿重复','<button class="abtn xs">合并</button>'],
+          ['春季过敏防护 · 省疾控','0.88','保留新稿，旧稿下线','<button class="abtn xs">替换</button>'],
+          ['立春作息 · 某健康门户','0.81','仅选题，人工重写','<button class="abtn xs">转重写</button>']
+        ],
+        '<span>相似度 ≥0.90 默认不入库</span>'
+      ))}
+    </div>
+
+    <div class="mt14 split">
+      ${panel('抓取日志与失败重试','今日 12 次运行',table(
+        [{t:'任务'},{t:'采集源'},{t:'开始 / 耗时'},{t:'抓取',num:true},{t:'去重',num:true},{t:'失败',num:true},{t:'状态'},{t:'操作'}],
+        [
+          ['<span class="mono">CK-1202-014</span>','国家卫健委','12:00 / 48s','50','26','2',bdg('部分失败','amber'),'<button class="abtn xs">重试</button>'],
+          ['<span class="mono">CK-1202-013</span>','省疾控','12:00 / 32s','38','18','0',bdg('成功','green'),'<button class="abtn xs">日志</button>'],
+          ['<span class="mono">CK-1202-012</span>','中国营养学会','06:00 / 26s','24','12','0',bdg('成功','green'),'<button class="abtn xs">日志</button>'],
+          ['<span class="mono">CK-1202-011</span>','国家卫健委','06:00 / 51s','50','28','4',bdg('部分失败','amber'),'<button class="abtn xs">重试</button>'],
+          ['<span class="mono">CK-1201-038</span>','某健康门户','11-19 / 12s','12','6','6',bdg('已暂停','red'),'<button class="abtn xs">详情</button>']
+        ],
+        '<span>失败重试不重复入库 · 按任务 + URL 幂等</span>'
+      ))}
+      <div class="stack">
+        ${panel('失败详情','CK-1202-014',`
+          <div class="row between"><span class="small">错误码</span><span class="bdg red">HTTP 429</span></div>
+          <div class="kv"><span class="k">失败 URL</span><span class="v mono">/jkzx/2026/1202/03.htm</span></div>
+          <div class="kv"><span class="k">重试次数</span><span class="v">2 / 3</span></div>
+          <div class="kv"><span class="k">下次重试</span><span class="v">14:32（退避 10m）</span></div>
+          <div class="codebox mt8"><span class="r">429 Too Many Requests</span><br>domain <span class="y">www.nhc.gov.cn</span><br>qps&nbsp;&nbsp;&nbsp; <span class="g">0.5</span> → 实际 1.2<br>action&nbsp; <span class="y">退避并降速</span></div>
+          <div class="row mt8">${btn('立即重试','sm')}${btn('暂停该源','sm danger')}</div>
+        `,'<span class="bdg amber">待重试</span>')}
+        ${panel('重试规则','',`
+          <div class="tiny muted" style="line-height:1.8">网络错误 / 5xx：自动重试 3 次；<br>429 / 403：指数退避并降速；<br>解析失败：不重试，转规则告警；<br>同任务重复重试按 URL 幂等去重。</div>
+        `)}
+      </div>
+    </div>
+
+    <div class="mt14 split">
+      ${panel('入库待审 · 采集稿','38 篇',table(
+        [{t:'采集稿'},{t:'来源 / 栏目'},{t:'快照哈希'},{t:'去重'},{t:'版权'},{t:'状态'},{t:'操作'}],
+        [
+          ['<div class="ttl">立春后作息怎么调：三个可调旋钮</div><div class="sub">1,286 字 · 3 张图</div>','国家卫健委 / 健康科普','<span class="mono">0x4f…a1</span>',bdg('new','green'),bdg('摘要+链接','green'),bdg('待审','amber'),'<button class="abtn xs">差异</button>'],
+          ['<div class="ttl">春季过敏防护，先收好家里这三处</div><div class="sub">986 字 · 1 张图</div>','省疾控 / 季节提示','<span class="mono">0x8c…22</span>',bdg('new','green'),bdg('摘要+链接','green'),bdg('待审','amber'),'<button class="abtn xs">差异</button>'],
+          ['<div class="ttl">老年人春季运动，先看膝盖再定强度</div><div class="sub">1,120 字 · 2 张图</div>','国家卫健委 / 健康科普','<span class="mono">0x2d…77</span>',bdg('duplicate','red'),bdg('摘要+链接','green'),bdg('已去重','gray'),'<button class="abtn xs">查看</button>'],
+          ['<div class="ttl">春季饮食：少一点甜腻，多一点温度</div><div class="sub">642 字 · 0 张图</div>','中国营养学会 / 膳食指南','<span class="mono">0x91…c4</span>',bdg('new','green'),bdg('仅选题','amber'),bdg('待重写','red'),'<button class="abtn xs">差异</button>']
+        ],
+        '<span>采集稿不跳过三级审核</span>'
+      ))}
+      <div class="stack">
+        ${panel('原文快照 vs 清洗后正文','快照只读 · 按哈希寻址',`
+          <div class="row between mb6"><span class="tiny muted">原文快照 <span class="mono">0x4f…a1</span></span><span class="bdg gray">只读</span></div>
+          <div class="drawer" style="max-height:150px;overflow:auto;background:#FBFCFB"><div class="tiny" style="line-height:1.75">立春之后，作息要顺应节气。建议每天早上六点半起床，喝一杯温水，晚上十点前入睡……</div></div>
+          <div class="row between mb6 mt10"><span class="tiny muted">清洗后正文</span><span class="bdg amber">待审</span></div>
+          <div class="drawer" style="max-height:150px;overflow:auto;background:#FFF9E8"><div class="tiny" style="line-height:1.75">立春之后，作息可逐步调整。起床时间、日照暴露与晚餐时间是三个可调杠杆……<br><span style="background:#F9E3B8">（删除原文「必须」「一定要」等指令式表述）</span></div></div>
+          <div class="banner amber mt10" style="background:#FBF0DF;border-color:#EAD3AF"><span class="i">!</span><div>差异高亮：删除 2 处绝对化表述，补充出处与边界；原文快照保留用于版权举证。</div></div>
+          <div class="row mt8">${btn('转人工重写','sm')}${btn('进入三级审核','sm primary')}</div>
+        `,'<span class="bdg green">差异可追溯</span>')}
+        ${panel('快照策略','',`
+          <div class="kv"><span class="k">存储</span><span class="v">原文 HTML + 纯文本</span></div>
+          <div class="kv"><span class="k">寻址</span><span class="v mono">contentHash</span></div>
+          <div class="kv"><span class="k">保留</span><span class="v">永久 · 只读</span></div>
+          <div class="tiny muted mt6" style="line-height:1.7">清洗后正文与原文快照分开存储，差异对比只读；不得用清洗稿覆盖原文快照。</div>
+        `)}
+      </div>
+    </div>
+  `
+};
+
+VIEWS['reader-preview'] = {
+  title:'读者端预览',
+  crumb:'内容中心 / 读者端预览',
+  desc:'在后台直接预览小程序用户端设计稿。完整页面请打开用户端 HTML；此处嵌入首页作为快速对照。',
+  actions: '<a class="abtn primary" href="health-cms-v61-reader.html" target="_blank" rel="noopener">新窗口打开完整用户端 →</a>',
+  body: `
+    <div class="banner blue mb14"><span class="i">i</span><div>预览为静态设计稿，不连接云函数与数据库；仅用于评审视觉与信息架构。</div></div>
+    <div class="split">
+      ${panel('小程序首页 · 三段流','375 × 812',`
+        <div class="iframe-wrap"><iframe src="health-cms-v61-reader.html#sA" title="用户端设计稿预览"></iframe></div>
+      `,'<a class="abtn sm" href="health-cms-v61-reader.html#sA" target="_blank" rel="noopener">新窗口打开</a>')}
+      <div class="stack">
+        ${panel('覆盖页面','47 屏',`
+          <div class="kv"><span class="k">PGC 资讯</span><span class="v">4 屏</span></div>
+          <div class="kv"><span class="k">0.5 发稿版</span><span class="v">5 屏</span></div>
+          <div class="kv"><span class="k">1.0 闭环</span><span class="v">9 屏 + 五屏流程</span></div>
+          <div class="kv"><span class="k">社区 UGC</span><span class="v">6 屏</span></div>
+          <div class="kv"><span class="k">懂康帝</span><span class="v">5 屏</span></div>
+          <div class="kv"><span class="k">健康档案 / 医疗资料 / 设备</span><span class="v">13 屏</span></div>
+          <div class="kv"><span class="k">大使 / 组件</span><span class="v">5 屏</span></div>
+        `)}
+        ${panel('查看建议','评审顺序',`
+          <ol class="tiny muted" style="padding-left:16px;line-height:2">
+            <li>先看首页三段流与 0.5 五页</li>
+            <li>再看 1.0 发布器五屏与时间账户</li>
+            <li>最后看社区、懂康帝、健康档案</li>
+          </ol>
+        `)}
+      </div>
+    </div>
+  `
+};
+/* ---------- 广告 ---------- */
+VIEWS['ad-slots'] = {
+  title:'广告位定义',
+  crumb:'广告 / 广告位定义',
+  desc:'资讯列表、正文内、底部条幅与搜索结果的广告位配置。广告频控与合规链路继承 v3/v4，服务卡不参与广告频次。',
+  actions: btn('导入配置') + btn('新增广告位','primary'),
+  body: `
+    ${banner('广告位只决定展示位置与频控，不改变内容排序与审核结论；健康域字段不得进入广告受众。','blue','i')}
+    <div class="mt14">${panel('广告位清单','8 个',table(
+      [{t:'广告位'},{t:'位置'},{t:'尺寸'},{t:'频控'},{t:'状态'},{t:'操作'}],
+      [
+        ['<b>A1</b> 资讯列表首位','列表第 1 条','16:9','1 / 5 条',bdg('启用','green'),'<button class="abtn xs">编辑</button>'],
+        ['<b>A3</b> 资讯列表第 3 位','列表第 3 条','16:9','1 / 5 条',bdg('启用','green'),'<button class="abtn xs">编辑</button>'],
+        ['<b>B1</b> 正文内广告','正文第 2 段后','16:9','1 / 篇',bdg('启用','green'),'<button class="abtn xs">编辑</button>'],
+        ['<b>C1</b> 底部条幅','详情页底部','3:1','1 / 篇',bdg('启用','green'),'<button class="abtn xs">编辑</button>'],
+        ['<b>S1</b> 搜索结果','结果第 2 条','16:9','1 / 次',bdg('停用','gray'),'<button class="abtn xs">编辑</button>']
+      ],
+      '<span>广告位变更需审计 · 生效 1 分钟内全端刷新</span>'
+    ))}</div>
+  `
+};
+
+VIEWS['ad-list'] = {
+  title:'广告列表',
+  crumb:'广告 / 广告列表',
+  desc:'全站广告素材、投放时间、广告位与状态管理；素材必须通过广告审核与法条词表校验。',
+  actions: btn('导出') + btn('新建广告','primary'),
+  body: `
+    <section class="panel">
+      <div class="toolbar">${input('','搜索广告名称 / 广告主','search')}${select(['全部广告位','A1','A3','B1','C1','S1'])}${select(['全部状态','投放中','待审核','已暂停','已结束'])}${btn('筛选','sm')}</div>
+      ${table(
+        [{t:'广告'},{t:'广告位'},{t:'状态'},{t:'投放期'},{t:'曝光',num:true},{t:'点击',num:true},{t:'CTR',num:true},{t:'操作'}],
+        [
+          ['<div class="ttl">社区健康站 · 免费量血压</div><div class="sub">广告主：金水社区卫生服务中心</div>','A3 / C1',bdg('投放中','green'),'12-01 — 12-31','28,420','1,206','4.2%','<button class="abtn xs">数据</button> <button class="abtn xs">暂停</button>'],
+          ['<div class="ttl">9:30 健康大使训练营</div><div class="sub">广告主：平台自营</div>','B1',bdg('投放中','green'),'11-20 — 12-20','16,882','742','4.4%','<button class="abtn xs">数据</button> <button class="abtn xs">暂停</button>'],
+          ['<div class="ttl">适老家居改造 · 防滑专场</div><div class="sub">广告主：安居家装</div>','A1',bdg('待审核','amber'),'待定','—','—','—','<button class="abtn xs">审核</button>'],
+          ['<div class="ttl">春季过敏检测体验</div><div class="sub">广告主：某体检机构</div>','S1',bdg('已暂停','gray'),'11-01 — 11-30','9,206','206','2.2%','<button class="abtn xs">编辑</button>']
+        ],
+        `<span>共 24 条</span>${pager(6)}`
+      )}
+    </section>
+  `
+};
+
+VIEWS['ad-new'] = {
+  title:'新建广告',
+  crumb:'广告 / 新建广告',
+  desc:'素材、受众、频控与合规四组配置。提交后进入广告审核，命中法条词表直接拦截。',
+  actions: btn('存草稿') + btn('提交审核','primary'),
+  body: `
+    <div class="split">
+      ${panel('广告信息','必填',`
+        <div class="form-grid">
+          ${field('广告名称',input('社区健康站 · 免费量血压'),'full')}
+          ${field('广告位',select(['A1 资讯列表首位','A3 资讯列表第 3 位','B1 正文内广告','C1 底部条幅','S1 搜索结果']))}
+          ${field('广告主',input('金水社区卫生服务中心'))}
+          ${field('投放开始',input('2026-12-01'))}
+          ${field('投放结束',input('2026-12-31'))}
+          ${field('频控',select(['1 / 5 条','1 / 篇','1 / 次']))}
+          ${field('受众范围',select(['全站','郑州 · 金水','健康兴趣标签（不含健康数值）']))}
+          ${field('跳转类型',select(['小程序页面','服务卡','公众号文章（需白名单）']))}
+          ${field('落地页',input('/pages-v2/service/detail?id=SV-021'))}
+        </div>
+        <div class="divider" style="height:1px;background:var(--line);margin:14px 0"></div>
+        ${field('素材文案',`<textarea class="textarea" rows="3">本周六 9:00–11:00，金水区 3 个社区健康站免费量血压，现场可咨询复查节奏。</textarea>`,'full')}
+        <div class="row mt8"><div style="width:110px;height:64px;border-radius:8px;background:linear-gradient(135deg,#9C3F63,#DE93AF)"></div><div style="width:110px;height:64px;border-radius:8px;background:linear-gradient(135deg,#3E6B57,#88B79D)"></div><button class="abtn sm">＋ 上传素材</button></div>
+      `)}
+      <div class="stack">
+        ${panel('合规预检','实时',`
+          <div class="kv"><span class="k">「治疗 / 治愈」</span><span class="v">${bdg('0 命中','green')}</span></div>
+          <div class="kv"><span class="k">「最有效 / 第一」</span><span class="v">${bdg('0 命中','green')}</span></div>
+          <div class="kv"><span class="k">医疗广告审查号</span><span class="v">${bdg('已填','green')}</span></div>
+          <div class="kv"><span class="k">健康数值受众</span><span class="v">${bdg('禁止','red')}</span></div>
+          <div class="banner mt10"><span class="i">!</span><div>广告不得使用健康档案、体质结果与行为时间币做定向；服务卡为平台自营导流，不参与广告频次。</div></div>
+        `)}
+        ${panel('审核链路','广告三机',`
+          <div class="stepper" style="flex-direction:column;align-items:flex-start;gap:9px">
+            <div class="st"><b>1</b>素材机审</div>
+            <div class="st"><b>2</b>法条词表</div>
+            <div class="st"><b>3</b>人工复审</div>
+          </div>
+        `)}
+      </div>
+    </div>
+
+    <div class="mt14">${panel('素材与版位预览','三端一致',`
+      <div class="grid3">
+        <div>
+          <div class="tiny muted mb6">A1 资讯列表首位</div>
+          <div class="card" style="padding:0;overflow:hidden">
+            <div style="height:92px;background:linear-gradient(135deg,#9C3F63,#DE93AF);display:grid;place-items:center;color:#fff;font-size:10px">素材图 16:9</div>
+            <div style="padding:10px"><div class="tiny faint">广告 · 金水社区卫生服务中心</div><div class="tiny" style="font-weight:650;margin-top:3px">本周六免费量血压</div><div class="tiny muted mt2">3 个社区健康站 · 现场咨询</div></div>
+          </div>
+        </div>
+        <div>
+          <div class="tiny muted mb6">B1 正文内广告</div>
+          <div class="card" style="padding:0;overflow:hidden">
+            <div style="height:64px;background:linear-gradient(135deg,#3E6B57,#88B79D);display:grid;place-items:center;color:#fff;font-size:10px">素材图 3:1</div>
+            <div style="padding:10px"><div class="tiny" style="font-weight:650">社区健康站 · 免费量血压</div><div class="tiny muted mt2">广告 · 不构成诊疗建议</div></div>
+          </div>
+        </div>
+        <div>
+          <div class="tiny muted mb6">C1 底部条幅</div>
+          <div class="card" style="padding:8px;background:#17221C;color:#fff">
+            <div class="row between"><div><div class="tiny" style="font-weight:650">健康站免费量血压</div><div class="tiny" style="opacity:.65">本周六 9:00–11:00</div></div><span class="pill" style="background:#fff;color:#17221C">查看</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="banner mt10"><span class="i">!</span><div>预览必须与真实版位一致；素材缺失、比例错误或文案超长时禁止提交。</div></div>
+    `,'<span class="bdg green">已生成</span>')}</div>
+
+    <div class="grid2 mt14">
+      ${panel('字段级投放配置','受众与排期',`
+        <div class="form-grid">
+          ${field('城市',select(['郑州','洛阳','开封']))}
+          ${field('区县',select(['金水','中原','二七','全部']))}
+          ${field('年龄',select(['18–35','36–55','56+','不限']))}
+          ${field('兴趣标签',select(['养生资讯','运动','饮食','不选健康数值']))}
+          ${field('投放时段',input('08:00–22:00'))}
+          ${field('星期',select(['每天','工作日','周末']))}
+          ${field('频控上限',input('1 次 / 人 / 日'))}
+          ${field('竞价 / 优先级',select(['直客保量','优先级 1','优先级 2']))}
+          ${field('兜底素材',select(['默认服务卡','无广告空位']))}
+          ${field('归因口径',select(['曝光 1s','点击后 24h']))}
+        </div>
+        <div class="banner mt8"><span class="i">!</span><div>健康档案、体质结果、时间币行为不得作为定向条件；年龄仅用于广告频控，不用于健康推断。</div></div>
+      `)}
+      ${panel('素材规格与校验','提交前',table(
+        [{t:'版位'},{t:'尺寸 / 比例'},{t:'格式'},{t:'上限'},{t:'状态'}],
+        [
+          ['A1 列表首位','1080×608 / 16:9','JPG / PNG','≤500KB',bdg('通过','green')],
+          ['B1 正文内','1080×360 / 3:1','JPG / PNG','≤300KB',bdg('通过','green')],
+          ['C1 底部条幅','750×120 / 25:4','JPG / PNG','≤150KB',bdg('待上传','amber')],
+          ['视频素材','9:16 / 15s','MP4','≤5MB',bdg('不支持','gray')]
+        ],
+        '<span>素材需保留 10% 安全边距</span>'
+      ))}
+    </div>
+
+    <div class="mt14">${panel('版本与审核留痕','AD-1202-006',`
+      <div class="timeline">
+        <div class="tl"><div class="when">14:20 · 运营 B</div><div class="what">创建广告草稿 · 版位 A1 / B1 / C1</div></div>
+        <div class="tl"><div class="when">14:26 · 机审</div><div class="what">素材通过 · 法条词表 0 命中</div></div>
+        <div class="tl amber"><div class="when">14:31 · 运营 B</div><div class="what">修改文案「免费量血压」→ 待重新提交</div></div>
+      </div>
+      <div class="row mt8">${btn('查看差异','sm')}${btn('提交审核','sm primary')}</div>
+    `,'<span class="bdg amber">草稿 v2</span>')}</div>
+  `
+};
+
+VIEWS['ad-stats'] = {
+  title:'投放数据',
+  crumb:'广告 / 投放数据',
+  desc:'按广告位与素材聚合曝光、点击与 CTR；支持时间范围筛选，数据只读。',
+  actions: btn('导出 CSV') + btn('近 7 天','primary'),
+  body: `
+    ${kpis([
+      {k:'总曝光',v:'54,508',unit:'次',d:'<span class="up">↑ 9.2%</span> 较上周期',tone:'accent'},
+      {k:'总点击',v:'2,154',unit:'次',d:'<span class="up">↑ 6.4%</span>'},
+      {k:'平均 CTR',v:'3.95',unit:'%',d:'目标 ≥ 3.0%'},
+      {k:'服务卡导流',v:'1,286',unit:'次',d:'不计入广告频次',tone:'indigo'}
+    ])}
+    <div class="split-wide">
+      ${panel('分广告位表现','近 7 天',table(
+        [{t:'广告位'},{t:'曝光',num:true},{t:'点击',num:true},{t:'CTR',num:true},{t:'趋势'}],
+        [
+          ['A1 资讯列表首位','18,206','742','4.1%','<span class="up">↑</span>'],
+          ['A3 资讯列表第 3 位','22,104','926','4.2%','<span class="up">↑</span>'],
+          ['B1 正文内广告','9,842','382','3.9%','<span class="up">→</span>'],
+          ['C1 底部条幅','4,356','104','2.4%','<span class="down">↓</span>']
+        ],
+        '<span>服务卡曝光 12,860 / 点击 1,286 · 不参与广告频次</span>'
+      ))}
+      ${panel('曝光趋势','近 7 天',`
+        <div class="bars" style="height:168px">
+          ${[['一',58],['二',66],['三',62],['四',74],['五',82],['六',92],['日',78]].map(([d,h],i)=>`<div class="b ${i===5?'hl':''}"><i style="height:${h}%"></i><span>${d}</span></div>`).join('')}
+        </div>
+        <div class="legend mt10"><span><i style="background:#0B6B4F"></i>曝光</span><span><i style="background:#B45309"></i>峰值</span></div>
+      `)}
+    </div>
+  `
+};
+
+VIEWS['ad-compliance'] = {
+  title:'广告合规与状态机',
+  crumb:'广告 / 合规与状态机',
+  desc:'广告状态流转、法条命中记录与审核留痕。素材命中医疗宣称或绝对化用语一律拦截。',
+  actions: btn('导出审核记录'),
+  body: `
+    <div class="grid2">
+      ${panel('状态机','draft → review → online',`
+        <div class="stepper" style="gap:8px;flex-wrap:wrap">
+          <span class="st on"><b>1</b>草稿</span><span class="line"></span>
+          <span class="st on"><b>2</b>机审</span><span class="line"></span>
+          <span class="st on"><b>3</b>人审</span><span class="line"></span>
+          <span class="st on"><b>4</b>投放</span><span class="line"></span>
+          <span class="st"><b>5</b>结束 / 暂停</span>
+        </div>
+        <div class="drawer mt12"><div class="tiny muted" style="line-height:1.8">命中红线 → blocked（400 返回法条依据，不入库）；<br>已投放违规 → 立即 offline，1 分钟内全端失效；<br>所有状态迁移写审计，不物理删除。</div></div>
+      `)}
+      ${panel('法条命中记录','最近 4 条',table(
+        [{t:'素材'},{t:'命中词'},{t:'处理'},{t:'时间'}],
+        [
+          ['春季过敏检测体验','最有效','拦截', '12-01 16:20'],
+          ['降糖茶饮','降血糖','拦截', '11-30 10:12'],
+          ['适老家居改造','第一品牌','提示改写', '11-29 14:05'],
+          ['社区健康站','免费','通过', '11-28 09:30']
+        ]
+      ))}
+    </div>
+    <div class="mt14">${banner('广告素材与落地页必须一致；不得以健康科普名义做疗效承诺；医疗类广告需上传审查号。','red','!')}</div>
+  `
+};
+
+/* ---------- 社区治理 ---------- */
+VIEWS['ugc-posts'] = {
+  title:'帖子管理',
+  crumb:'社区治理 / 帖子管理',
+  desc:'全站 UGC 帖子列表，按圈子、类型、状态与加精筛选；支持置顶、加精、删除与精选转稿。右侧展示机审报告。',
+  actions: btn('批量导出') + btn('精选转稿','primary'),
+  body: `
+    <div class="split">
+      <section class="panel">
+        <div class="toolbar">${input('','搜索标题 / 作者','search')}${select(['全部圈子','大使圈','金水邻里','早睡挑战'])}${select(['全部类型','图文','投票','求助'])}${select(['全部状态','已发布','机审中','人审中','已拦截','已隐藏'])}${btn('筛选','sm')}</div>
+        ${table(
+          [{t:'帖子'},{t:'类型'},{t:'状态'},{t:'作者'},{t:'互动',num:true},{t:'操作'}],
+          [
+            ['<div class="ttl">把复查要问的问题，提前记下来</div><div class="sub">金水邻里 · 2 张图 · 2 话题</div>',bdg('图文','gray'),bdg('已发布','green'),'李阿姨','24 / 6','<button class="abtn xs">置顶</button> <button class="abtn xs">加精</button>'],
+            ['<div class="ttl">父亲术后第一次复查，需要一位陪诊大使</div><div class="sub">求助帖 · 已关联服务卡</div>',bdg('求助','amber'),bdg('人审中','amber'),'王先生','12 / 3','<button class="abtn xs">审核</button> <button class="abtn xs">删除</button>'],
+            ['<div class="ttl">7 天早睡挑战，大家更想从哪一项开始？</div><div class="sub">大使圈 · 投票进行中</div>',bdg('投票','indigo'),bdg('已发布','green'),'陈工','62 / 18','<button class="abtn xs">置顶</button> <button class="abtn xs">关闭投票</button>'],
+            ['<div class="ttl">广场舞队练前拉伸，三个动作拆开讲</div><div class="sub">大使圈 · 官方精选候选</div>',bdg('图文','gray'),bdg('已发布','green'),'赵叔','56 / 12','<button class="abtn xs">精选转稿</button>'],
+            ['<div class="ttl">某产品三天降血压，亲测有效</div><div class="sub">命中「降血压」· 法条拦截</div>',bdg('图文','gray'),bdg('已拦截','red'),'匿名用户','—','<button class="abtn xs">查看报告</button>']
+          ],
+          `<span>共 1,286 条</span>${pager(86)}`
+        )}
+      </section>
+      <div class="stack">
+        ${panel('机审报告','最近一条',`
+          <div class="row between"><span class="small">帖子：把复查要问的问题…</span>${bdg('通过','green')}</div>
+          <div class="divider" style="height:1px;background:var(--line);margin:10px 0"></div>
+          <div class="row between"><span class="tiny muted">文本结果</span><span class="bdg green">pass</span></div>
+          <div class="row between mt6"><span class="tiny muted">图片结果</span><span class="bdg green">2 / 2 pass</span></div>
+          <div class="row between mt6"><span class="tiny muted">命中词</span><span class="tiny">无</span></div>
+          <div class="row between mt6"><span class="tiny muted">采样人审</span><span class="bdg">未抽中</span></div>
+          <div class="drawer mt10"><h4>提示</h4><div class="tiny muted" style="line-height:1.7">健康领域人审超 24h 记告警并置顶队列，不自动放行。</div></div>
+        `,'<a class="abtn sm" href="#ugc-machine">进入机审队列</a>')}
+        ${panel('快捷操作','',`
+          <div class="row wrap" style="gap:6px">${btn('置顶','sm')}${btn('加精','sm')}${btn('精选转稿','sm')}${btn('隐藏','sm danger')}</div>
+        `)}
+      </div>
+    </div>
+  `
+};
+
+VIEWS['ugc-comments'] = {
+  title:'评论管理',
+  crumb:'社区治理 / 评论管理',
+  desc:'按 bizType（帖子 / 文章）定位所属内容；支持删除、批量操作与机审状态查看。',
+  actions: btn('导出'),
+  body: `
+    <section class="panel">
+      <div class="toolbar">${input('','搜索评论内容','search')}${select(['全部业务','帖子','资讯文章'])}${select(['全部状态','已发布','已拦截','已隐藏'])}${btn('筛选','sm')}<span class="tiny faint" style="margin-left:auto">今日新增 326 条</span></div>
+      ${table(
+        [{t:'评论内容'},{t:'所属内容'},{t:'业务'},{t:'状态'},{t:'作者'},{t:'时间'},{t:'操作'}],
+        [
+          ['我一般只记数值和日期，描述交给医生。','把复查要问的问题，提前记下来','帖子',bdg('已发布','green'),'赵叔','12-02 10:12','<button class="abtn xs">删除</button>'],
+          ['这个办法好，我抄下来。','把复查要问的问题，提前记下来','帖子',bdg('已发布','green'),'李阿姨','12-02 10:08','<button class="abtn xs">删除</button>'],
+          ['吃这个三天就能降血压，别去医院了。','春季过敏，先把家里的这三处收一收','文章',bdg('已拦截','red'),'匿名','12-02 09:42','<button class="abtn xs">查看报告</button>'],
+          ['可以加一列「下次想问的问题」。','把复查要问的问题，提前记下来','帖子',bdg('已发布','green'),'陈工','12-02 09:20','<button class="abtn xs">删除</button>']
+        ],
+        `<span>已选 0 条</span>${pager(33)}`
+      )}
+    </section>
+  `
+};
+
+VIEWS['ugc-machine'] = {
+  title:'机审队列',
+  crumb:'社区治理 / 机审队列',
+  desc:'machine / human / sampling 三队列，SLA 倒计时与超时红点；逐条裁决通过或拦截，健康领域不自动放行。',
+  actions: btn('队列设置') + btn('刷新队列','primary'),
+  body: `
+    <div class="row between mb14">
+      <div class="tabs"><span class="on">人审队列 12</span><span>机审队列 86</span><span>采样队列 24</span></div>
+      <span class="bdg red">最早一条剩余 03:42:18</span>
+    </div>
+    <div class="split">
+      <section class="panel">
+        <div class="panel-h"><h3>待裁决 <span class="sub">按 SLA 升序</span></h3><span class="tiny faint">12 条</span></div>
+        <div class="panel-b flush">
+          ${[
+            ['3:42','把复查要问的问题，提前记下来','李阿姨 · 金水邻里','pass · 0 命中','green'],
+            ['5:10','父亲术后第一次复查，需要陪诊','王先生 · 求助帖','review · 1 图片','amber'],
+            ['8:26','某产品三天降血压，亲测有效','匿名 · 金水邻里','risky · 2 命中','red'],
+            ['12:04','广场舞拉伸三个动作','赵叔 · 大使圈','pass · 0 命中','green']
+          ].map(([t,title,meta,res,tone])=>`
+            <div style="padding:12px 15px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start">
+              <span class="bdg ${tone}">${t}</span>
+              <div class="grow"><div class="ttl">${title}</div><div class="sub">${meta} · ${res}</div></div>
+              <span class="abtn xs">裁决</span>
+            </div>`).join('')}
+        </div>
+      </section>
+      <div class="stack">
+        ${panel('裁决面板','当前：父亲术后第一次复查',`
+          <div class="row between"><span class="small">文本结果</span><span class="bdg amber">review</span></div>
+          <div class="row between mt6"><span class="small">图片结果</span><span class="bdg amber">1 / 3 待核</span></div>
+          <div class="drawer mt10"><h4>命中词</h4><span class="hit">陪诊</span><span class="hit warn">术后</span><span class="hit pass">复查</span><div class="tiny muted mt6">「陪诊」需核验服务方资质；「术后」需确认不构成诊疗建议。</div></div>
+          <div class="drawer mt10"><h4>图片审核明细</h4><div class="tiny muted" style="line-height:1.8">图 1：检查报告单，含姓名与医院信息 → 建议打码后通过。<br>图 2：医院走廊 → 通过。<br>图 3：处方单 → 拦截，涉及用药信息。</div></div>
+          <div class="banner mt10"><span class="i">!</span><div>健康领域人审不做自动放行；超 24h 记告警并置顶队列。</div></div>
+          <div class="row mt10">${btn('拦截并说明','danger')}${btn('通过','primary')}</div>
+        `)}
+      </div>
+    </div>
+
+    <div class="grid3 mt14">
+      ${panel('采样复审','5% 抽样',`
+        <div class="kv"><span class="k">本周样本</span><span class="v">24 条</span></div>
+        <div class="kv"><span class="k">机审通过后抽检</span><span class="v">5%</span></div>
+        <div class="kv"><span class="k">发现漏放</span><span class="v">1 条 · 已回滚</span></div>
+        <div class="row mt8">${btn('开始抽检','sm')}</div>
+      `,'<span class="bdg indigo">24</span>')}
+      ${panel('SLA 升级','超时自动',`
+        <div class="kv"><span class="k">人审 SLA</span><span class="v">24h</span></div>
+        <div class="kv"><span class="k">超 24h</span><span class="v">提醒 + 主编</span></div>
+        <div class="kv"><span class="k">超 48h</span><span class="v">升级总编</span></div>
+        <div class="kv"><span class="k">健康领域</span><span class="v">不自动放行</span></div>
+      `,'<span class="bdg amber">最早 3:42</span>')}
+      ${panel('队列为空','空态',`
+        <div style="text-align:center;padding:8px 0">
+          <div style="font-size:20px;color:#9AA39C">□</div>
+          <div class="tiny" style="font-weight:650;margin-top:4px">当前队列已清空</div>
+          <div class="tiny muted mt2">没有待裁决内容，可查看历史</div>
+          <button class="abtn xs mt6">查看历史</button>
+        </div>
+      `,'<span class="bdg green">0</span>')}
+    </div>
+  `
+};
+
+VIEWS['ugc-reports'] = {
+  title:'举报台',
+  crumb:'社区治理 / 举报台',
+  desc:'pending 队列按原因分类；一键处置删内容并联动处罚，处理留痕；重大不实医疗信息升级主编 / 总编。',
+  actions: btn('导出记录'),
+  body: `
+    <div class="split">
+      <section class="panel">
+        <div class="panel-h"><h3>待处理 <span class="sub">按严重度</span></h3><span class="bdg red">4 条</span></div>
+        <div class="panel-b flush">
+          ${[
+            ['不实医疗信息','某产品三天降血压，亲测有效','被举报 6 次 · 帖子 · 匿名','red'],
+            ['人身攻击','回复：你这种人就别出来害人','被举报 2 次 · 评论 · 赵叔','amber'],
+            ['广告导流','私信加微信，卖降糖茶','被举报 3 次 · 评论 · 匿名','amber'],
+            ['内容标准争议','讲师课「结节判断」第 3 节','被举报 1 次 · 课程 · 王先生','indigo']
+          ].map(([reason,title,meta,tone])=>`
+            <div style="padding:12px 15px;border-bottom:1px solid var(--line)">
+              <div class="row between"><span class="bdg ${tone}">${reason}</span><span class="tiny faint">待处理</span></div>
+              <div class="ttl mt5">${title}</div><div class="sub">${meta}</div>
+            </div>`).join('')}
+        </div>
+      </section>
+      <div class="stack">
+        ${panel('处置面板','举报：不实医疗信息',`
+          <div class="drawer"><h4>处置动作</h4>
+            <label class="row tiny" style="gap:6px;padding:3px 0"><input type="checkbox" checked> 删除 / 隐藏内容</label>
+            <label class="row tiny" style="gap:6px;padding:3px 0"><input type="checkbox" checked> 禁言 7 天</label>
+            <label class="row tiny" style="gap:6px;padding:3px 0"><input type="checkbox"> 升级主编</label>
+            <label class="row tiny" style="gap:6px;padding:3px 0"><input type="checkbox"> 计入违规次数</label>
+          </div>
+          ${field('处理说明',`<textarea class="textarea" rows="3" placeholder="必填，写入处理留痕">命中「降血压」疗效宣称，删除内容并禁言 7 天。</textarea>`)}
+          <div class="row mt10">${btn('误报驳回')}${btn('确认处置','danger')}</div>
+        `)}
+        ${panel('举报原因分布','近 30 天',`
+          <div class="kv"><span class="k">不实医疗信息</span><span class="v">42%</span></div>
+          <div class="kv"><span class="k">广告导流</span><span class="v">26%</span></div>
+          <div class="kv"><span class="k">人身攻击</span><span class="v">18%</span></div>
+          <div class="kv"><span class="k">内容标准争议</span><span class="v">14%</span></div>
+        `)}
+      </div>
+    </div>
+  `
+};
+
+VIEWS['ugc-bans'] = {
+  title:'处罚台',
+  crumb:'社区治理 / 处罚台',
+  desc:'禁言 / 封禁列表、违规次数视图与解除操作；community_bans 全记录，解除需留痕。',
+  actions: btn('导出') + btn('新增处罚','primary'),
+  body: `
+    ${kpis([
+      {k:'禁言中',v:'26',unit:'人',d:'今日新增 4'},
+      {k:'封禁中',v:'8',unit:'人',d:'申诉待处理 2'},
+      {k:'本月违规',v:'142',unit:'次',d:'<span class="up">↓ 12%</span>'},
+      {k:'信用分 &lt;600',v:'36',unit:'人',d:'禁止下单 / 接单',tone:'amber'}
+    ])}
+    ${panel('处罚记录','进行中',table(
+      [{t:'用户'},{t:'类型'},{t:'原因'},{t:'期限'},{t:'状态'},{t:'操作'}],
+      [
+        ['<span class="avatar-sm">匿</span>匿名用户 A','禁言','不实医疗信息','12-02 — 12-09',bdg('生效中','red'),'<button class="abtn xs">解除</button>'],
+        ['<span class="avatar-sm">王</span>王先生','封禁','广告导流 + 多次违规','12-01 — 01-01',bdg('生效中','red'),'<button class="abtn xs">解除</button>'],
+        ['<span class="avatar-sm">李</span>李阿姨','圈内禁言','人身攻击','11-28 — 12-05',bdg('生效中','amber'),'<button class="abtn xs">解除</button>'],
+        ['<span class="avatar-sm">赵</span>赵叔','已解除','误报，人工复核','11-20 — 11-22',bdg('已解除','gray'),'<button class="abtn xs">查看</button>']
+      ],
+      '<span>community_bans 全记录 · 解除写审计</span>'
+    ))}
+    <div class="mt14">${banner('禁言 / 封禁用户不得发布、评论与互动；处罚与信用分联动，信用分 &lt;600 禁止下单与接单。','red','!')}</div>
+  `
+};
+
+VIEWS['ugc-circles'] = {
+  title:'圈子与话题',
+  crumb:'社区治理 / 圈子与话题',
+  desc:'圈子增改 / 停用 / 公告；话题增删与推荐位。大使圈复用 community_circles（circleType=ambassador）。',
+  actions: btn('新建话题') + btn('新建圈子','primary'),
+  body: `
+    <div class="grid2">
+      ${panel('圈子','6 个',table(
+        [{t:'圈子'},{t:'类型'},{t:'成员',num:true},{t:'帖子',num:true},{t:'状态'},{t:'操作'}],
+        [
+          ['金水邻里健康圈','普通','1,286','2,104',bdg('启用','green'),'<button class="abtn xs">公告</button>'],
+          ['金水大使圈','大使圈','386','842',bdg('启用','green'),'<button class="abtn xs">公告</button>'],
+          ['7 天早睡挑战','挑战','208','326',bdg('启用','green'),'<button class="abtn xs">停用</button>'],
+          ['膝伤跑步互助','兴趣','96','142',bdg('启用','green'),'<button class="abtn xs">停用</button>']
+        ]
+      ))}
+      ${panel('话题','推荐位',table(
+        [{t:'话题'},{t:'帖子数',num:true},{t:'热度',num:true},{t:'推荐'},{t:'状态'}],
+        [
+          ['# 判断力','426','8,210',bdg('推荐','green'),bdg('启用','green')],
+          ['# 复查','286','6,120',bdg('推荐','green'),bdg('启用','green')],
+          ['# 陪伴记录','1,208','12,860',bdg('—','gray'),bdg('启用','green')],
+          ['# 膝伤','96','1,420',bdg('—','gray'),bdg('启用','green')]
+        ],
+        '<span>话题名唯一索引 · ≤20 字</span>'
+      ))}
+    </div>
+    <div class="mt14">${panel('圈公告预览','金水邻里健康圈',`
+      <div class="drawer"><div class="tiny muted" style="line-height:1.8">本周主题「看边界」：欢迎分享一次你忍住没下结论的经历。禁止发布诊疗、用药决定与联系方式。</div></div>
+    `)}</div>
+  `
+};
+
+VIEWS['ugc-config'] = {
+  title:'社区配置',
+  crumb:'社区治理 / 社区配置',
+  desc:'community_config 只读展示；sysadmin 可编辑 toughMode、频控与开关。变更写审计，1 分钟内全端生效。',
+  actions: btn('审计记录') + btn('保存','primary'),
+  body: `
+    ${banner('当前账号为总编，可编辑；普通运营仅只读。toughMode 开启后全量先审后发，无 pass 直发通道。','blue','i')}
+    <div class="split mt14">
+      ${panel('核心开关','community_config',`
+        <div class="form-grid">
+          ${field('toughMode 先审后发',select(['开启','关闭']))}
+          ${field('求助帖开关',select(['开启','关闭']))}
+          ${field('评论图片',select(['关闭（默认）','开启，≤3 张']))}
+          ${field('圈子管理员上限',input('3'))}
+          ${field('发帖频控',input('5 条 / 小时'))}
+          ${field('评论频控',input('20 条 / 小时'))}
+          ${field('人审 SLA',input('24 小时（超时告警）'))}
+          ${field('采样人审比例',input('10%'))}
+        </div>
+      `)}
+      <div class="stack">
+        ${panel('变更审计','最近 3 条',timeline([
+          {when:'12-01 10:20',what:'总编 开启 toughMode（健康领域全量先审）'},
+          {when:'11-28 16:05',what:'运营 调整发帖频控 10 → 5 条/小时'},
+          {when:'11-20 09:30',what:'总编 关闭评论图片'}
+        ]))}
+        ${panel('只读字段','系统注入',`
+          <div class="kv"><span class="k">配置版本</span><span class="v mono">v12</span></div>
+          <div class="kv"><span class="k">更新时间</span><span class="v">2026-12-01 10:20</span></div>
+          <div class="kv"><span class="k">更新人</span><span class="v">sysadmin</span></div>
+        `)}
+      </div>
+    </div>
+  `
+};
+
+VIEWS['ugc-service'] = {
+  title:'服务卡片管理',
+  crumb:'社区治理 / 服务卡片',
+  desc:'service_refs 增改与上下架；适用范围配置。服务卡为平台自营导流，固定「推广·服务」角标，不参与广告频次。',
+  actions: btn('新增服务卡','primary'),
+  body: `
+    <section class="panel">
+      <div class="toolbar">${input('','搜索服务卡','search')}${select(['全部范围','资讯正文','帖子详情','求助帖','任务详情'])}${select(['全部状态','上线','下线'])}${btn('筛选','sm')}</div>
+      ${table(
+        [{t:'服务卡'},{t:'适用范围'},{t:'曝光',num:true},{t:'点击',num:true},{t:'CTR',num:true},{t:'状态'},{t:'操作'}],
+        [
+          ['<div class="ttl">社区陪诊 · 2 小时</div><div class="sub">持证陪诊员 · 平台投保</div>','资讯正文 / 帖子 / 求助帖','8,420','926','11.0%',bdg('上线','green'),'<button class="abtn xs">编辑</button> <button class="abtn xs">下架</button>'],
+          ['<div class="ttl">体检报告解读 · 30 分钟</div><div class="sub">认证讲师 · 不替代面诊</div>','资讯正文 / 帖子','4,286','382','8.9%',bdg('上线','green'),'<button class="abtn xs">编辑</button> <button class="abtn xs">下架</button>'],
+          ['<div class="ttl">社区健康站 · 免费量血压</div><div class="sub">公益合作 · 不收费</div>','资讯正文','2,104','104','4.9%',bdg('下线','gray'),'<button class="abtn xs">上架</button>']
+        ],
+        '<span>service_refs · 1 分钟内全端失效</span>'
+      )}
+    </section>
+    <div class="mt14">${banner('服务卡必须固定展示「推广·服务」角标；与广告卡区分，平台自营导流不参与广告频次。','green','i')}</div>
+  `
+};
+
+VIEWS['ugc-referral'] = {
+  title:'导流统计',
+  crumb:'社区治理 / 导流统计',
+  desc:'按服务卡与内容聚合曝光、点击与 CTR；expose 以进入视口 ≥1s 计，失败静默。',
+  actions: btn('导出 CSV') + btn('近 7 天','primary'),
+  body: `
+    ${kpis([
+      {k:'服务卡曝光',v:'12,860',unit:'次',d:'<span class="up">↑ 8.2%</span>',tone:'accent'},
+      {k:'服务卡点击',v:'1,286',unit:'次',d:'<span class="up">↑ 6.1%</span>'},
+      {k:'平均 CTR',v:'10.0',unit:'%',d:'目标 ≥ 8%'},
+      {k:'回流订单',v:'86',unit:'单',d:'归因窗口 7 天',tone:'indigo'}
+    ])}
+    <div class="split-wide">
+      ${panel('按服务卡','近 7 天',table(
+        [{t:'服务卡'},{t:'曝光',num:true},{t:'点击',num:true},{t:'CTR',num:true},{t:'回流',num:true}],
+        [
+          ['社区陪诊 · 2 小时','8,420','926','11.0%','42'],
+          ['体检报告解读 · 30 分钟','4,286','382','8.9%','28'],
+          ['社区健康站 · 免费量血压','2,104','104','4.9%','16']
+        ],
+        '<span>曝光以进入视口 ≥1s 计 · 失败静默</span>'
+      ))}
+      ${panel('点击趋势','近 7 天',`
+        <div class="bars" style="height:168px">
+          ${[['一',42],['二',56],['三',48],['四',66],['五',74],['六',88],['日',62]].map(([d,h],i)=>`<div class="b ${i===5?'hl':''}"><i style="height:${h}%"></i><span>${d}</span></div>`).join('')}
+        </div>
+        <div class="legend mt10"><span><i style="background:#0B6B4F"></i>点击</span><span><i style="background:#B45309"></i>峰值</span></div>
+      `)}
+    </div>
+  `
+};
+/* ---------- 健康档案 ---------- */
+VIEWS['health-devices'] = {
+  title:'设备与数据接入',
+  crumb:'健康档案 / 设备与数据接入',
+  desc:'手表、手环与微信运动接入：设备绑定与授权、同步状态与失败处理、指标看板与趋势、异常值标注、并入健康档案、用户可见范围与取消授权。微信运动只提供步数，不虚构心率 / 睡眠 / 血氧。',
+  actions: btn('同步日志') + btn('新增设备类型','primary'),
+  body: `
+    ${banner('设备数据属敏感个人信息：绑定需单独授权，默认仅本人可见；<b>微信运动只提供步数类数据</b>，不存在心率 / 睡眠 / 血氧字段。异常标注只做提示，不构成诊断。','blue','i')}
+    <div class="mt12">${kpis([
+      {k:'已绑定设备',v:'386',unit:'台',d:'手表 162 · 手环 224'},
+      {k:'今日同步',v:'1,284',unit:'次',d:'成功率 98.6%',tone:'accent'},
+      {k:'同步失败',v:'18',unit:'次',d:'token 失效 12',tone:'amber'},
+      {k:'微信运动授权',v:'862',unit:'人',d:'仅步数 · 可关闭',tone:'indigo'}
+    ])}</div>
+
+    ${panel('接入流水线','授权 → 绑定 → 同步 → 并入档案',`
+      <div class="stepper" style="gap:9px;flex-wrap:wrap">
+        <span class="st on"><b>1</b>用户授权</span><span class="line"></span>
+        <span class="st on"><b>2</b>设备绑定</span><span class="line"></span>
+        <span class="st on"><b>3</b>数据同步</span><span class="line"></span>
+        <span class="st on"><b>4</b>清洗 / 单位统一</span><span class="line"></span>
+        <span class="st on"><b>5</b>异常标注</span><span class="line"></span>
+        <span class="st on"><b>6</b>并入档案</span><span class="line"></span>
+        <span class="st"><b>7</b>用户可见 / 取消</span>
+      </div>
+      <div class="grid3 mt12">
+        <div class="drawer"><h4>设备厂商</h4><div class="tiny muted">手表 / 手环 / 体脂秤；以厂商授权范围为准，不越权拉取。</div></div>
+        <div class="drawer"><h4>微信运动</h4><div class="tiny muted">仅步数（wx.getWeRunData 解密）；无心率、睡眠、血氧。</div></div>
+        <div class="drawer"><h4>取消授权</h4><div class="tiny muted">停止新增同步，不删除已并入数据；用户可另行清空。</div></div>
+      </div>
+    `,'<span class="bdg green">接入中</span>')}
+
+    <div class="split mt14">
+      ${panel('设备绑定与授权','386 台',table(
+        [{t:'用户'},{t:'设备'},{t:'授权范围'},{t:'绑定时间'},{t:'同步状态'},{t:'最近同步'},{t:'操作'}],
+        [
+          ['王**','华为手环 8','步数 / 心率 / 睡眠 / 血氧','2026-10-12',bdg('成功','green'),'14:20','<button class="abtn xs">详情</button>'],
+          ['李**','Apple Watch S9','步数 / 心率 / 睡眠','2026-11-03',bdg('成功','green'),'13:50','<button class="abtn xs">详情</button>'],
+          ['赵**','小米手环 8','步数 / 心率 / 睡眠 / 血氧','2026-09-28',bdg('失败 · token 失效','red'),'12:10','<button class="abtn xs">重连</button>'],
+          ['张**','微信运动','仅步数','2026-11-20',bdg('成功','green'),'14:00','<button class="abtn xs">详情</button>']
+        ],
+        '<span>授权范围以厂商回执为准</span>'
+      ))}
+      <div class="stack">
+        ${panel('同步失败处理','SY-1202-103',`
+          <div class="row between"><span class="small">设备</span><span class="bdg red">小米手环 8</span></div>
+          <div class="kv"><span class="k">错误码</span><span class="v mono">token_expired</span></div>
+          <div class="kv"><span class="k">重试</span><span class="v">2 / 3</span></div>
+          <div class="kv"><span class="k">下次重试</span><span class="v">14:32（退避 10m）</span></div>
+          <div class="kv"><span class="k">影响</span><span class="v">近 2 天数据未同步</span></div>
+          <div class="banner mt8"><span class="i">!</span><div>token 失效需用户重新授权，后台不代持账号密码；失败不清空已同步数据。</div></div>
+          <div class="row mt8">${btn('通知用户重连','sm')}${btn('立即重试','sm primary')}</div>
+        `,'<span class="bdg amber">待重试</span>')}
+      </div>
+    </div>
+
+    <div class="grid2 mt14">
+      ${panel('指标看板与趋势','近 7 天 · 已授权设备',`
+        <div class="kpis" style="grid-template-columns:repeat(4,1fr);margin-bottom:10px">
+          <div class="kpi" style="padding:10px"><div class="k">心率均值</div><div class="v" style="font-size:20px">72<small>bpm</small></div></div>
+          <div class="kpi" style="padding:10px"><div class="k">睡眠</div><div class="v" style="font-size:20px">6.2<small>h</small></div></div>
+          <div class="kpi" style="padding:10px"><div class="k">步数</div><div class="v" style="font-size:20px">8,420</div></div>
+          <div class="kpi" style="padding:10px"><div class="k">血氧</div><div class="v" style="font-size:20px">97<small>%</small></div></div>
+        </div>
+        <svg viewBox="0 0 300 90" style="width:100%;height:90px">
+          <g stroke="#EEF1EF"><line x1="0" y1="22" x2="300" y2="22"/><line x1="0" y1="48" x2="300" y2="48"/><line x1="0" y1="74" x2="300" y2="74"/></g>
+          <polyline points="0,54 42,48 84,58 126,44 168,50 210,38 252,46 300,34" fill="none" stroke="#0E9C9B" stroke-width="2.2" stroke-linecap="round"/>
+          <polygon points="0,54 42,48 84,58 126,44 168,50 210,38 252,46 300,34 300,90 0,90" fill="rgba(14,156,155,.1)"/>
+        </svg>
+        <div class="banner mt8"><span class="i">i</span><div><b>微信运动仅步数</b>：步数可并入「日常活动」，不会生成心率 / 睡眠 / 血氧曲线。</div></div>
+      `,'<span class="bdg teal">仅授权可见</span>')}
+      ${panel('异常值标注','规则命中',table(
+        [{t:'指标'},{t:'数值'},{t:'规则'},{t:'标注'},{t:'处理'}],
+        [
+          ['静息心率','48 bpm','低于 50','待确认',bdg('已标注','amber')],
+          ['睡眠','3.8h','< 4h','待确认',bdg('已标注','amber')],
+          ['血氧','92%','< 93%','待确认',bdg('已标注','red')],
+          ['步数','0','连续 2 天',bdg('忽略','gray'),bdg('已忽略','gray')]
+        ],
+        '<span>标注只做提示，不构成诊断</span>'
+      ))}
+    </div>
+
+    <div class="grid2 mt14">
+      ${panel('并入健康档案与可见范围','默认仅本人',`
+        <div class="kv"><span class="k">并入指标</span><span class="v">步数 / 心率 / 睡眠 / 血氧</span></div>
+        <div class="kv"><span class="k">微信运动</span><span class="v">仅步数 → 日常活动</span></div>
+        <div class="kv"><span class="k">默认可见</span><span class="v">${bdg('仅自己可见','teal')}</span></div>
+        <div class="kv"><span class="k">保留周期</span><span class="v">365 天（可配置）</span></div>
+        <div class="kv"><span class="k">取消授权</span><span class="v">停止新增，不删存量</span></div>
+        <div class="kv"><span class="k">清空数据</span><span class="v">二次确认 + 审计</span></div>
+        <div class="banner mt8"><span class="i">i</span><div>设备数据不参与榜单、不进入广告受众、不做疾病风险定价。</div></div>
+      `)}
+      ${panel('微信运动接入','特殊连接器',`
+        <div class="kv"><span class="k">授权方式</span><span class="v mono">wx.getWeRunData</span></div>
+        <div class="kv"><span class="k">数据范围</span><span class="v">${bdg('仅步数','green')}</span></div>
+        <div class="kv"><span class="k">解密</span><span class="v">云函数解密 · 不入前端</span></div>
+        <div class="kv"><span class="k">字段</span><span class="v mono">date / steps</span></div>
+        <div class="kv"><span class="k">已授权</span><span class="v">862 人 · 失败 6</span></div>
+        <div class="kv"><span class="k">最近同步</span><span class="v">14:00 · 成功</span></div>
+        <div class="banner mt8" style="background:#F1F5FE;border-color:#D8E2F8;color:#3D5683"><span class="i" style="background:#DCE6FB;color:#2A4E9E">i</span><div>微信运动不提供心率、睡眠、血氧；页面与接口均不得出现这些字段。</div></div>
+      `,'<span class="bdg indigo">仅步数</span>')}
+    </div>
+
+    <div class="grid2 mt14">
+      ${panel('设备详情 / 解绑','王** · 华为手环 8',`
+        <div class="kv"><span class="k">授权范围</span><span class="v">步数 / 心率 / 睡眠 / 血氧</span></div>
+        <div class="kv"><span class="k">token 有效期</span><span class="v">2026-12-31</span></div>
+        <div class="kv"><span class="k">最近同步</span><span class="v">12-02 14:20 · 成功</span></div>
+        <div class="kv"><span class="k">数据质量</span><span class="v">重复 0 · 缺口 1 天</span></div>
+        <div class="kv"><span class="k">解绑影响</span><span class="v">停止新增，不删存量</span></div>
+        <div class="banner mt8"><span class="i">!</span><div>解绑需用户确认；解绑后不自动删除已并入档案的数据。</div></div>
+        <div class="row mt8">${btn('通知重新授权','sm')}${btn('解绑设备','sm danger')}</div>
+      `,'<span class="bdg green">已连接</span>')}
+      ${panel('同步日志','最近 5 次',table(
+        [{t:'时间'},{t:'设备'},{t:'结果'},{t:'记录数',num:true},{t:'错误'},{t:'操作'}],
+        [
+          ['14:20','华为手环 8',bdg('成功','green'),'486','—','<button class="abtn xs">详情</button>'],
+          ['13:50','Apple Watch',bdg('成功','green'),'620','—','<button class="abtn xs">详情</button>'],
+          ['12:10','小米手环 8',bdg('失败','red'),'0','token_expired','<button class="abtn xs">重试</button>'],
+          ['14:00','微信运动',bdg('成功','green'),'1','仅步数','<button class="abtn xs">详情</button>'],
+          ['11:30','华为手环 8',bdg('部分失败','amber'),'312','2 天缺口','<button class="abtn xs">补同步</button>']
+        ],
+        '<span>重试不重复入库</span>'
+      ))}
+    </div>
+
+    <div class="panel mt14"><div class="panel-b">
+      <div class="row between"><b>单指标可见范围</b><span class="tiny faint">默认仅自己可见</span></div>
+      <div class="grid2 mt8">
+        <div class="kv"><span class="k">步数 / 日常活动</span><span class="v">${bdg('本人 + 授权随访员','teal')}</span></div>
+        <div class="kv"><span class="k">心率</span><span class="v">${bdg('仅本人','gray')}</span></div>
+        <div class="kv"><span class="k">睡眠</span><span class="v">${bdg('仅本人','gray')}</span></div>
+        <div class="kv"><span class="k">血氧</span><span class="v">${bdg('仅本人','gray')}</span></div>
+      </div>
+      <div class="tiny muted mt6">微信运动只有步数，不生成心率 / 睡眠 / 血氧可见性开关。</div>
+    </div></div>
+  `
+};
+
+VIEWS['health-docs'] = {
+  title:'医疗资料与 AI 报告',
+  crumb:'健康档案 / 医疗资料与 AI 报告',
+  desc:'病历与检查资料上传寄存档：拍照 / 相册 / 文件 / 粘贴 → OCR 与结构化核对 → 按人 / 类型 / 时间归档 → 脱敏投喂健康大模型 → 报告生成与人工审核 → 推送用户查看。全链路授权、脱敏、审计。',
+  actions: `<a class="abtn" href="health-cms-v61-ai-plan.html">落地规划</a>` + btn('模型与脱敏设置') + btn('上传资料','primary'),
+  body: `
+    ${banner('医疗资料属敏感个人信息：上传即加密，默认仅本人与授权随访员可见；<b>AI 只做整理与摘要，不诊断、不处方</b>；报告必须人工审核后才能推送。','red','!')}
+    <div class="mt12">${kpis([
+      {k:'今日上传',v:'86',unit:'份',d:'拍照 62% · 文件 28% · 粘贴 10%'},
+      {k:'待识别 / 核对',v:'6',unit:'份',d:'低置信字段 3 份',tone:'amber'},
+      {k:'待报告审核',v:'12',unit:'份',d:'超 24h 未审 2',tone:'indigo'},
+      {k:'已推送',v:'42',unit:'份',d:'已读 36 · 未读 6',tone:'accent'}
+    ])}</div>
+
+    ${panel('处理流水线','从资料到用户报告',`
+      <div class="stepper" style="gap:8px;flex-wrap:wrap">
+        <span class="st on"><b>1</b>上传</span><span class="line"></span>
+        <span class="st on"><b>2</b>OCR 识别</span><span class="line"></span>
+        <span class="st on"><b>3</b>结构化核对</span><span class="line"></span>
+        <span class="st on"><b>4</b>归档</span><span class="line"></span>
+        <span class="st on"><b>5</b>脱敏投喂</span><span class="line"></span>
+        <span class="st on"><b>6</b>报告生成</span><span class="line"></span>
+        <span class="st"><b>7</b>人工审核</span><span class="line"></span>
+        <span class="st"><b>8</b>推送 / 查看</span>
+      </div>
+      <div class="grid3 mt12">
+        <div class="drawer"><h4>入口四选一</h4><div class="tiny muted">拍照 / 相册 / 文件 / 粘贴文字；单次 ≤10 份，单份 ≤20MB。</div></div>
+        <div class="drawer"><h4>识别不替代原文</h4><div class="tiny muted">原始文件永久只读留存；结构化结果需人工核对，低置信字段必须确认。</div></div>
+        <div class="drawer"><h4>审核后推送</h4><div class="tiny muted">AI 报告默认草稿，人工审核通过才可推送；用户可随时撤回授权。</div></div>
+      </div>
+    `,'<span class="bdg amber">试点</span>')}
+
+    <div class="split mt14">
+      ${panel('上传与识别队列','今日 86 份',table(
+        [{t:'资料'},{t:'用户'},{t:'类型 / 来源'},{t:'上传时间'},{t:'识别状态'},{t:'归档'},{t:'操作'}],
+        [
+          ['<span class="mono">MD-1202-086</span>','王**','病历 · 拍照','14:20',bdg('已识别 · 待核对','amber'),'待归档','<button class="abtn xs">核对</button>'],
+          ['<span class="mono">MD-1202-085</span>','李**','检验报告 · 文件','13:50',bdg('识别中','indigo'),'—','<button class="abtn xs">查看</button>'],
+          ['<span class="mono">MD-1202-084</span>','赵**','影像报告 · 相册','12:10',bdg('已识别 · 已核对','green'),'已归档','<button class="abtn xs">查看</button>'],
+          ['<span class="mono">MD-1202-083</span>','张**','处方 / 用药 · 粘贴','11:30',bdg('识别失败','red'),'—','<button class="abtn xs">重试</button>'],
+          ['<span class="mono">MD-1202-082</span>','陈**','体检报告 · 文件','10:05',bdg('已识别 · 已核对','green'),'已归档','<button class="abtn xs">查看</button>']
+        ],
+        '<span>原始文件只读 · 结构化结果可修订</span>'
+      ))}
+      <div class="stack">
+        ${panel('识别与结构化核对','MD-1202-086 · 病历',`
+          <div class="drawer" style="height:120px;background:linear-gradient(145deg,#F3F1EA,#DDD8CC);display:grid;place-items:center;border-radius:8px;color:#6F7C75;font-size:10px;line-height:1.8;text-align:center">原始病历扫描件缩略图<br>郑大一附院 · 内分泌科 · 2026-11-28</div>
+          <div class="kv"><span class="k">就诊日期</span><span class="v">2026-11-28 <span class="bdg green">0.98</span></span></div>
+          <div class="kv"><span class="k">医院 / 科室</span><span class="v">三甲医院 A / 内分泌科</span></div>
+          <div class="kv"><span class="k">主诉</span><span class="v">复查空腹血糖</span></div>
+          <div class="kv"><span class="k">空腹血糖</span><span class="v">6.4 mmol/L <span class="bdg amber">0.72</span></span></div>
+          <div class="kv"><span class="k">HbA1c</span><span class="v">6.1% <span class="bdg green">0.96</span></span></div>
+          <div class="kv"><span class="k">TSH</span><span class="v">2.8 mIU/L <span class="bdg green">0.94</span></span></div>
+          <div class="banner mt8" style="background:#FFF9E8;border-color:#F0D9A8"><span class="i">!</span><div>黄色为低置信字段，必须人工核对；识别结果不直接作为诊断依据。</div></div>
+          <div class="row mt8">${btn('重新识别','sm')}${btn('转人工','sm')}${btn('确认入库','sm primary')}</div>
+        `,'<span class="bdg amber">待核对</span>')}
+      </div>
+    </div>
+
+    <div class="grid2 mt14">
+      ${panel('自动建档与归档','按人 / 类型 / 时间',`
+        <div class="grid3">
+          <div class="drawer"><h4>按人</h4><div class="tiny muted" style="line-height:1.9">王** · 8 份<br>李** · 5 份<br>赵** · 12 份</div></div>
+          <div class="drawer"><h4>按类型</h4><div class="tiny muted" style="line-height:1.9">病历 · 26<br>检验 · 38<br>影像 · 14<br>处方 · 8</div></div>
+          <div class="drawer"><h4>按时间</h4><div class="tiny muted" style="line-height:1.9">2026-12 · 18<br>2026-11 · 42<br>2026-10 · 26</div></div>
+        </div>
+        <div class="banner mt10"><span class="i">i</span><div>自动建档：识别成功后按「用户 + 类型 + 就诊日期」生成归档目录；同一 contentHash 只归档一次。</div></div>
+        <div class="kv"><span class="k">当前归档</span><span class="v mono">/U-0931/2026-11/病历/MD-1202-086</span></div>
+      `,'<span class="bdg green">自动</span>')}
+      ${panel('AI 投喂与解析任务','模型：health-llm-v1',table(
+        [{t:'任务'},{t:'资料范围'},{t:'状态'},{t:'Tokens',num:true},{t:'开始'},{t:'操作'}],
+        [
+          ['<span class="mono">AI-1202-014</span>','MD-1202-086 / 084','生成中','12.4k','14:24','<button class="abtn xs">查看</button>'],
+          ['<span class="mono">AI-1202-013</span>','MD-1202-082','待审核','8.6k','13:10','<button class="abtn xs">审核</button>'],
+          ['<span class="mono">AI-1202-012</span>','MD-1202-081 / 079','已推送','15.2k','11:40','<button class="abtn xs">报告</button>'],
+          ['<span class="mono">AI-1202-011</span>','MD-1202-078','失败','0','10:20','<button class="abtn xs">重试</button>']
+        ],
+        '<span>模型不训练、不留存 · 仅境内调用</span>'
+      ))}
+    </div>
+
+    <div class="split mt14">
+      ${panel('报告生成与人工审核','RPT-1202-012',`
+        <div class="row between mb8"><span class="pill" style="background:#EEF2FF;color:#1D4ED8">AI 辅助生成</span><span class="tiny faint">基于 8 份资料 · 2026-11</span></div>
+        <div class="serif" style="font-size:18px;line-height:1.4">2026-11 健康资料摘要与复查提醒</div>
+        <div class="tiny muted mt4">资料清单：病历 2 份、检验 4 份、体检 2 份</div>
+        <div class="drawer mt8"><h4>指标趋势</h4><div class="tiny muted">空腹血糖 6.2 → 6.4 mmol/L；HbA1c 6.0% → 6.1%；TSH 2.8 mIU/L。</div></div>
+        <div class="drawer mt8" style="background:#FFF9E8"><h4>需关注项</h4><div class="tiny muted">空腹血糖接近上限，建议按医生原定时间复查；不提供用药调整建议。</div></div>
+        <div class="drawer mt8"><h4>建议复查</h4><div class="tiny muted">携带原始报告，按内分泌科医嘱复查；出现不适应提前就医。</div></div>
+        <div class="disclaimer" style="background:#F2F0EA;color:#8F968F;font-size:9.5px;padding:8px 12px;text-align:center;border-radius:6px;margin-top:8px">本报告由 AI 辅助整理，经健康管理员审核；不构成诊断、处方或治疗建议。</div>
+      `,'<span class="bdg amber">待审核</span>')}
+      <div class="stack">
+        ${panel('审核清单','必须逐项确认',`
+          <div class="kv"><span class="k">指标与原文一致</span><span class="v">${bdg('通过','green')}</span></div>
+          <div class="kv"><span class="k">无诊断结论</span><span class="v">${bdg('通过','green')}</span></div>
+          <div class="kv"><span class="k">无用药建议</span><span class="v">${bdg('通过','green')}</span></div>
+          <div class="kv"><span class="k">免责声明固定</span><span class="v">${bdg('通过','green')}</span></div>
+          <div class="kv"><span class="k">敏感信息脱敏</span><span class="v">${bdg('通过','green')}</span></div>
+          <div class="kv"><span class="k">低置信字段已核</span><span class="v">${bdg('通过','green')}</span></div>
+          ${field('审核意见',`<textarea class="textarea" rows="3">指标与原文一致，关注项表述中性，同意推送。</textarea>`)}
+          <div class="row mt8">${btn('退回重生成','sm danger')}${btn('通过并推送','sm primary')}</div>
+        `)}
+        ${panel('脱敏输入包','投喂前',`
+          <div class="kv"><span class="k">姓名</span><span class="v">王**</span></div>
+          <div class="kv"><span class="k">身份证 / 手机</span><span class="v">${bdg('已移除','green')}</span></div>
+          <div class="kv"><span class="k">医院</span><span class="v">三甲医院 A</span></div>
+          <div class="kv"><span class="k">医生姓名</span><span class="v">${bdg('已移除','green')}</span></div>
+          <div class="kv"><span class="k">原始影像</span><span class="v">${bdg('不投喂','green')}</span></div>
+        `)}
+      </div>
+    </div>
+
+    <div class="grid2 mt14">
+      ${panel('推送到小程序','报告 RPT-1202-012',`
+        <div class="kv"><span class="k">接收人</span><span class="v">王** · 本人</span></div>
+        <div class="kv"><span class="k">渠道</span><span class="v">订阅消息 + 站内消息</span></div>
+        <div class="kv"><span class="k">状态</span><span class="v">${bdg('已送达 · 已读','green')}</span></div>
+        <div class="kv"><span class="k">用户端入口</span><span class="v">健康档案 → AI 健康报告</span></div>
+        <div class="row mt10">${btn('查看用户端','sm primary')}${btn('重发','sm')}</div>
+        <div class="banner mt8"><span class="i">i</span><div>只推送给本人；不分享到社区、不进入榜单；用户可关闭 AI 报告生成。</div></div>
+      `,'<span class="bdg green">已读</span>')}
+      ${panel('隐私授权、脱敏与审计','全链路留痕',`
+        <div class="kv"><span class="k">医疗资料授权</span><span class="v">单独同意 v1.0 · 有效</span></div>
+        <div class="kv"><span class="k">AI 处理授权</span><span class="v">单独同意 · 可撤回</span></div>
+        <div class="kv"><span class="k">模型厂商</span><span class="v">境内 · 不训练不留存</span></div>
+        <div class="kv"><span class="k">原文留存</span><span class="v">永久只读 · 加密</span></div>
+        <div class="kv"><span class="k">结构化结果</span><span class="v">随档案删除策略</span></div>
+        <div class="timeline mt8">
+          <div class="tl"><div class="when">14:20</div><div class="what">用户上传病历 · 授权校验通过</div></div>
+          <div class="tl"><div class="when">14:24</div><div class="what">脱敏投喂 · 任务 AI-1202-014</div></div>
+          <div class="tl"><div class="when">14:31</div><div class="what">报告草稿生成 · 待人工审核</div></div>
+          <div class="tl"><div class="when">15:06</div><div class="what">审核通过并推送 · 用户已读</div></div>
+        </div>
+        <div class="row mt8">${btn('查看审计','sm')}${btn('导出审计','sm')}</div>
+      `)}
+    </div>
+
+    <div class="grid2 mt14">
+      ${panel('上传 / 识别失败与兜底','链路断点',table(
+        [{t:'资料'},{t:'失败点'},{t:'重试'},{t:'兜底'},{t:'状态'},{t:'操作'}],
+        [
+          ['MD-1202-090','文件损坏','—','提示重新上传','已拒绝','<button class="abtn xs">详情</button>'],
+          ['MD-1202-089','OCR 超时','2 / 2','转人工录入','待人工','<button class="abtn xs">录入</button>'],
+          ['MD-1202-088','低置信字段','—','用户核对','待核对','<button class="abtn xs">核对</button>'],
+          ['AI-1202-014','模型超时','1 / 2','转人工撰写','生成中','<button class="abtn xs">重试</button>'],
+          ['MSG-1202-016','订阅被拒','—','降级站内信','部分失败','<button class="abtn xs">降级</button>']
+        ],
+        '<span>任一步失败保留上一步产物</span>'
+      ))}
+      ${panel('报告版本历史','不覆盖旧稿',table(
+        [{t:'版本'},{t:'模型 / 提示词 / 模板'},{t:'审核人'},{t:'状态'},{t:'操作'}],
+        [
+          ['v3','v1 / prompt-v1.0 / tpl-v1.0','王医生',bdg('已推送','green'),'<button class="abtn xs">查看</button>'],
+          ['v2','v1 / prompt-v1.0 / tpl-v1.0','王医生',bdg('已驳回','red'),'<button class="abtn xs">差异</button>'],
+          ['v1','v1 / prompt-v1.0 / tpl-v1.0','—',bdg('草稿','gray'),'<button class="abtn xs">查看</button>']
+        ],
+        '<span>每次生成新版本</span><a class="abtn sm" href="health-cms-v61-ai-plan.html">版本规范</a>'
+      ))}
+    </div>
+  `
+};
+
+VIEWS['health-records'] = {
+  title:'健康档案管理',
+  crumb:'健康档案 / 档案管理',
+  desc:'受控访问：检索需填写用途与范围，列表默认脱敏；单人详情按字段级权限展示；导出需双人审批；所有查看、编辑、导出与撤回写入审计。',
+  actions: btn('访问审计') + btn('导出申请','warn') + btn('新增随访','primary'),
+  body: `
+    ${banner('健康档案属最高合规等级：<b>不得批量导出个人清单</b>，不得按体质 / 指标圈人营销。检索与查看必须填写用途，默认脱敏；导出需健康管理员 + 总编双人审批。','red','!')}
+    <div class="mt12">${kpis([
+      {k:'建档总数',v:'1,286',unit:'人',d:'完成度 ≥80% 874'},
+      {k:'需随访',v:'42',unit:'人',d:'超 7 天未随访 6'},
+      {k:'本月新增',v:'86',unit:'人',d:'<span class="up">↑ 14%</span>'},
+      {k:'授权撤回',v:'18',unit:'人',d:'停止新增，不删存量',tone:'amber'}
+    ])}</div>
+
+    <div class="split">
+      <section class="panel">
+        <div class="toolbar">
+          ${input('','搜索姓名 / openid 后四位（脱敏）','search')}
+          ${select(['全部状态','正常','需随访','授权撤回','已清空'])}
+          ${select(['全部关联','大使','时间银行','两者','无'])}
+          ${select(['检索用途','随访服务','投诉处理','数据核对'])}
+          ${btn('检索','sm primary')}
+        </div>
+        ${table(
+          [{t:'档案'},{t:'基本信息'},{t:'完成度',num:true},{t:'健康标签'},{t:'关联身份'},{t:'上次随访'},{t:'授权'},{t:'操作'}],
+          [
+            ['<b>王**</b><div class="sub mono">openid …a91c</div>','42 · 女 · 金水','68%',bdg('气虚质','indigo'),'大使 + 时间银行','11-28',bdg('v1.2 有效','green'),'<button class="abtn xs">查看</button>'],
+            ['<b>李**</b><div class="sub mono">openid …7f2e</div>','62 · 女 · 金水','82%',bdg('痰湿质','teal'),'大使','11-20',bdg('v1.2 有效','green'),'<button class="abtn xs">查看</button>'],
+            ['<b>张**</b><div class="sub mono">openid …3b08</div>','35 · 男 · 中原','54%',bdg('—','gray'),'时间银行','—',bdg('v1.2 有效','green'),'<button class="abtn xs">查看</button>'],
+            ['<b>赵**</b><div class="sub mono">openid …c5d1</div>','70 · 男 · 二七','91%',bdg('阳虚质','amber'),'无','12-01',bdg('v1.2 有效','green'),'<button class="abtn xs">查看</button>'],
+            ['<b>陈**</b><div class="sub mono">openid …9e44</div>','28 · 女 · 金水','46%',bdg('—','gray'),'时间银行','—',bdg('已撤回','red'),'<button class="abtn xs">查看</button>']
+          ],
+          `<span>共 1,286 条 · 结果已脱敏</span>${pager(129)}`
+        )}
+      </section>
+
+      <div class="stack">
+        ${panel('单人档案 · 王**','受控查看',`
+          <div class="row"><span class="avatar" style="width:44px;height:44px">王</span><div class="grow"><div class="row"><b style="font-size:14px">王**</b>${bdg('已授权','green')}${bdg('金牌大使','gold')}</div><div class="tiny muted mt3">42 岁 · 女 · 郑州金水 · 建档 2026-09-15</div></div></div>
+          <div class="kv mt8"><span class="k">档案完成度</span><span class="v">68%</span></div>
+          ${progress(68)}
+          <div class="kv mt8"><span class="k">授权书</span><span class="v">v1.2 · 2026-11-01</span></div>
+          <div class="kv"><span class="k">健康标签</span><span class="v">${bdg('气虚质','indigo')} ${bdg('睡眠偏低','amber')}</span></div>
+          <div class="kv"><span class="k">关注项</span><span class="v">血压临界 · 建议复测</span></div>
+          <div class="kv"><span class="k">关联身份</span><span class="v">AMB-0128 / TB-0931</span></div>
+          <div class="banner mt8"><span class="i">i</span><div>标签与关注项为健康管理提示，<b>不是诊断结论</b>；不得据此推荐药品或诊疗。</div></div>
+          <div class="row mt8">${btn('编辑档案','sm')}${btn('发起随访','sm primary')}</div>
+        `,'<span class="bdg amber">查看已审计</span>')}
+        ${panel('字段级权限','当前角色：健康管理员',`
+          <div class="kv"><span class="k">基础信息</span><span class="v">全量</span></div>
+          <div class="kv"><span class="k">生活方式</span><span class="v">全量</span></div>
+          <div class="kv"><span class="k">体检指标 / 趋势</span><span class="v">全量</span></div>
+          <div class="kv"><span class="k">体质结果</span><span class="v">全量</span></div>
+          <div class="kv"><span class="k">随访记录</span><span class="v">全量</span></div>
+          <div class="kv"><span class="k">授权记录</span><span class="v">全量</span></div>
+        `,'<a class="abtn sm" href="#health-config">权限配置</a>')}
+      </div>
+    </div>
+
+    <div class="grid2 mt14">
+      ${panel('基础信息与生活方式','字段级展示',`
+        <div class="grid2">
+          <div class="drawer"><h4>基础信息</h4><div class="kv"><span class="k">年龄 / 性别</span><span class="v">42 · 女</span></div><div class="kv"><span class="k">身高 / 体重</span><span class="v">162cm / 58kg</span></div><div class="kv"><span class="k">所在区</span><span class="v">郑州 · 金水</span></div><div class="kv"><span class="k">职业</span><span class="v">社区工作者</span></div></div>
+          <div class="drawer"><h4>生活方式</h4><div class="kv"><span class="k">睡眠</span><span class="v">6.2h / 夜</span></div><div class="kv"><span class="k">步数</span><span class="v">8,420 / 日</span></div><div class="kv"><span class="k">饮食</span><span class="v">偏清淡 · 偶尔外卖</span></div><div class="kv"><span class="k">运动</span><span class="v">每周 2 次快走</span></div></div>
+        </div>
+        <div class="row mt10" style="gap:5px"><span class="bdg teal">仅自己可见（默认）</span><span class="bdg gray">脱敏展示</span><span class="bdg indigo">不进入广告受众</span></div>
+      `,'<span class="bdg gray">查看</span>')}
+      ${panel('体检指标与趋势','近 30 天',`
+        <div class="row between"><span class="small">收缩压 / 舒张压</span><span class="bdg amber">临界 · 建议复测</span></div>
+        <svg viewBox="0 0 300 96" style="width:100%;height:96px;margin-top:4px">
+          <g stroke="#EEF1EF"><line x1="0" y1="24" x2="300" y2="24"/><line x1="0" y1="52" x2="300" y2="52"/><line x1="0" y1="80" x2="300" y2="80"/></g>
+          <polyline points="0,58 40,54 80,62 120,48 160,54 200,44 240,50 280,40 300,46" fill="none" stroke="#0E9C9B" stroke-width="2.4" stroke-linecap="round"/>
+          <polygon points="0,58 40,54 80,62 120,48 160,54 200,44 240,50 280,40 300,46 300,96 0,96" fill="rgba(14,156,155,.1)"/>
+        </svg>
+        <div class="grid3 mt6"><div class="mini-stat"><div class="kv"><span class="k">均值</span><span class="v">121 / 78</span></div></div><div class="mini-stat"><div class="kv"><span class="k">最高</span><span class="v">134 / 86</span></div></div><div class="mini-stat"><div class="kv"><span class="k">记录</span><span class="v">18 次</span></div></div></div>
+        <div class="tiny faint mt6">趋势只用于自我观察；后台不提供诊断结论。</div>
+      `,'<span class="bdg teal">仅授权可见</span>')}
+    </div>
+
+    <div class="grid2 mt14">
+      ${panel('随访与干预记录','最近 3 条',`
+        <div class="timeline">
+          <div class="tl"><div class="when">12-01 10:20 · 电话随访 · 随访员 A</div><div class="what">自述睡眠 6h，血压晨起 128/80。建议继续记录 7 天，预约复测；未推荐药品。</div></div>
+          <div class="tl"><div class="when">11-28 16:05 · 站内提醒 · 系统</div><div class="what">推送「血压复测提醒」，用户已读。</div></div>
+          <div class="tl amber"><div class="when">11-20 09:30 · 干预 · 健康管理员</div><div class="what">标签更新：睡眠偏低；建议参加 7 天早睡挑战。</div></div>
+        </div>
+        <div class="banner mt8"><span class="i">i</span><div>随访记录只记录健康管理动作，不含诊断与用药决定；每次编辑写审计。</div></div>
+        <div class="row mt8">${btn('新增随访','sm primary')}${btn('导出随访记录','sm')}</div>
+      `,'<a class="abtn sm" href="#health-compliance">授权记录</a>')}
+      ${panel('字段级权限矩阵','字段组 × 角色',table(
+        [{t:'字段组'},{t:'健康管理员'},{t:'随访员'},{t:'运营'},{t:'大使'}],
+        [
+          ['基础信息','全量','脱敏','脱敏','仅本人'],
+          ['生活方式','全量','脱敏','不可见','仅本人'],
+          ['体检指标 / 趋势','全量','脱敏','不可见','仅本人'],
+          ['体质结果','全量','脱敏','不可见','仅本人'],
+          ['随访记录','全量','全量','不可见','不可见'],
+          ['授权记录','全量','只读','只读','不可见']
+        ],
+        '<span>最小授权 · 越权访问 403 并告警</span>'
+      ))}
+    </div>
+
+    <div class="grid2 mt14">
+      ${panel('导出与授权控制','高危操作',`
+        <div class="kv"><span class="k">导出个人档案</span><span class="v">${bdg('需双人审批','red')}</span></div>
+        <div class="kv"><span class="k">导出随访记录</span><span class="v">${bdg('需说明用途','amber')}</span></div>
+        <div class="kv"><span class="k">批量导出个人清单</span><span class="v">${bdg('禁止','red')}</span></div>
+        <div class="kv"><span class="k">授权撤回</span><span class="v">停止新增，不删存量</span></div>
+        <div class="kv"><span class="k">清空数据</span><span class="v">二次确认 + 审计</span></div>
+        <div class="row mt10">${btn('申请导出','sm warn')}${btn('查看授权书','sm')}</div>
+      `)}
+      ${panel('关联身份','时间银行 / 健康大使',`
+        <div class="kv"><span class="k">大使档案</span><span class="v">AMB-0128 · 金牌 · ${bdg('生效','green')}</span></div>
+        <div class="kv"><span class="k">时间银行账户</span><span class="v">TB-0931 · 可兑 6.0h</span></div>
+        <div class="kv"><span class="k">服务记录</span><span class="v">24 条 · 最近 12-01</span></div>
+        <div class="kv"><span class="k">健康数据参与</span><span class="v">${bdg('不进入榜单 / 广告','green')}</span></div>
+        <div class="banner mt8"><span class="i">i</span><div>健康档案与大使 / 时间银行只做身份关联，不把健康数值写入榜单、任务匹配或广告受众。</div></div>
+        <div class="row mt8">${btn('打开大使档案','sm')}${btn('打开时间账户','sm')}</div>
+      `)}
+    </div>
+
+    <div class="grid2 mt14">
+      ${panel('授权状态机','health_consents',`
+        <div class="stepper" style="gap:8px;flex-wrap:wrap">
+          <span class="st on"><b>1</b>granted</span><span class="line"></span>
+          <span class="st"><b>2</b>withdrawn</span><span class="line"></span>
+          <span class="st"><b>3</b>deleted</span>
+        </div>
+        <div class="kv mt8"><span class="k">当前</span><span class="v">${bdg('granted · v1.2','green')}</span></div>
+        <div class="kv"><span class="k">授权时间</span><span class="v">2026-11-01 09:12</span></div>
+        <div class="kv"><span class="k">撤回影响</span><span class="v">停止新增 / 投喂 / 推送</span></div>
+        <div class="kv"><span class="k">删除影响</span><span class="v">原始资料 + 报告 + 缓存</span></div>
+        <div class="banner mt8"><span class="i">i</span><div>撤回不自动删除存量；删除需二次确认并写审计，90 天内完成物理清理。</div></div>
+      `,'<span class="bdg green">有效</span>')}
+      ${panel('导出审批单','EXP-1202-006',`
+        <div class="kv"><span class="k">申请人</span><span class="v">随访员 A</span></div>
+        <div class="kv"><span class="k">用途</span><span class="v">转诊资料整理</span></div>
+        <div class="kv"><span class="k">范围</span><span class="v">王** · 2026-10~12</span></div>
+        <div class="kv"><span class="k">审批</span><span class="v">健康管理员 ✓ · 总编待批</span></div>
+        <div class="kv"><span class="k">有效期</span><span class="v">24 小时 · 带水印</span></div>
+        <div class="row mt8">${btn('批准','sm primary')}${btn('驳回','sm danger')}</div>
+      `,'<span class="bdg amber">待双人</span>')}
+    </div>
+
+    <div class="panel mt14"><div class="panel-b">
+      <div class="row between"><b>空态示例</b><span class="tiny faint">每个列表必须有出口</span></div>
+      <div class="grid3 mt10">
+        <div class="drawer" style="text-align:center"><div class="tiny faint">□</div><div class="tiny" style="font-weight:650">还没有健康档案</div><div class="tiny muted mt2">引导用户完成授权与建档</div><button class="abtn xs mt6">去引导</button></div>
+        <div class="drawer" style="text-align:center"><div class="tiny faint">⌕</div><div class="tiny" style="font-weight:650">没有匹配结果</div><div class="tiny muted mt2">保留筛选条件，提供清除出口</div><button class="abtn xs mt6">清除筛选</button></div>
+        <div class="drawer" style="text-align:center"><div class="tiny faint">⊘</div><div class="tiny" style="font-weight:650">授权已撤回</div><div class="tiny muted mt2">只读历史计数，不展示健康内容</div><button class="abtn xs mt6">查看授权记录</button></div>
+      </div>
+    </div></div>
+  `
+};
+
+VIEWS['health-config'] = {
+  title:'健康配置',
+  crumb:'健康档案 / 健康配置',
+  desc:'问卷题目、权重、BMI 分级区间与建议文案库。变更写审计，仅健康管理员可编辑；不得导出个人清单。',
+  actions: btn('版本记录') + btn('保存配置','primary'),
+  body: `
+    <div class="tabs mb14"><span class="on">问卷题目</span><span>权重</span><span>BMI 区间</span><span>建议文案</span></div>
+    <div class="split">
+      ${panel('九种体质问卷','30 题 · v1.2',table(
+        [{t:'题号'},{t:'题目'},{t:'维度'},{t:'权重',num:true},{t:'状态'}],
+        [
+          ['Q01','你最近是否容易感到疲乏、说话没力气？','气虚', '1.2',bdg('启用','green')],
+          ['Q02','你是否容易手脚发凉、怕冷？','阳虚','1.1',bdg('启用','green')],
+          ['Q03','你是否容易口干、手足心热？','阴虚','1.0',bdg('启用','green')],
+          ['Q04','你是否容易胸闷、身体沉重？','痰湿','1.0',bdg('启用','green')],
+          ['Q05','你是否容易心烦、口苦？','湿热','1.0',bdg('停用','gray')]
+        ],
+        '<span>共 30 题 · 仅展示前 5</span>'
+      ))}
+      <div class="stack">
+        ${panel('编辑题目','Q01',`
+          ${field('题目',`<textarea class="textarea" rows="2">你最近是否容易感到疲乏、说话没力气？</textarea>`)}
+          <div class="form-grid">${field('维度',select(['气虚','阳虚','阴虚','痰湿','湿热']))}${field('权重',input('1.2'))}</div>
+          <div class="form-grid mt10">${field('选项 A',input('没有 · 很少'))}${field('选项 B',input('有时 · 一周 1–2 次'))}</div>
+          <div class="banner mt10"><span class="i">i</span><div>题目变更写入审计；已提交的问卷原始答案 90 天后物理删除。</div></div>
+        `)}
+        ${panel('版本','v1.2',`
+          <div class="kv"><span class="k">生效时间</span><span class="v">2026-11-20</span></div>
+          <div class="kv"><span class="k">更新人</span><span class="v">健康管理员</span></div>
+          <div class="kv"><span class="k">审计记录</span><span class="v">12 条 ›</span></div>
+        `)}
+      </div>
+    </div>
+  `
+};
+
+VIEWS['health-stats'] = {
+  title:'匿名统计看板',
+  crumb:'健康档案 / 匿名统计',
+  desc:'体质分布、建档完成率与问卷完成率。n&lt;5 不出数，无下钻、无导出个人；不按体质圈人做营销。',
+  actions: btn('导出聚合报告'),
+  body: `
+    ${banner('隐私保护：所有统计为 k 匿名聚合，n&lt;5 的格子显示「—」；不提供个人清单、不下钻到人。','blue','i')}
+    <div class="grid2 mt14">
+      ${panel('体质分布','n = 1,286',`
+        <div class="kv"><span class="k">平和质</span><span class="v">32%</span></div>${progress(32)}
+        <div class="kv mt10"><span class="k">气虚质</span><span class="v">24%</span></div>${progress(24,'amber')}
+        <div class="kv mt10"><span class="k">痰湿质</span><span class="v">18%</span></div>${progress(18,'indigo')}
+        <div class="kv mt10"><span class="k">阳虚质</span><span class="v">12%</span></div>${progress(12,'teal')}
+        <div class="kv mt10"><span class="k">其他（n&lt;5 合并）</span><span class="v">14%</span></div>${progress(14,'rose')}
+      `,'<span class="bdg green">k 匿名</span>')}
+      ${panel('完成率','近 30 天',`
+        <div class="row" style="gap:16px"><div class="donut"><div>68%<small>建档完成</small></div></div><div class="grow"><div class="kv"><span class="k">建档人数</span><span class="v">1,286</span></div><div class="kv"><span class="k">完成度 ≥80%</span><span class="v">874</span></div><div class="kv"><span class="k">问卷完成率</span><span class="v">52%</span></div><div class="kv"><span class="k">n&lt;5 格子</span><span class="v">已隐藏</span></div></div></div>
+      `)}
+    </div>
+    <div class="mt14">${panel('月度趋势','建档 / 测评',`
+      <div class="bars" style="height:150px">
+        ${[['8月',46],['9月',54],['10月',62],['11月',78],['12月',68]].map(([d,h],i)=>`<div class="b ${i===3?'hl':''}"><i style="height:${h}%"></i><span>${d}</span></div>`).join('')}
+      </div>
+      <div class="legend mt10"><span><i style="background:#0B6B4F"></i>建档</span><span><i style="background:#B45309"></i>峰值</span><span class="faint">仅聚合值</span></div>
+    `)}</div>
+  `
+};
+
+VIEWS['health-compliance'] = {
+  title:'授权与合规',
+  crumb:'健康档案 / 授权与合规',
+  desc:'授权书版本管理、撤回量与清空数据量（只计数不涉内容）；导出与注销联动记录。',
+  actions: btn('导出合规月报'),
+  body: `
+    ${kpis([
+      {k:'当前授权版本',v:'v1.2',d:'2026-11-01 生效'},
+      {k:'有效授权',v:'1,286',unit:'人',d:'占比 92.4%',tone:'accent'},
+      {k:'本月撤回',v:'18',unit:'人',d:'停止新增，不删存量',tone:'amber'},
+      {k:'本月清空',v:'6',unit:'人',d:'二次确认 + 审计',tone:'indigo'}
+    ])}
+    <div class="split">
+      ${panel('授权书版本','只增不改',table(
+        [{t:'版本'},{t:'生效时间'},{t:'主要变更'},{t:'状态'}],
+        [
+          ['v1.2','2026-11-01','补充体质测评「非诊断」说明','当前'],
+          ['v1.1','2026-09-15','增加数据导出与撤回路径','历史'],
+          ['v1.0','2026-08-01','首次发布','历史']
+        ]
+      ))}
+      ${panel('合规计数','不含个人内容',`
+        <div class="kv"><span class="k">授权撤回</span><span class="v">18 人</span></div>
+        <div class="kv"><span class="k">清空数据</span><span class="v">6 人</span></div>
+        <div class="kv"><span class="k">导出申请</span><span class="v">42 次</span></div>
+        <div class="kv"><span class="k">注销联动</span><span class="v">3 人</span></div>
+        <div class="kv"><span class="k">问卷到期删除</span><span class="v">286 份</span></div>
+        <div class="banner mt10"><span class="i">!</span><div>本页只显示计数，不展示任何个人健康数据；后台不得导出个人清单。</div></div>
+      `)}
+    </div>
+  `
+};
+
+/* ---------- 懂康帝 ---------- */
+VIEWS['kongdi-content'] = {
+  title:'懂康帝 · 7 维内容',
+  crumb:'懂康帝 / 7 维内容',
+  desc:'7 维封闭枚举 + 内容卡编辑；三件套校验高亮，版本与争议记录可追溯。缺任一项不得发布。',
+  actions: btn('争议记录') + btn('新建内容卡','primary'),
+  body: `
+    <div class="split">
+      <div class="stack">
+        ${panel('7 维目录','封闭枚举',`
+          <div class="grid3">
+            ${[['判断力','judge',12],['吃','eat',10],['动','move',10],['睡','sleep',8],['管','manage',9],['文','mood',7],['住','live',6]].map(([n,k,c])=>`
+              <div class="drawer"><div class="row between"><b style="font-size:12px">${n}</b><span class="bdg indigo">${c}</span></div><div class="tiny faint mono mt4">${k}</div></div>`).join('')}
+          </div>
+          <div class="banner mt12"><span class="i">i</span><div>7 维不可自由新增，只能新增「主题」；每维每节必须有出处、边界、反例。</div></div>
+        `,'<span class="bdg indigo">7 维</span>')}
+        ${panel('内容卡列表','判断力 · 12 张',table(
+          [{t:'内容卡'},{t:'维度'},{t:'三件套'},{t:'状态'},{t:'浏览',num:true},{t:'操作'}],
+          [
+            ['<div class="ttl">体检报告上的「结节」，先别急着下结论</div><div class="sub">3 分钟 · 2 题</div>','判断力',bdg('齐全','green'),bdg('已发布','green'),'9,842','<button class="abtn xs">编辑</button>'],
+            ['<div class="ttl">这一餐几个菜，比「吃得健康」更有用</div><div class="sub">3 分钟 · 2 题</div>','吃',bdg('齐全','green'),bdg('已发布','green'),'6,120','<button class="abtn xs">编辑</button>'],
+            ['<div class="ttl">膝盖疼，该跑还是该走？</div><div class="sub">4 分钟 · 2 题</div>','动',bdg('缺反例','amber'),bdg('草稿','gray'),'—','<button class="abtn xs">编辑</button>']
+          ],
+          '<span>共 62 张</span>'
+        ))}
+      </div>
+      <div class="stack">
+        ${panel('三件套校验','当前卡',`
+          <div class="drawer" style="background:#F7F8FA"><h4>出处 <span class="bdg green">已填</span></h4><div class="tiny muted">《中国甲状腺结节超声评估指南》2023 · 3.2</div></div>
+          <div class="drawer mt8" style="background:#F1F5FE"><h4>边界 <span class="bdg green">已填</span></h4><div class="tiny muted">不适用于已确诊肿瘤；不替代医生面诊。</div></div>
+          <div class="drawer mt8" style="background:#FFF9E8"><h4>反例 <span class="bdg green">已填</span></h4><div class="tiny muted">只看「结节」二字就购买保健品，或拒绝复查。</div></div>
+          <div class="banner green mt10"><span class="i">✓</span><div>三件套齐全，可提交发布。</div></div>
+        `,'<span class="bdg indigo">v2</span>')}
+        ${panel('版本与争议','',timeline([
+          {when:'12-01 17:22',what:'v2 发布 · 补充「反例」'},
+          {when:'11-28 10:10',what:'收到 1 条内容标准争议 · 已由评委会复核'},
+          {when:'11-20 09:30',what:'v1 发布'}
+        ]))}
+      </div>
+    </div>
+  `
+};
+
+VIEWS['kongdi-quiz'] = {
+  title:'题库与训练',
+  crumb:'懂康帝 / 题库与训练',
+  desc:'题目 CRUD、情景题、挑战模板与考核规则。答错不羞辱，解析必须带出处；情景题不得含诊疗建议。',
+  actions: btn('导入题目') + btn('新建题目','primary'),
+  body: `
+    <div class="split">
+      ${panel('题目列表','判断力 · 28 题',table(
+        [{t:'题目'},{t:'类型'},{t:'维度'},{t:'状态'},{t:'正确率',num:true},{t:'操作'}],
+        [
+          ['体检报告写「结节 4mm，边界清」，最合理的下一步是？','单选','判断力',bdg('启用','green'),'72%','<button class="abtn xs">编辑</button>'],
+          ['以下哪些属于「看边界」？','多选','判断力',bdg('启用','green'),'64%','<button class="abtn xs">编辑</button>'],
+          ['膝盖疼时，先跑还是先走？','情景','动',bdg('启用','green'),'58%','<button class="abtn xs">编辑</button>'],
+          ['「三天降血压」的说法是否可信？','判断','判断力',bdg('停用','gray'),'—','<button class="abtn xs">编辑</button>']
+        ],
+        '<span>共 128 题</span>'
+      ))}
+      <div class="stack">
+        ${panel('考核规则','周期考核',`
+          <div class="form-grid">${field('每套题数',input('2'))}${field('及格线',input('60%'))}${field('重试间隔',input('24 小时'))}${field('是否展示解析',select(['交卷后展示','不展示']))}</div>
+          <div class="banner mt10"><span class="i">i</span><div>答错不显示红字羞辱；解析必须带出处，中性文案。</div></div>
+        `)}
+        ${panel('挑战模板','5 个',`
+          <div class="kv"><span class="k">7 天早睡</span><span class="v">7 天 · 组队</span></div>
+          <div class="kv"><span class="k">万步周</span><span class="v">7 天 · 个人</span></div>
+          <div class="kv"><span class="k">控盐周</span><span class="v">7 天 · 家庭 PK</span></div>
+          <div class="kv"><span class="k">拉伸 5 分钟</span><span class="v">14 天 · 圈子</span></div>
+        `)}
+      </div>
+    </div>
+
+    <div class="mt14">${panel('题目编辑','Q-0128 · 判断力',`
+      <div class="form-grid">
+        ${field('题干',`<textarea class="textarea" rows="3">体检报告写「结节 4mm，边界清」，最合理的下一步是？</textarea>`,'full')}
+        ${field('题型',select(['单选','多选','判断','情景']))}
+        ${field('维度',select(['知','食','动','眠','心','境','护']))}
+        ${field('难度',select(['1 入门','2 进阶','3 挑战']))}
+        ${field('状态',select(['启用','停用','草稿']))}
+        ${field('选项 A',input('立即手术'))}
+        ${field('选项 B',input('先看医生并结合报告判断'))}
+        ${field('选项 C',input('忽略不管'))}
+        ${field('选项 D',input('自行买药'))}
+        ${field('正确答案',select(['A','B','C','D']))}
+        ${field('解析（含出处）',`<textarea class="textarea" rows="3">结节大小与边界只是判断材料之一，需结合医生意见与复查节奏。出处：《体检报告阅读指南》第 2 节。</textarea>`,'full')}
+        ${field('边界 / 反例',`<textarea class="textarea" rows="2">不写「一定良性」「不用复查」；反例：仅凭 4mm 就判断无需就医。</textarea>`,'full')}
+        ${field('标签',input('体检 / 结节 / 判断力'))}
+      </div>
+      <div class="banner mt10"><span class="i">!</span><div>解析必须带出处；情景题不得出现诊疗建议、药品名或剂量；答错文案不得羞辱。</div></div>
+      <div class="row mt10">${btn('预览答题页','sm')}${btn('保存并送审','sm primary')}</div>
+    `,'<span class="bdg amber">草稿</span>')}</div>
+
+    <div class="grid2 mt14">
+      ${panel('情景题模板','Q-0129',`
+        <div class="form-grid">
+          ${field('场景',input('父亲术后第一次复查'))}
+          ${field('角色',input('陪同者'))}
+          ${field('冲突点',input('是否替医生解释报告'))}
+          ${field('判断点',input('先记录问题，再请医生回答'))}
+          ${field('禁止内容',input('诊断 / 用药 / 剂量'))}
+        </div>
+        <div class="drawer mt8"><h4>解析结构</h4><div class="tiny muted" style="line-height:1.8">① 场景事实 ② 越界风险 ③ 更合适的动作 ④ 出处与边界</div></div>
+      `)}
+      ${panel('挑战模板编辑','7 天早睡',`
+        <div class="form-grid">
+          ${field('名称',input('7 天早睡'))}
+          ${field('周期',input('7 天'))}
+          ${field('组队',select(['个人','组队','家庭 PK','圈子']))}
+          ${field('打卡方式',select(['手动打卡','设备数据','两者结合']))}
+          ${field('达标线',input('5 / 7 天'))}
+          ${field('奖励',input('时间币 0.5h · 勋章'))}
+          ${field('防作弊',select(['设备数据校验','人工抽检','两者']))}
+        </div>
+        <div class="banner mt8"><span class="i">i</span><div>挑战奖励不得承诺治疗效果；设备数据仅用步数/睡眠等已授权指标。</div></div>
+      `)}
+    </div>
+
+    <div class="panel mt14"><div class="panel-b">
+      <div class="row between"><b>校验与空态</b><span class="tiny faint">提交前</span></div>
+      <div class="grid3 mt10">
+        <div class="drawer"><h4>必填校验</h4><div class="tiny muted" style="line-height:1.8">题干 / 选项 / 正确答案 / 解析 / 出处 / 维度，缺一不可。</div></div>
+        <div class="drawer"><h4>合规校验</h4><div class="tiny muted" style="line-height:1.8">命中诊疗、药品、剂量、绝对化词 → 禁止启用。</div></div>
+        <div class="drawer" style="text-align:center"><div class="tiny faint">□</div><div class="tiny" style="font-weight:650">题库为空</div><div class="tiny muted mt2">导入题目或新建第一题</div><button class="abtn xs mt6">新建题目</button></div>
+      </div>
+    </div></div>
+  `
+};
+
+VIEWS['kongdi-course'] = {
+  title:'课程与讲师',
+  crumb:'懂康帝 / 课程与讲师',
+  desc:'课程提案审核、讲师认证列表、评委会投票台、平台否决与撤证。平台隐身，课程由讲师署名。',
+  actions: btn('评委会规则') + btn('发起投票','primary'),
+  body: `
+    <div class="split">
+      <div class="stack">
+        ${panel('课程提案','待审 3 个',table(
+          [{t:'课程'},{t:'讲师'},{t:'标准'},{t:'状态'},{t:'操作'}],
+          [
+            ['如何陪父母看懂一张体检报告','林知远 · 讲师中级',bdg('按 v2 标准','indigo'),bdg('评委会投票','amber'),'<button class="abtn xs">查看</button>'],
+            ['膝盖疼的第一课：先判断再运动','周禾 · 讲师初级',bdg('按 v2 标准','indigo'),bdg('平台复审','amber'),'<button class="abtn xs">查看</button>'],
+            ['更年期睡眠的 7 个判断点','王医生 · 申请中',bdg('缺出处','red'),bdg('退回补件','red'),'<button class="abtn xs">查看</button>']
+          ]
+        ))}
+        ${panel('讲师认证','列表',table(
+          [{t:'讲师'},{t:'等级'},{t:'票数',num:true},{t:'有效期'},{t:'状态'},{t:'操作'}],
+          [
+            ['林知远','中级','7 / 9','2027-10-01',bdg('有效','green'),'<button class="abtn xs">撤证</button>'],
+            ['周禾','初级','6 / 9','2027-06-30',bdg('有效','green'),'<button class="abtn xs">撤证</button>'],
+            ['王医生','申请中','3 / 9','—',bdg('投票中','amber'),'<button class="abtn xs">查看</button>']
+          ]
+        ))}
+      </div>
+      <div class="stack">
+        ${panel('评委会投票','当前：如何陪父母看懂体检报告',`
+          <div class="kv"><span class="k">赞成</span><span class="v">7 票</span></div>
+          <div class="kv"><span class="k">反对</span><span class="v">1 票</span></div>
+          <div class="kv"><span class="k">弃权</span><span class="v">1 票</span></div>
+          ${progress(78)}
+          <div class="row mt10">${btn('平台否决','danger')}${btn('通过认证','primary')}</div>
+          <div class="drawer mt10"><h4>平台否决权</h4><div class="tiny muted" style="line-height:1.7">仅用于合规线与重大内容标准问题，需总编书面理由；否决记录对评委会可见。</div></div>
+        `,'<span class="bdg amber">投票中</span>')}
+        ${panel('课程脚注','固定展示',`
+          <div class="drawer"><div class="tiny muted">本课按平台 v2 元知识标准审核。平台不出面讲课，课程由认证讲师署名并负责。</div></div>
+        `)}
+      </div>
+    </div>
+
+    <div class="mt14">${panel('课程编辑','COURSE-021 · v2',`
+      <div class="form-grid">
+        ${field('课程标题',input('如何陪父母看懂一张体检报告'),'full')}
+        ${field('讲师',select(['林知远 · 中级','周禾 · 初级','王医生 · 申请中']))}
+        ${field('所属维度',select(['知','食','动','眠','心','境','护']))}
+        ${field('标准版本',select(['v2 元知识标准','v1 标准']))}
+        ${field('总时长',input('45 分钟'))}
+        ${field('章节数',input('6'))}
+        ${field('上线时间',input('2026-12-10'))}
+        ${field('结课条件',select(['看完 + 2 题测完','看完即可','完成挑战']))}
+        ${field('价格',select(['免费','时间币 0.5h','时间币 1.0h']))}
+        ${field('封面',input('cover-report-01.jpg'))}
+        ${field('课程简介',`<textarea class="textarea" rows="2">从体检报告的结构、边界与复查节奏出发，帮助陪同者提出更好的问题。</textarea>`,'full')}
+        ${field('资料来源',`<textarea class="textarea" rows="2">《体检报告阅读指南》第 2 节；平台 v2 元知识卡 K-012。</textarea>`,'full')}
+      </div>
+      <div class="banner mt10"><span class="i">!</span><div>课程必须署名到讲师；平台只做审核与分发。缺出处、缺边界、含诊疗建议的课程不得上线。</div></div>
+      <div class="row mt10">${btn('预览课程页','sm')}${btn('保存并送审','sm primary')}</div>
+    `,'<span class="bdg amber">评委会投票</span>')}</div>
+
+    <div class="grid2 mt14">
+      ${panel('章节与资料','6 章',table(
+        [{t:'# '},{t:'章节'},{t:'时长',num:true},{t:'资料'},{t:'状态'}],
+        [
+          ['1','报告单先看哪三行','6 min','图文 · 1 张示例',bdg('完成','green')],
+          ['2','指标后面的参考范围','8 min','图文 · 2 张示例',bdg('完成','green')],
+          ['3','结节、囊肿、钙化怎么读','9 min','图文 · 3 张示例',bdg('待补出处','amber')],
+          ['4','复查节奏与就医边界','8 min','图文',bdg('完成','green')],
+          ['5','陪父母提问的 5 句话','7 min','音频 · 1 段',bdg('制作中','gray')],
+          ['6','2 题测完','7 min','测验 · 2 题',bdg('完成','green')]
+        ],
+        '<span>章节缺资料不得发布</span>'
+      ))}
+      ${panel('审核清单','全部通过才可上线',`
+        <div class="kv"><span class="k">三件套齐全</span><span class="v">${bdg('通过','green')}</span></div>
+        <div class="kv"><span class="k">出处可核验</span><span class="v">${bdg('通过','green')}</span></div>
+        <div class="kv"><span class="k">边界 / 反例</span><span class="v">${bdg('通过','green')}</span></div>
+        <div class="kv"><span class="k">无诊疗 / 用药</span><span class="v">${bdg('通过','green')}</span></div>
+        <div class="kv"><span class="k">讲师署名</span><span class="v">${bdg('已署名','green')}</span></div>
+        <div class="kv"><span class="k">平台隐身脚注</span><span class="v">${bdg('固定展示','green')}</span></div>
+        <div class="banner mt8"><span class="i">i</span><div>评委会 9 人，赞成 ≥6 且平台不否决才通过；否决需总编书面理由。</div></div>
+      `,'<span class="bdg amber">7 / 9</span>')}
+    </div>
+
+    <div class="grid2 mt14">
+      ${panel('讲师认证字段','CERT-0088',`
+        <div class="form-grid">
+          ${field('讲师姓名',input('林知远'))}
+          ${field('等级',select(['初级','中级','高级']))}
+          ${field('证书编号',input('LEC-2026-0088'))}
+          ${field('有效期',input('2027-10-01'))}
+          ${field('投票结果',input('7 / 9 赞成'))}
+          ${field('平台否决',select(['无','有（需理由）']))}
+        </div>
+        <div class="row mt8">${btn('查看证书','sm')}${btn('撤证','sm danger')}</div>
+      `,'<span class="bdg green">有效</span>')}
+      ${panel('课程状态机','发布与撤证',`
+        <div class="stepper" style="gap:6px;flex-wrap:wrap">
+          <span class="st on"><b>1</b>draft</span><span class="line"></span>
+          <span class="st on"><b>2</b>submitted</span><span class="line"></span>
+          <span class="st on"><b>3</b>committee</span><span class="line"></span>
+          <span class="st"><b>4</b>approved</span><span class="line"></span>
+          <span class="st"><b>5</b>published</span><span class="line"></span>
+          <span class="st"><b>6</b>revoked</span>
+        </div>
+        <div class="kv mt8"><span class="k">撤回</span><span class="v">下架课程 + 保留记录</span></div>
+        <div class="kv"><span class="k">撤证</span><span class="v">讲师课程全部下架</span></div>
+        <div class="banner mt8"><span class="i">!</span><div>发布后修改必须生成新版本并重新审核，不覆盖已发布版本。</div></div>
+      `)}
+    </div>
+
+    <div class="panel mt14"><div class="panel-b">
+      <div class="row between"><b>空态与异常</b><span class="tiny faint">课程 / 讲师</span></div>
+      <div class="grid3 mt10">
+        <div class="drawer" style="text-align:center"><div class="tiny faint">□</div><div class="tiny" style="font-weight:650">还没有课程提案</div><div class="tiny muted mt2">讲师提交后进入评委会</div><button class="abtn xs mt6">邀请讲师</button></div>
+        <div class="drawer" style="text-align:center"><div class="tiny faint">!</div><div class="tiny" style="font-weight:650">缺出处 / 边界</div><div class="tiny muted mt2">退回补件，保留修改记录</div><button class="abtn xs mt6">退回</button></div>
+        <div class="drawer" style="text-align:center"><div class="tiny faint">⊘</div><div class="tiny" style="font-weight:650">讲师证书过期</div><div class="tiny muted mt2">课程自动下架，通知讲师续证</div><button class="abtn xs mt6">查看证书</button></div>
+      </div>
+    </div></div>
+  `
+};
+
+/* ---------- 健康大使 ---------- */
+VIEWS['amb-profiles'] = {
+  title:'大使档案',
+  crumb:'健康大使 / 大使档案',
+  desc:'列表 / 详情（服务时长、评价、网格、标签）、冻结与解冻、批量导入网格。大使与社区档案一对一、互不覆盖。',
+  actions: btn('批量导入网格') + btn('导出档案'),
+  body: `
+    ${kpis([
+      {k:'大使总数',v:'1,286',unit:'人',d:'认证 386 · 金牌 42'},
+      {k:'本月新增',v:'86',unit:'人',d:'<span class="up">↑ 14%</span>'},
+      {k:'冻结中',v:'12',unit:'人',d:'待复核 3'},
+      {k:'平均评价',v:'4.86',unit:'分',d:'评价数 8,420',tone:'accent'}
+    ])}
+    <section class="panel">
+      <div class="toolbar">${input('','搜索昵称 / openid 后四位','search')}${select(['全部梯队','体验者','认证','金牌','城市合伙人'])}${select(['全部状态','正常','冻结','退出'])}${select(['全部网格','金水 01','金水 02','中原 03'])}${btn('筛选','sm')}</div>
+      ${table(
+        [{t:'大使'},{t:'梯队'},{t:'能力标签'},{t:'网格'},{t:'服务时长',num:true},{t:'评价',num:true},{t:'状态'},{t:'操作'}],
+        [
+          ['<span class="avatar-sm">王</span><b>王大勇</b><div class="sub">郑州 · 金水 · 小学</div>',bdg('金牌','gold'),'陪聊 / 陪练 / 组局','金水 01','36.5h','4.9','生效', '<button class="abtn xs">详情</button> <button class="abtn xs danger">冻结</button>'],
+          ['<span class="avatar-sm">赵</span><b>赵叔</b><div class="sub">郑州 · 金水 · 圈主</div>',bdg('金牌','gold'),'组局 / 传播','金水 01','52.0h','4.9','生效', '<button class="abtn xs">详情</button> <button class="abtn xs danger">冻结</button>'],
+          ['<span class="avatar-sm">李</span><b>李阿姨</b><div class="sub">郑州 · 金水 · 幼儿园</div>',bdg('认证','green'),'陪聊 / 陪练','金水 02','18.0h','4.8','生效', '<button class="abtn xs">详情</button> <button class="abtn xs danger">冻结</button>'],
+          ['<span class="avatar-sm">周</span><b>周禾</b><div class="sub">讲师初级 · 课程提案中</div>',bdg('认证','green'),'讲师 / 传播','中原 03','26.0h','4.7','待复核', '<button class="abtn xs">详情</button> <button class="abtn xs">解冻</button>']
+        ],
+        `<span>共 1,286 人</span>${pager(86)}`
+      )}
+    </section>
+  `
+};
+
+VIEWS['amb-tasks'] = {
+  title:'任务与订单',
+  crumb:'健康大使 / 任务与订单',
+  desc:'全站任务、异常单（超长时长 / 定位异常 / 争议）、抽查复核、改期与下架。异常复核通过前冻结该笔入账。',
+  actions: btn('导出异常单') + btn('抽查队列','primary'),
+  body: `
+    <div class="split">
+      <section class="panel">
+        <div class="toolbar">${select(['全部类型','陪聊','陪练','陪诊','组局','挑战'])}${select(['全部状态','待接单','已接单','已打卡','已交付','已确认','争议'])}${select(['异常单','全部'])}${btn('筛选','sm')}<span class="tiny faint" style="margin-left:auto">今日 86 单</span></div>
+        ${table(
+          [{t:'任务'},{t:'类型'},{t:'状态'},{t:'服务方'},{t:'时长',num:true},{t:'异常'},{t:'操作'}],
+          [
+            ['<div class="ttl">陪李阿姨小区快走 1 小时</div><div class="sub">金水区 · 1.2km</div>',bdg('陪练','amber'),bdg('已确认','green'),'王大勇','1.2h',bdg('正常','green'),'<button class="abtn xs">详情</button>'],
+            ['<div class="ttl">陪王阿姨复诊 · 半天</div><div class="sub">郑大一附院 · 需资质</div>',bdg('陪诊','red'),bdg('已交付','indigo'),'赵叔','4.0h',bdg('单次 &gt;6h? 否','gray'),'<button class="abtn xs">复核</button>'],
+            ['<div class="ttl">7 天早睡挑战 · 小队</div><div class="sub">组队 3 人 · 签到率 100%</div>',bdg('挑战','rose'),bdg('已确认','green'),'陈工','—',bdg('正常','green'),'<button class="abtn xs">详情</button>'],
+            ['<div class="ttl">陪张叔叔聊 30 分钟</div><div class="sub">同一对用户 7 天第 4 单</div>',bdg('陪聊','green'),bdg('争议','red'),'王大勇','0.5h',bdg('异常','red'),'<button class="abtn xs">复核</button>']
+          ],
+          `<span>异常单 3</span>${pager(18)}`
+        )}
+      </section>
+      <div class="stack">
+        ${panel('异常复核','当前：陪张叔叔聊 30 分钟',`
+          <div class="row between"><span class="small">异常原因</span>${bdg('同一对用户 7 天 &gt;3 单','red')}</div>
+          <div class="kv mt6"><span class="k">定位</span><span class="v">180m · 通过</span></div>
+          <div class="kv"><span class="k">停留覆盖</span><span class="v">100%</span></div>
+          <div class="kv"><span class="k">对方确认</span><span class="v">已确认 · 5 星</span></div>
+          <div class="kv"><span class="k">入账</span><span class="v">已冻结</span></div>
+          <div class="row mt10">${btn('驳回并冲正','danger')}${btn('复核通过','primary')}</div>
+        `)}
+        ${panel('改期与下架','高危操作',`
+          <div class="tiny muted" style="line-height:1.8">改期仅 S2 可发起；S3 发起按存量逻辑走完。下架任务需填写理由并写审计。</div>
+          <div class="row mt8">${btn('改期','sm')}${btn('下架','sm danger')}</div>
+        `)}
+      </div>
+    </div>
+
+    <div class="grid2 mt14">
+      ${panel('任务状态机','主链路 + 异常',`
+        <div class="stepper" style="gap:6px;flex-wrap:wrap">
+          <span class="st on"><b>1</b>open</span><span class="line"></span>
+          <span class="st on"><b>2</b>accepted</span><span class="line"></span>
+          <span class="st on"><b>3</b>checked_in</span><span class="line"></span>
+          <span class="st on"><b>4</b>delivered</span><span class="line"></span>
+          <span class="st on"><b>5</b>confirmed</span><span class="line"></span>
+          <span class="st"><b>6</b>settled</span>
+        </div>
+        <div class="kv mt8"><span class="k">异常分支</span><span class="v">cancelled / disputed / expired</span></div>
+        <div class="kv"><span class="k">改期</span><span class="v">仅 S2 可发起</span></div>
+        <div class="kv"><span class="k">入账前置</span><span class="v">双方确认 + 异常复核通过</span></div>
+        <div class="banner mt8"><span class="i">!</span><div>争议未结前冻结该笔入账；驳回走冲正，不直接改余额。</div></div>
+      `,'<span class="bdg amber">3 单异常</span>')}
+      ${panel('陪诊资质 / 保单快照','service_records.qualSnapshot',`
+        <div class="kv"><span class="k">资质证书</span><span class="v">护理员证 · 有效至 2027-06</span></div>
+        <div class="kv"><span class="k">平台投保</span><span class="v">保单号 P-2026-**** · 有效</span></div>
+        <div class="kv"><span class="k">快照时间</span><span class="v">接单时固化 · 2026-12-02</span></div>
+        <div class="kv"><span class="k">证件预览</span><span class="v">${bdg('脱敏展示','gray')}</span></div>
+        <div class="kv"><span class="k">过期处理</span><span class="v">即时冻结接单</span></div>
+        <div class="row mt8">${btn('查看快照','sm')}${btn('重新核验','sm primary')}</div>
+      `,'<span class="bdg green">已快照</span>')}
+    </div>
+  `
+};
+
+VIEWS['amb-certs'] = {
+  title:'认证与资质',
+  crumb:'健康大使 / 认证与资质',
+  desc:'陪诊资质与保单审核（证件预览、脱敏展示）、到期提醒、讲师认证事务。陪诊必须资质 + 平台投保。',
+  actions: btn('到期提醒设置') + btn('导出'),
+  body: `
+    <div class="split">
+      ${panel('认证列表','待审 2 · 有效 386',table(
+        [{t:'持有人'},{t:'类型'},{t:'等级 / 证号'},{t:'有效期'},{t:'状态'},{t:'操作'}],
+        [
+          ['王大勇','陪诊资质','护理员 · NUR-0931','2027-08-01',bdg('有效','green'),'<button class="abtn xs">查看证件</button>'],
+          ['王大勇','讲师','中级 · LEC-0128','2027-10-01',bdg('有效','green'),'<button class="abtn xs">查看</button>'],
+          ['周禾','讲师','初级 · LEC-0206','2027-06-30',bdg('投票中','amber'),'<button class="abtn xs">投票台</button>'],
+          ['李阿姨','勋章','首次陪伴','永久',bdg('已发放','green'),'<button class="abtn xs">记录</button>'],
+          ['赵叔','陪诊资质','护理员 · NUR-0712','2026-12-20',bdg('即将到期','amber'),'<button class="abtn xs">提醒续期</button>']
+        ],
+        '<span>证件仅脱敏展示 · evidenceFileID 只允许 cloud://</span>'
+      ))}
+      <div class="stack">
+        ${panel('证件预览','脱敏',`
+          <div class="drawer" style="height:150px;display:grid;place-items:center;background:linear-gradient(145deg,#E8EFEA,#CBDCD1);border-radius:9px;color:#5E7A6B;font-size:11px">证件缩略图 · 姓名与证号脱敏</div>
+          <div class="kv mt8"><span class="k">证号</span><span class="v mono">NUR-****0931</span></div>
+          <div class="kv"><span class="k">投保</span><span class="v">平台团险 · 有效</span></div>
+          <div class="kv"><span class="k">审核人</span><span class="v">资质管理员</span></div>
+        `)}
+        ${panel('到期提醒','30 天内',`
+          <div class="banner"><span class="i">!</span><div>赵叔 · 陪诊资质 2026-12-20 到期，已发送续期提醒。</div></div>
+          <div class="banner mt8"><span class="i">i</span><div>到期未续期自动下线陪诊接单资格，不影响其他类型。</div></div>
+        `)}
+      </div>
+    </div>
+  `
+};
+
+VIEWS['amb-ranks'] = {
+  title:'榜单与勋章',
+  crumb:'健康大使 / 榜单与勋章',
+  desc:'榜单类型与周期配置、快照重算、勋章发放记录。只做正向激励，禁止末位公示与负分排行。',
+  actions: btn('重算快照') + btn('新增榜单','primary'),
+  body: `
+    <div class="grid2">
+      ${panel('榜单配置','5 类',table(
+        [{t:'榜单'},{t:'周期'},{t:'范围'},{t:'状态'},{t:'操作'}],
+        [
+          ['大使月榜','2026-12','全站',bdg('已就绪','green'),'<button class="abtn xs">重算</button>'],
+          ['城市榜','2026-12','郑州',bdg('已就绪','green'),'<button class="abtn xs">重算</button>'],
+          ['圈子榜','circle:JSC01','金水大使圈',bdg('已就绪','green'),'<button class="abtn xs">重算</button>'],
+          ['贡献榜','2026-12','全站',bdg('计算中','amber'),'<button class="abtn xs">查看</button>'],
+          ['新人榜','2026-W48','全站',bdg('已就绪','green'),'<button class="abtn xs">重算</button>']
+        ]
+      ))}
+      ${panel('勋章发放','最近 5 条',table(
+        [{t:'勋章'},{t:'获得者'},{t:'周期'},{t:'状态'}],
+        [
+          ['第一课','李阿姨','2026-12',bdg('已发放','green')],
+          ['首次陪伴','王大勇','2026-12',bdg('已发放','green')],
+          ['带人三人','赵叔','2026-12',bdg('已发放','green')],
+          ['早睡 7 天','陈工','2026-11',bdg('已发放','green')],
+          ['连续 30 天','—','2026-12',bdg('待发放','amber')]
+        ]
+      ))}
+    </div>
+    <div class="mt14">${panel('前 3 名预览','2026-12 大使月榜',`
+      <div class="grid3">
+        <div class="drawer"><div class="row between"><b>1 · 赵叔</b>${bdg('金牌','gold')}</div><div class="tiny muted mt4">2,860 分 · 52.0h · 组局 / 传播</div></div>
+        <div class="drawer"><div class="row between"><b>2 · 李阿姨</b>${bdg('认证','green')}</div><div class="tiny muted mt4">2,410 分 · 18.0h · 陪聊 / 陪练</div></div>
+        <div class="drawer"><div class="row between"><b>3 · 陈工</b>${bdg('认证','green')}</div><div class="tiny muted mt4">2,105 分 · 22.0h · 挑战 / 传播</div></div>
+      </div>
+      <div class="banner mt10"><span class="i">!</span><div>只展示前 N 与「我的名次」；禁止末位公示、禁止负分排行；健康档案数值不参与榜单。</div></div>
+    `)}</div>
+  `
+};
+
+VIEWS.mobilize = {
+  title:'动员资源库',
+  crumb:'健康大使 / 动员资源库',
+  desc:'12 类资源 CRUD、四圈视图、场景与话术模板、合作订单与联系方式权限申请记录。C 端列表脱敏。',
+  actions: btn('导出资源') + btn('新增资源','primary'),
+  body: `
+    <div class="grid3">
+      ${[['学校','12'],['社区','86'],['单位 · 工会','42'],['医疗与药店','28'],['场馆 · 俱乐部','36'],['文体团体','24'],['文艺单位','12'],['AI 与科技','8'],['老年与退协','16'],['公益与政府','20'],['媒体','14'],['赞助与品牌','10']].map(([n,c])=>`
+        <div class="panel"><div class="panel-b"><div class="row between"><b style="font-size:12.5px">${n}</b><span class="bdg green">${c}</span></div><div class="tiny faint mt4">潜在 / 接洽 / 合作中</div></div></div>`).join('')}
+    </div>
+    <div class="grid2 mt14">
+      ${panel('四圈视图','裂变顺序',`
+        <div class="timeline">
+          <div class="tl"><div class="when">① 身边人</div><div class="what">家人、亲戚、朋友、邻居、同事、同学、老乡</div></div>
+          <div class="tl"><div class="when">② 常在的团体</div><div class="what">广场舞队、合唱团、球队、跑团、家长群、业主群</div></div>
+          <div class="tl"><div class="when">③ 单位与场所</div><div class="what">社区、学校、单位工会、场馆、药店、剧团、AI 公司</div></div>
+          <div class="tl"><div class="when">④ 机构与公共</div><div class="what">街道 / 妇联 / 残联、红十字会、基金会、媒体、赞助方</div></div>
+        </div>
+      `)}
+      ${panel('场景与话术模板','12 场景 · 7 句',`
+        <div class="grid2">
+          <div class="drawer"><h4>家长会</h4><div class="tiny muted">健康作文：孩子写「我家的健康一件事」</div></div>
+          <div class="drawer"><h4>广场舞</h4><div class="tiny muted">练前 5 分钟拉伸教学：防膝伤</div></div>
+          <div class="drawer"><h4>单位体检</h4><div class="tiny muted">报告解读会：教看指标，不推荐药</div></div>
+          <div class="drawer"><h4>赞助方</h4><div class="tiny muted">冠名月度大使榜，只冠名不干预</div></div>
+        </div>
+        <div class="drawer mt10"><h4>开口话术</h4><div class="tiny muted" style="line-height:1.8">对家人：「我陪你练 7 天，你陪我练 7 天，谁也不欠谁。」<br>对社区：「不占场地不花钱，只借活动室一小时。」</div></div>
+      `)}
+    </div>
+  `
+};
+
+/* ---------- 时间银行 ---------- */
+VIEWS['tb-ledger'] = {
+  title:'时间银行 · 账本',
+  crumb:'时间银行 / 账本流水',
+  desc:'流水只读（含哈希链校验结果）、账户总览、对账报告与冲正申请（双人复核）。账本只增不改。',
+  actions: btn('导出对账') + btn('发起冲正','warn'),
+  body: `
+    ${kpis([
+      {k:'账户总数',v:'1,286',unit:'个',d:'冻结 6 · 关闭 3'},
+      {k:'可兑总量',v:'8,420',unit:'h',d:'展示按 0.5h 取整'},
+      {k:'本月入账',v:'1,286',unit:'h',d:'陪伴 / 传播 / 带人'},
+      {k:'对账差异',v:'0',d:'哈希链校验通过',tone:'accent'}
+    ])}
+    <div class="split">
+      <section class="panel">
+        <div class="toolbar">${input('','搜索 openid / 分录 ID','search')}${select(['全部类型','陪伴入账','传播入账','兑换','捐赠','冲正'])}${select(['全部方向','credit','debit'])}${btn('筛选','sm')}</div>
+        ${table(
+          [{t:'时间'},{t:'账户'},{t:'类型'},{t:'方向'},{t:'时长',num:true},{t:'币（分钟）',num:true},{t:'配对 / 哈希'}],
+          [
+            ['12-02 10:42','王**y','陪伴入账',bdg('credit','green'),'+2.4h','144','<span class="mono">0x8f…a2 → 0x3c…91</span>'],
+            ['12-02 09:12','王**y','传播入账',bdg('credit','green'),'+0.5h','30','<span class="mono">0x71…c4 → 0x8f…a2</span>'],
+            ['12-01 16:20','王**y','兑换',bdg('debit','red'),'−1.0h','60','<span class="mono">0x51…e8 → 0x71…c4</span>'],
+            ['11-28 20:05','李**n','捐赠',bdg('debit','rose'),'−0.5h','30','<span class="mono">0x2c…77 → 0x51…e8</span>']
+          ],
+          '<span>只读 · 共 86,420 条</span>'
+        )}
+      </section>
+      <div class="stack">
+        ${panel('哈希链校验','最近 1 笔',`
+          <div class="codebox"><span class="m"># 复式记账 · 借贷成对</span><br>prevHash <span class="g">0x71c4…e8</span><br>hash&nbsp;&nbsp;&nbsp;&nbsp; <span class="g">0x8fa2…91</span><br>pair&nbsp;&nbsp;&nbsp;&nbsp; <span class="y">0x3c91…a2</span><br>coin&nbsp;&nbsp;&nbsp;&nbsp; <span class="g">144</span> (2.4h)<br>status&nbsp;&nbsp; <span class="g">BALANCED</span></div>
+          <div class="banner green mt10"><span class="i">✓</span><div>借贷相等 · 哈希连续 · 配对分录存在。</div></div>
+        `,'<span class="bdg green">校验通过</span>')}
+        ${panel('冲正申请','需双人复核',`
+          <div class="kv"><span class="k">原分录</span><span class="v mono">0x8f…a2</span></div>
+          <div class="kv"><span class="k">冲正原因</span><span class="v">复核驳回</span></div>
+          <div class="kv"><span class="k">申请人</span><span class="v">账本复核员 A</span></div>
+          <div class="kv"><span class="k">复核人</span><span class="v">待指定</span></div>
+          <button class="abtn warn block mt10">发起冲正（新增分录）</button>
+        `)}
+      </div>
+    </div>
+
+    <div class="grid2 mt14">
+      ${panel('复式记账示例','每笔业务成对',table(
+        [{t:'分录'},{t:'账户'},{t:'方向'},{t:'分钟',num:true},{t:'配对'},{t:'哈希'}],
+        [
+          ['E-1202-104','服务方','credit','144','E-1202-105','<span class="mono">0x8f…a2</span>'],
+          ['E-1202-105','平台待兑池','debit','144','E-1202-104','<span class="mono">0x3c…91</span>'],
+          ['E-1202-106','平台待兑池','debit','72','E-1202-107','<span class="mono">0x71…c4</span>'],
+          ['E-1202-107','公共池','credit','72','E-1202-106','<span class="mono">0x51…e8</span>']
+        ],
+        '<span>借贷相等 · 只增不改</span>'
+      ))}
+      ${panel('冲正双人复核','REV-1202-006',`
+        <div class="kv"><span class="k">原分录</span><span class="v mono">0x8f…a2</span></div>
+        <div class="kv"><span class="k">原因</span><span class="v">异常单复核驳回</span></div>
+        <div class="kv"><span class="k">申请人</span><span class="v">账本复核员 A · 14:40</span></div>
+        <div class="kv"><span class="k">复核人</span><span class="v">账本复核员 B · 待签</span></div>
+        <div class="kv"><span class="k">冲正方式</span><span class="v">新增反向分录，不改原记录</span></div>
+        <div class="banner mt8"><span class="i">!</span><div>申请人不得自审；冲正后余额回滚，原分录保留可追溯。</div></div>
+        <div class="row mt8">${btn('复核签署','sm primary')}${btn('驳回申请','sm danger')}</div>
+      `,'<span class="bdg amber">待复核</span>')}
+    </div>
+  `
+};
+
+VIEWS['tb-redeem'] = {
+  title:'时间银行 · 兑换',
+  crumb:'时间银行 / 兑换目录',
+  desc:'兑换目录 CRUD、库存、月度上限与上下架；服务类优先，禁止现金 / 充值 / 代金券。',
+  actions: btn('库存盘点') + btn('新增兑换项','primary'),
+  body: `
+    <div class="split">
+      ${panel('兑换目录','8 个 SKU',table(
+        [{t:'兑换项'},{t:'分类'},{t:'消耗',num:true},{t:'库存',num:true},{t:'月上限',num:true},{t:'状态'},{t:'操作'}],
+        [
+          ['<div class="ttl">换陪聊 1 小时</div><div class="sub">可代亲属 · 认证大使</div>',bdg('陪聊','green'),'1.0h','32h','10h',bdg('上线','green'),'<button class="abtn xs">编辑</button>'],
+          ['<div class="ttl">给母亲兑陪诊 2 小时</div><div class="sub">需陪诊资质 · 平台投保</div>',bdg('陪诊','red'),'4.0h','8h','10h',bdg('上线','green'),'<button class="abtn xs">编辑</button>'],
+          ['<div class="ttl">捐 0.5h 到公共池</div><div class="sub">贡献值 +10</div>',bdg('捐赠','rose'),'0.5h','∞','—',bdg('上线','green'),'<button class="abtn xs">编辑</button>'],
+          ['<div class="ttl">好物 · 健康手账</div><div class="sub">二期开放</div>',bdg('好物','gray'),'—','—','—',bdg('停用','gray'),'<button class="abtn xs">编辑</button>']
+        ],
+        '<span>禁止 cash / voucher_cash</span>'
+      ))}
+      <div class="stack">
+        ${panel('月度上限','E-16',`
+          <div class="kv"><span class="k">默认合计上限</span><span class="v">10h / 人 / 月</span></div>
+          <div class="kv"><span class="k">本月已兑</span><span class="v">4.0h</span></div>
+          ${progress(40,'amber')}
+          <div class="banner mt10"><span class="i">!</span><div>兑换不得超可兑余额；取消全额退回原科目，写冲正。</div></div>
+        `)}
+        ${panel('库存预警','低于 10h',`
+          <div class="banner"><span class="i">!</span><div>「给母亲兑陪诊 2 小时」库存 8h，低于阈值，建议补充可承接工时。</div></div>
+        `)}
+      </div>
+    </div>
+
+    <div class="mt14">${panel('兑换单与核销','最近 5 单',table(
+      [{t:'兑换单'},{t:'用户'},{t:'兑换项'},{t:'时长',num:true},{t:'状态'},{t:'服务方 / 核销'},{t:'操作'}],
+      [
+        ['<span class="mono">RD-1202-018</span>','王**','陪聊 1 小时','1.0h',bdg('待服务','amber'),'待指派','<button class="abtn xs">指派</button>'],
+        ['<span class="mono">RD-1202-017</span>','李**','陪诊 2 小时（亲属）','4.0h',bdg('服务中','indigo'),'赵叔 · 核销码 8821','<button class="abtn xs">核销</button>'],
+        ['<span class="mono">RD-1202-016</span>','张**','捐 0.5h 公共池','0.5h',bdg('已完成','green'),'—','<button class="abtn xs">详情</button>'],
+        ['<span class="mono">RD-1202-015</span>','赵**','陪练 1 小时','1.0h',bdg('已取消','red'),'— · 已退回','<button class="abtn xs">冲正</button>'],
+        ['<span class="mono">RD-1202-014</span>','陈**','陪聊 1 小时','1.0h',bdg('已完成','green'),'王大勇 · 已核销','<button class="abtn xs">详情</button>']
+      ],
+      '<span>取消全额退回原科目 · 冲正留痕</span>'
+    ))}</div>
+  `
+};
+
+VIEWS['tb-pool'] = {
+  title:'公共池与捐赠',
+  crumb:'时间银行 / 公共池',
+  desc:'公共池余额、捐赠流入与去向公示；递减转捐需有效同意且满 3–5 年。',
+  actions: btn('导出公示'),
+  body: `
+    ${kpis([
+      {k:'公共池余额',v:'1,286',unit:'h',d:'本月 +86h / −42h',tone:'accent'},
+      {k:'本月捐赠',v:'86',unit:'h',d:'捐赠人次 142'},
+      {k:'本月支出',v:'42',unit:'h',d:'服务 36 人'},
+      {k:'递减转捐',v:'12',unit:'人',d:'满 3 年自动转入',tone:'amber'}
+    ])}
+    <div class="grid2">
+      ${panel('捐赠流入','最近 4 笔',table(
+        [{t:'时间'},{t:'捐赠人'},{t:'时长',num:true},{t:'去向'}],
+        [
+          ['12-02','王**y','0.5h','公共池'],
+          ['12-01','赵**g','2.0h','公共池'],
+          ['11-30','李**n','1.0h','社区陪诊'],
+          ['11-28','陈**g','0.5h','公共池']
+        ]
+      ))}
+      ${panel('去向公示','服务对象脱敏',`
+        <div class="kv"><span class="k">社区陪诊</span><span class="v">18h · 12 人</span></div>
+        <div class="kv"><span class="k">陪聊服务</span><span class="v">14h · 16 人</span></div>
+        <div class="kv"><span class="k">陪练服务</span><span class="v">10h · 8 人</span></div>
+        <div class="banner mt10"><span class="i">i</span><div>公示只显示服务类型与人数，不展示受益人身份与健康信息。</div></div>
+      `)}
+    </div>
+
+    <div class="mt14">${panel('递减转捐与同意','3–5 年 · 可撤回',table(
+      [{t:'用户'},{t:'最后活跃'},{t:'同意版本'},{t:'可转日期'},{t:'状态'},{t:'操作'}],
+      [
+        ['王**','2023-11-20','v1.0','2026-11-20',bdg('已转入','green'),'<button class="abtn xs">查看</button>'],
+        ['李**','2024-06-12','v1.1','2027-06-12',bdg('待转入','amber'),'<button class="abtn xs">撤回</button>'],
+        ['赵**','2025-01-08','v1.1','2028-01-08',bdg('有效','green'),'<button class="abtn xs">撤回</button>'],
+        ['陈**','2022-10-01','v1.0','2025-10-01',bdg('已撤回','gray'),'<button class="abtn xs">详情</button>']
+      ],
+      '<span>转入前 30 天提醒 · 撤回即停止</span>'
+    ))}</div>
+  `
+};
+
+VIEWS['tb-recon'] = {
+  title:'日终对账与冲正',
+  crumb:'时间银行 / 日终对账',
+  desc:'每日 02:00 对账：账户余额 = 流水汇总、借贷成对、哈希连续。差异必须为 0；冲正双人复核。',
+  actions: btn('重新对账','primary') + btn('导出报告'),
+  body: `
+    <div class="row between mb14"><div class="row"><span class="bdg green">2026-12-01 对账完成</span><span class="tiny faint">02:00 – 02:06</span></div><span class="bdg green">差异 0</span></div>
+    <div class="grid3">
+      ${panel('账户余额','汇总',`
+        <div class="kv"><span class="k">可兑</span><span class="v">8,420.0h</span></div>
+        <div class="kv"><span class="k">锁定</span><span class="v">1,286.0h</span></div>
+        <div class="kv"><span class="k">已捐</span><span class="v">2,104.0h</span></div>
+        <div class="kv"><span class="k">待确认</span><span class="v">86.0h</span></div>
+      `)}
+      ${panel('流水汇总','昨日',`
+        <div class="kv"><span class="k">credit</span><span class="v">+286.0h</span></div>
+        <div class="kv"><span class="k">debit</span><span class="v">−142.0h</span></div>
+        <div class="kv"><span class="k">分录数</span><span class="v">1,284</span></div>
+        <div class="kv"><span class="k">借贷差</span><span class="v">0</span></div>
+      `)}
+      ${panel('哈希链','校验结果',`
+        <div class="codebox"><span class="g">CHAIN OK</span><br><span class="m">blocks</span> 86,420<br><span class="m">last</span>&nbsp;&nbsp; <span class="g">0x8fa2…91</span><br><span class="m">broken</span> <span class="g">0</span></div>
+      `)}
+    </div>
+    <div class="mt14">${panel('冲正申请 · 双人复核','待复核 1 笔',`
+      <div class="row between"><div><b style="font-size:12.5px">原分录 0x8f…a2 · 陪伴入账 +2.4h</b><div class="tiny muted mt3">原因：异常单复核驳回 · 申请人：账本复核员 A</div></div><span class="bdg amber">待第二人复核</span></div>
+      <div class="grid2 mt12">
+        <div class="drawer"><h4>复核人确认</h4><div class="tiny muted" style="line-height:1.8">冲正只新增分录，不修改原分录；借贷两端等额，哈希链继续延长。</div><div class="row mt8"><input class="input" placeholder="输入复核人工号"></div></div>
+        <div class="drawer"><h4>影响面</h4><div class="tiny muted" style="line-height:1.8">账户可兑 −1.2h；已捐科目不变；作品状态转 revoked。</div><div class="row mt8">${btn('拒绝','sm')}${btn('确认冲正','sm danger')}</div></div>
+      </div>
+    `,'<span class="bdg red">双人复核</span>')}</div>
+  `
+};
+/*__VIEWS__*/
+
+/* ================= 渲染 ================= */
+(function buildNav(){
+  const sb = document.getElementById('sidebar');
+  sb.innerHTML = `<div class="side-head">运营工作台<span class="pill">v6.1</span></div>` + GROUPS.map(g=>`
+    <nav class="snav"><div class="gl">${g.label}</div>${g.items.map(([id,label,ic,cnt])=>`
+      <a href="#${id}" data-view="${id}"><span class="ic">${ic}</span>${label}${cnt?`<span class="cnt">${cnt}</span>`:''}</a>`).join('')}</nav>`).join('');
+})();
+
+function render(id){
+  if(!VIEWS[id]) id='dash';
+  const v=VIEWS[id];
+  document.getElementById('pgTitle').textContent=v.title;
+  document.getElementById('pgDesc').innerHTML=v.desc||'';
+  document.getElementById('pgActions').innerHTML=v.actions||'';
+  document.getElementById('view').innerHTML=v.body;
+  document.getElementById('crumb').innerHTML=`<span class="muted">运营后台</span> / ${v.crumb||v.title}`;
+  document.querySelectorAll('.snav a').forEach(a=>a.classList.toggle('on',a.dataset.view===id));
+  window.scrollTo({top:0,behavior:'instant'});
+}
+window.addEventListener('hashchange',()=>render(location.hash.slice(1)));
+render(location.hash.slice(1)||'dash');
+</script>
+</body>
+</html>

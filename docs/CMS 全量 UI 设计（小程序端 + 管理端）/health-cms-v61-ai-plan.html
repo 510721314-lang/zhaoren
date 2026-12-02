@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>医疗资料投喂与 AI 健康报告 · 落地规划 v1.0</title>
+<style>
+  :root{
+    --paper:#F5F2EA; --card:#FFFDF8; --ink:#17221C; --soft:#3B4A42; --muted:#6F7A72; --faint:#9AA39C;
+    --line:#E3E0D5; --green:#0E6B4F; --green-2:#0A5A42; --mint:#DCEEE2; --teal:#0E9C9B; --teal-bg:#E6F5F3;
+    --amber:#B45309; --amber-bg:#FFF9E8; --red:#A33A3A; --red-bg:#FBEFEF; --blue:#2A4E9E; --blue-bg:#F1F5FE;
+    --shadow:0 1px 0 rgba(20,33,27,.04),0 18px 40px -24px rgba(20,33,27,.28);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:13px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  a{color:var(--green);text-decoration:none}
+  .topbar{position:sticky;top:0;z-index:40;background:rgba(245,242,234,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .topbar-in{max-width:1120px;margin:0 auto;padding:13px 26px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap}
+  .mark{width:28px;height:28px;border-radius:8px;background:var(--green);color:#fff;display:grid;place-items:center;font:700 11px/1 Georgia,serif}
+  .brand small{display:block;font-weight:500;font-size:10.5px;color:var(--muted);letter-spacing:.08em}
+  .spacer{flex:1}
+  .navlink{font-size:12px;color:var(--soft);padding:6px 10px;border:1px solid transparent;border-radius:999px}
+  .navlink:hover{border-color:var(--line);background:#fff}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 26px 70px}
+  .hero{padding:46px 0 28px;border-bottom:1px solid var(--line)}
+  .kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--green);font-weight:700}
+  h1{font:600 40px/1.2 Georgia,"Songti SC",serif;margin:12px 0 12px;letter-spacing:-.01em}
+  .lead{max-width:760px;font-size:14px;color:var(--soft);line-height:1.9;margin:0}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .badge{font-size:11px;padding:5px 9px;border-radius:999px;border:1px solid var(--line);background:#fff}
+  .badge.green{background:var(--mint);border-color:#C9E2D2;color:var(--green-2)}
+  .badge.amber{background:var(--amber-bg);border-color:#EAD3AF;color:var(--amber)}
+  .badge.red{background:var(--red-bg);border-color:#E8C9C9;color:var(--red)}
+  .badge.blue{background:var(--blue-bg);border-color:#D5E0F6;color:var(--blue)}
+  .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0 8px}
+  .sum{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+  .sum b{display:block;font-size:13px;margin-bottom:5px}
+  .sum p{margin:0;font-size:11.5px;color:var(--muted);line-height:1.7}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin-top:14px;box-shadow:var(--shadow)}
+  .sec-h{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .no{font:600 12px/1 Georgia,serif;color:var(--green);letter-spacing:.08em}
+  h2{font:600 22px/1.3 Georgia,"Songti SC",serif;margin:0}
+  .sec-h .sub{font-size:11px;color:var(--faint);margin-left:auto}
+  h3{font-size:13px;margin:18px 0 8px;color:var(--green-2)}
+  p{margin:8px 0;color:var(--soft);font-size:12.5px}
+  ul,ol{margin:8px 0 8px 20px;padding:0;color:var(--soft);font-size:12.5px}
+  li{margin:5px 0}
+  table{width:100%;border-collapse:collapse;font-size:11.5px;margin:8px 0 4px}
+  th{text-align:left;background:#F3F5F2;color:var(--muted);font-weight:600;padding:8px 9px;border:1px solid var(--line);white-space:nowrap}
+  td{padding:8px 9px;border:1px solid var(--line);vertical-align:top;color:var(--soft)}
+  td b{color:var(--ink)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10.5px}
+  .flow{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .step{flex:1 1 120px;background:#F3F7F4;border:1px solid #DCE7DF;border-radius:9px;padding:9px 10px;min-width:110px}
+  .step b{display:block;font-size:11px;color:var(--green-2)}
+  .step span{display:block;font-size:10px;color:var(--muted);margin-top:3px;line-height:1.55}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .note{border-left:3px solid var(--amber);background:var(--amber-bg);padding:10px 12px;border-radius:0 8px 8px 0;font-size:11.5px;color:#7C6339;margin:10px 0}
+  .note.red{border-color:var(--red);background:var(--red-bg);color:#7E3C3C}
+  .note.blue{border-color:var(--blue);background:var(--blue-bg);color:#3D5683}
+  .note.green{border-color:var(--green);background:#EEF7F1;color:#3D6B52}
+  .code{background:#122018;color:#D9E8DE;border-radius:9px;padding:12px 14px;font:10.5px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:auto;margin:8px 0}
+  .code .y{color:#E6C77A}.code .g{color:#8FD3A8}.code .r{color:#E79A9A}
+  .tag{display:inline-block;font-size:10px;padding:2px 6px;border-radius:5px;background:#EEF2EF;color:var(--muted);margin:0 2px 2px 0}
+  .tag.green{background:var(--mint);color:var(--green-2)}.tag.amber{background:var(--amber-bg);color:var(--amber)}.tag.red{background:var(--red-bg);color:var(--red)}
+  .cost{font:600 26px/1 Georgia,serif;color:var(--green-2)}
+  .cost small{font:500 11px/1 sans-serif;color:var(--muted);margin-left:3px}
+  footer{border-top:1px solid var(--line);margin-top:30px;padding:20px 0;font-size:11px;color:var(--faint);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  @media(max-width:820px){.summary,.grid2,.grid3{grid-template-columns:1fr}h1{font-size:30px}.wrap{padding:0 16px 50px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><span class="mark">930</span><span>医疗资料投喂与 AI 报告<small>落地规划 · v1.0</small></span></div>
+    <div class="spacer"></div>
+    <a class="navlink" href="health-cms-v61-overview.html">设计总览</a>
+    <a class="navlink" href="health-cms-v61-reader.html">用户端</a>
+    <a class="navlink" href="health-cms-v61-admin.html">管理端</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div class="kicker">Health Document → AI Report · Delivery Plan</div>
+    <h1>把病历与检查资料，<br>变成一份可审核、可追溯、可撤回的健康报告</h1>
+    <p class="lead">本规划覆盖从上传、OCR、结构化核对、归档、脱敏投喂、报告生成、人工审核到推送与用户查看的完整链路，并给出成本、配额、审计、合规与分阶段验收口径。AI 只做整理与摘要，不做诊断、不处方。</p>
+    <div class="badges">
+      <span class="badge green">本期实施 · 不推二期</span>
+      <span class="badge amber">AI 辅助 · 人工审核</span>
+      <span class="badge red">不诊断 / 不处方</span>
+      <span class="badge blue">单独授权 · 可撤回</span>
+    </div>
+    <div class="summary">
+      <div class="sum"><b>数据边界</b><p>只投喂结构化后的最小必要字段；姓名、证件、手机、医院与医生姓名在投喂前移除；原始影像不投喂。</p></div>
+      <div class="sum"><b>链路闭环</b><p>上传 → OCR → 核对 → 归档 → 脱敏 → 模型 → 审核 → 推送 → 已读 → 反馈；每一步有状态、失败重试与审计。</p></div>
+      <div class="sum"><b>试点成本</b><p>1,000 MAU / 120 份资料/月，OCR + 模型 + 存储 + 兜底推送约 <b>40–80 元/月</b>；规模化按单价重算。</p></div>
+    </div>
+  </div>
+
+  <section>
+    <div class="sec-h"><span class="no">01</span><h2>范围、非目标与前置条件</h2><span class="sub">先定边界，再谈实现</span></div>
+    <div class="grid2">
+      <div>
+        <h3>本期范围</h3>
+        <ul>
+          <li>病历、检验、影像报告、处方/用药清单、体检报告的图片、PDF 与粘贴文字。</li>
+          <li>OCR 与结构化字段核对，按人 / 类型 / 就诊时间归档。</li>
+          <li>脱敏投喂健康大模型，生成「资料摘要 + 指标趋势 + 需关注项 + 复查提醒」草稿。</li>
+          <li>健康管理员人工审核、版本管理、推送订阅消息 / 站内信、用户查看与反馈。</li>
+          <li>单独授权、撤回、删除、审计与最小必要。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>明确不做</h3>
+        <ul>
+          <li>不做诊断、鉴别诊断、处方、用药调整、治疗方案。</li>
+          <li>不做实时生命体征监护、急救响应、保险核保或定价。</li>
+          <li>不把健康数据用于广告、榜单、任务匹配或对外分享。</li>
+          <li>不把原始影像、证件照、完整病历原文直接投喂模型。</li>
+          <li>不在未取得单独授权时上传、识别或投喂。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note red"><b>硬前置：</b>医疗资料处理授权书与 AI 处理授权书经法务/隐私评审通过；模型厂商签署「不训练、不留存、境内处理」协议；OCR 与模型均通过安全评估。任一未完成，只能停留在设计 / 沙箱，不得接真实用户资料。</div>
+  </section>
+
+  <section>
+    <div class="sec-h"><span class="no">02</span><h2>投喂数据范围与脱敏规则</h2><span class="sub">最小必要 · 可解释 · 可追溯</span></div>
+    <table>
+      <tr><th>数据类别</th><th>是否投喂</th><th>处理规则</th><th>示例</th></tr>
+      <tr><td><b>结构化指标</b></td><td><span class="tag green">投喂</span></td><td>保留指标名、数值、单位、参考范围、日期；统一单位与时间格式。</td><td>空腹血糖 6.4 mmol/L · 2026-11-28</td></tr>
+      <tr><td><b>就诊摘要</b></td><td><span class="tag green">投喂</span></td><td>只保留科室、主诉/结论的去标识摘要；不投喂医生姓名与医院全称。</td><td>内分泌科 · 复查空腹血糖</td></tr>
+      <tr><td><b>影像结论</b></td><td><span class="tag green">投喂</span></td><td>只投喂报告文字结论，不投喂原始 DICOM / 影像文件。</td><td>影像报告文字结论</td></tr>
+      <tr><td><b>姓名 / 证件 / 手机</b></td><td><span class="tag red">移除</span></td><td>投喂前正则 + 词典双重移除；输出侧再次扫描。</td><td>王** → [NAME]</td></tr>
+      <tr><td><b>医院 / 医生 / 地址</b></td><td><span class="tag red">泛化</span></td><td>医院泛化为「三甲医院 A」，医生姓名移除，地址只保留到区。</td><td>郑大一附院 → 三甲医院 A</td></tr>
+      <tr><td><b>原始图片 / PDF</b></td><td><span class="tag amber">不投喂</span></td><td>原始文件加密归档，只投喂 OCR 后的结构化字段；人工核对低置信字段。</td><td>扫描件仅用于核对</td></tr>
+      <tr><td><b>处方 / 用药</b></td><td><span class="tag amber">有限投喂</span></td><td>只投喂药名与用法摘要用于「资料清单」，禁止生成调整建议。</td><td>按医嘱服用 · 不评价剂量</td></tr>
+    </table>
+    <div class="grid2">
+      <div>
+        <h3>脱敏流水线</h3>
+        <div class="code"><span class="m"># 投喂前 · 固定顺序</span><br>1 解析结构化字段（白名单）<br>2 正则移除证件 / 手机 / 邮箱<br>3 词典移除姓名 / 医生 / 医院<br>4 医院泛化 + 地址截断到区<br>5 生成 inputHash（SHA-256）<br>6 二次扫描：命中直接阻断<br>7 组装 prompt（只含白名单字段）</div>
+      </div>
+      <div>
+        <h3>阻断与告警</h3>
+        <ul>
+          <li>命中身份证、手机号、完整姓名、医院全称：阻断投喂，转人工。</li>
+          <li>同一 inputHash 已生成报告：直接复用版本，避免重复计费。</li>
+          <li>模型输出命中诊断/处方词：草稿标记 <span class="tag red">不合规</span>，不允许提交审核。</li>
+          <li>所有阻断写审计，包含规则、字段、任务 ID，不写敏感原值。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-h"><span class="no">03</span><h2>端到端流程与状态</h2><span class="sub">每一步都有失败出口</span></div>
+    <div class="flow">
+      <div class="step"><b>1 上传</b><span>拍照/相册/文件/粘贴；类型与大小校验</span></div>
+      <div class="step"><b>2 OCR</b><span>多页识别；失败可重试或转人工录入</span></div>
+      <div class="step"><b>3 结构化</b><span>字段 + 置信度；低置信高亮</span></div>
+      <div class="step"><b>4 核对</b><span>用户/随访员确认；可修正后入库</span></div>
+      <div class="step"><b>5 归档</b><span>按人/类型/时间；contentHash 幂等</span></div>
+      <div class="step"><b>6 脱敏</b><span>白名单 + 双重扫描；inputHash</span></div>
+      <div class="step"><b>7 生成</b><span>模型草稿；JSON Schema 校验</span></div>
+      <div class="step"><b>8 审核</b><span>健康管理员逐项核对；可退回</span></div>
+      <div class="step"><b>9 推送</b><span>订阅消息 + 站内信；失败兜底</span></div>
+      <div class="step"><b>10 查看</b><span>用户阅读、反馈、撤回、删除</span></div>
+    </div>
+    <h3>关键状态机</h3>
+    <table>
+      <tr><th>对象</th><th>状态流转</th><th>失败/异常处理</th></tr>
+      <tr><td>资料 <span class="mono">health_documents</span></td><td>uploaded → ocr_processing → ocr_done / ocr_failed → verified → archived → deleted</td><td>OCR 失败重试 2 次；仍失败转人工录入；用户可删除未归档资料。</td></tr>
+      <tr><td>AI 任务 <span class="mono">ai_report_tasks</span></td><td>queued → deidentifying → generating → draft → reviewing → approved / rejected → pushed / failed</td><td>模型超时重试 2 次；Schema 不合法退回重生成；连续失败转人工撰写。</td></tr>
+      <tr><td>报告 <span class="mono">ai_reports</span></td><td>draft → in_review → approved → published → read → archived</td><td>审核驳回回 draft；推送失败保留 approved，进入兜底队列。</td></tr>
+      <tr><td>授权 <span class="mono">health_consents</span></td><td>granted → withdrawn → deleted</td><td>撤回停止新增与投喂；删除按策略清理结构化与报告，原始文件按法务期限处理。</td></tr>
+    </table>
+    <div class="note blue"><b>断链保护：</b>OCR 未核对不得归档；归档未脱敏不得投喂；报告未审核不得推送；推送失败不得标记已送达。任何一步失败都保留上一步产物，禁止静默跳过。</div>
+  </section>
+
+  <section>
+    <div class="sec-h"><span class="no">04</span><h2>提示词与报告模板</h2><span class="sub">结构化输出 · 可校验 · 可版本化</span></div>
+    <div class="grid2">
+      <div>
+        <h3>系统提示词要点</h3>
+        <div class="code"><span class="m"># system prompt v1.0</span><br>你是健康资料整理助手，不是医生。<br>只能依据给定资料作答，不得补充外部医学知识。<br>不得给出诊断、鉴别诊断、处方、剂量或停药建议。<br>缺失信息写「资料未提及」，不得猜测。<br>如资料提示急症，固定输出「请立即就医或拨打 120」。<br>输出必须是 JSON，字段严格遵循 schema。<br>语气中性，不使用「一定」「根治」「包好」等绝对化表述。</div>
+      </div>
+      <div>
+        <h3>输出 JSON Schema（节选）</h3>
+        <div class="code">{<br>&nbsp;"summary": "string ≤200字",<br>&nbsp;"indicators": [{"name","value","unit","range","date","trend"}],<br>&nbsp;"concerns": [{"text","severity":"info|watch","sourceRef"}],<br>&nbsp;"followUp": [{"text","sourceRef"}],<br>&nbsp;"sourceRefs": ["MD-1202-086"],<br>&nbsp;"disclaimer": "固定文案"<br>}</div>
+      </div>
+    </div>
+    <h3>报告固定结构</h3>
+    <table>
+      <tr><th>区块</th><th>内容</th><th>约束</th></tr>
+      <tr><td>资料清单</td><td>本次使用的资料类型、份数、时间范围</td><td>必须可回溯到资料 ID；不展示医院全称。</td></tr>
+      <tr><td>指标摘要</td><td>指标名、前后值、单位、参考范围、趋势</td><td>只写资料中的数值；缺失写「未提及」。</td></tr>
+      <tr><td>需关注项</td><td>接近参考范围上限/下限的指标</td><td>用「关注/复测」措辞，不写疾病名称。</td></tr>
+      <tr><td>复查提醒</td><td>按原医嘱或资料中的复查时间</td><td>不自行改变复查周期；急症固定就医提示。</td></tr>
+      <tr><td>资料来源</td><td>资料 ID、类型、日期</td><td>用户可点开查看原始资料。</td></tr>
+      <tr><td>免责声明</td><td>AI 辅助整理、经人工审核、不构成诊断/处方</td><td>固定展示，不可关闭、不可编辑。</td></tr>
+    </table>
+    <div class="note"><b>模板版本：</b>报告模板 <span class="mono">tpl-v1.0</span> 与提示词 <span class="mono">prompt-v1.0</span> 独立版本化；每次报告保存 model / prompt / template / schema 四个版本号，便于回溯与 A/B。</div>
+  </section>
+
+  <section>
+    <div class="sec-h"><span class="no">05</span><h2>人工审核与版本</h2><span class="sub">AI 草稿永远不是最终稿</span></div>
+    <div class="grid2">
+      <div>
+        <h3>审核清单（全部通过才可推送）</h3>
+        <ul>
+          <li>指标数值、单位、日期与原始资料逐项一致。</li>
+          <li>无诊断名称、无处方/剂量/停药建议、无绝对化疗效表述。</li>
+          <li>关注项使用中性措辞，复查建议不改变原医嘱。</li>
+          <li>急症提示、免责声明、资料来源齐全。</li>
+          <li>姓名/证件/手机/医院/医生已脱敏。</li>
+          <li>低置信字段已人工核对并留痕。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>版本与退回</h3>
+        <ul>
+          <li>每次生成生成新版本 <span class="mono">v1, v2, v3…</span>，不覆盖旧稿。</li>
+          <li>审核驳回必须选原因：事实不一致 / 措辞不合规 / 缺失资料 / 脱敏不完整 / 其他。</li>
+          <li>退回后重新生成新版本，旧版本只读保留。</li>
+          <li>推送后用户看到的版本锁定；后续更新生成新版本并明确「已更新」。</li>
+          <li>审核人与生成时间写入报告与审计，不允许匿名审核。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note red"><b>禁止：</b>自动审核、批量通过、无审核人推送、用模型自评代替人工审核。</div>
+  </section>
+
+  <section>
+    <div class="sec-h"><span class="no">06</span><h2>推送渠道、到达率与兜底</h2><span class="sub">订阅消息不是必达</span></div>
+    <table>
+      <tr><th>渠道</th><th>使用场景</th><th>限制</th><th>兜底</th></tr>
+      <tr><td><b>订阅消息</b></td><td>报告生成完成、审核通过可查看</td><td>用户需逐次订阅；拒绝后不可强推；模板 ID 需后台配置。</td><td>站内信 + 首页红点。</td></tr>
+      <tr><td><b>模板消息</b></td><td>服务通知类（以平台实际可用模板为准）</td><td>受平台规则限制，不能营销；需审核。</td><td>站内信。</td></tr>
+      <tr><td><b>站内信</b></td><td>所有报告与状态变更</td><td>用户需进入小程序查看；无系统级触达。</td><td>下次打开时展示未读。</td></tr>
+      <tr><td><b>短信（可选）</b></td><td>仅高风险/用户主动订阅的提醒</td><td>成本与合规审批；默认关闭。</td><td>不依赖短信完成闭环。</td></tr>
+    </table>
+    <h3>到达率口径</h3>
+    <div class="grid3">
+      <div class="sum"><b>发送成功率</b><p>请求被平台接受 / 总发送；目标 ≥99%。</p></div>
+      <div class="sum"><b>触达率</b><p>订阅消息 accepted + 站内信可展示 / 应通知；目标 ≥95%。</p></div>
+      <div class="sum"><b>阅读率</b><p>用户打开报告 / 触达；试点目标 ≥40%，不承诺。</p></div>
+    </div>
+    <h3>失败重试与兜底链</h3>
+    <div class="flow">
+      <div class="step"><b>订阅消息失败</b><span>记录 reason；不重复骚扰</span></div>
+      <div class="step"><b>降级站内信</b><span>立即写入未读消息</span></div>
+      <div class="step"><b>首页红点</b><span>下次进入可见</span></div>
+      <div class="step"><b>7 天未读</b><span>仅一次温和提醒，可关闭</span></div>
+      <div class="step"><b>仍失败</b><span>标记 undelivered，人工客服兜底</span></div>
+    </div>
+    <div class="note"><b>静默时段：</b>21:00–08:00 不发送订阅消息；站内信可写入但不弹窗。用户可关闭 AI 报告推送，关闭后只保留站内信。</div>
+  </section>
+
+  <section>
+    <div class="sec-h"><span class="no">07</span><h2>失败重试、降级与幂等</h2><span class="sub">宁可晚一点，不可错一点</span></div>
+    <table>
+      <tr><th>失败点</th><th>重试策略</th><th>降级</th><th>用户可见</th></tr>
+      <tr><td>上传中断 / 文件损坏</td><td>客户端断点续传 1 次；服务端校验失败直接拒绝</td><td>提示重新上传</td><td>「文件无法读取，请重试」</td></tr>
+      <tr><td>OCR 超时 / 低质</td><td>重试 2 次，指数退避 10s/30s</td><td>转人工录入或用户手动填写</td><td>「识别失败，可手动补充」</td></tr>
+      <tr><td>模型超时 / 5xx</td><td>重试 2 次，退避 30s/2m</td><td>转人工撰写报告</td><td>「报告生成中，预计 24h 内」</td></tr>
+      <tr><td>输出 Schema 不合法</td><td>自动重生成 1 次</td><td>退回人工</td><td>不展示半成品</td></tr>
+      <tr><td>审核超 24h</td><td>提醒审核人；超 48h 升级总编</td><td>仍不自动通过</td><td>「报告待审核」</td></tr>
+      <tr><td>推送失败</td><td>站内信兜底；不重复订阅消息</td><td>红点 + 客服</td><td>站内可见</td></tr>
+    </table>
+    <div class="note blue"><b>幂等键：</b>资料 <span class="mono">userOpenid + contentHash</span>；AI 任务 <span class="mono">reportId + inputHash + promptVersion</span>；推送 <span class="mono">reportId + channel + templateId</span>。重试不重复计费、不重复入库、不重复推送。</div>
+  </section>
+
+  <section>
+    <div class="sec-h"><span class="no">08</span><h2>成本与配额估算</h2><span class="sub">按试点与规模化两档测算</span></div>
+    <p>以下为测算口径，单价需以实际 OCR / 模型 / 短信供应商报价替换；不把估算当承诺。</p>
+    <table>
+      <tr><th>项目</th><th>试点假设</th><th>月用量</th><th>单价假设</th><th>月成本</th></tr>
+      <tr><td>OCR</td><td>120 份 × 8 页</td><td>960 页</td><td>0.02 元/页</td><td>≈19 元</td></tr>
+      <tr><td>模型输入</td><td>120 份 × 8k tokens</td><td>960k tokens</td><td>0.008 元/1k</td><td>≈7.7 元</td></tr>
+      <tr><td>模型输出</td><td>120 份 × 1.5k tokens</td><td>180k tokens</td><td>0.024 元/1k</td><td>≈4.3 元</td></tr>
+      <tr><td>重试冗余</td><td>按 1.3×</td><td>—</td><td>—</td><td>≈3.6 元</td></tr>
+      <tr><td>存储</td><td>120 份 × 10MB，保留 12 月</td><td>≈14GB</td><td>0.1 元/GB/月</td><td>≈1.4 元</td></tr>
+      <tr><td>短信兜底（可选）</td><td>5% × 120 条</td><td>6 条</td><td>0.04 元/条</td><td>≈0.3 元</td></tr>
+      <tr><td><b>合计</b></td><td>1,000 MAU 试点</td><td>—</td><td>—</td><td><span class="cost">≈36<small>元/月起</small></span></td></tr>
+    </table>
+    <div class="grid3">
+      <div class="sum"><b>试点 1,000 MAU</b><p>120 份/月，约 36–80 元/月；含重试与波动。</p></div>
+      <div class="sum"><b>成长 10,000 MAU</b><p>1,200 份/月，约 360–800 元/月；OCR 与模型阶梯价可降。</p></div>
+      <div class="sum"><b>配额护栏</b><p>单用户 20 份/月；单报告 20k tokens；日模型预算上限；超限转人工队列。</p></div>
+    </div>
+    <div class="note"><b>成本控制：</b>同一 <span class="mono">inputHash</span> 复用报告；低置信资料先人工核对再投喂；非必要不重生成；模型调用按任务记账，日报表可查。</div>
+  </section>
+
+  <section>
+    <div class="sec-h"><span class="no">09</span><h2>审计、留痕与数据生命周期</h2><span class="sub">谁在何时对谁做了什么</span></div>
+    <table>
+      <tr><th>事件</th><th>记录内容</th><th>保留</th><th>可见角色</th></tr>
+      <tr><td>上传 / 删除</td><td>用户、资料 ID、类型、文件哈希、操作时间</td><td>≥3 年或法务确认</td><td>健康管理员、审计员</td></tr>
+      <tr><td>OCR / 核对</td><td>任务 ID、置信度、修改前后字段（脱敏）</td><td>≥1 年</td><td>健康管理员</td></tr>
+      <tr><td>投喂</td><td>inputHash、字段白名单版本、脱敏规则版本、模型/提示词版本</td><td>≥1 年</td><td>审计员（只读）</td></tr>
+      <tr><td>审核 / 推送</td><td>审核人、 checklist、报告版本、渠道、送达/失败原因</td><td>≥3 年</td><td>健康管理员、总编</td></tr>
+      <tr><td>用户查看 / 撤回</td><td>报告 ID、查看时间、授权版本、撤回/删除请求</td><td>≥3 年</td><td>审计员</td></tr>
+    </table>
+    <div class="grid2">
+      <div>
+        <h3>审计不可变</h3>
+        <ul>
+          <li>审计日志只增不改，写操作与日志同事务或可靠队列。</li>
+          <li>敏感原值不入日志，只存哈希与脱敏摘要。</li>
+          <li>导出审计需二次审批，导出文件带水印与有效期。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>删除与撤回</h3>
+        <ul>
+          <li>撤回授权：停止新增、停止投喂、停止推送；已有数据按用户选择删除或保留。</li>
+          <li>删除请求：原始文件、结构化字段、报告、衍生缓存全部进入删除队列。</li>
+          <li>删除完成写审计；备份中的副本按备份周期自然过期，不单独恢复。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-h"><span class="no">10</span><h2>合规要点</h2><span class="sub">缺一不可</span></div>
+    <div class="grid2">
+      <div>
+        <ul>
+          <li><b>单独授权：</b>医疗资料处理与 AI 处理分别勾选，不与general隐私政策捆绑。</li>
+          <li><b>最小必要：</b>只收集生成报告所需的资料类型；不强制上传全部病历。</li>
+          <li><b>可撤回：</b>随时关闭 AI 报告与设备同步；撤回不影响已完成的医疗服务。</li>
+          <li><b>可删除：</b>提供删除入口与处理时限；删除后不可恢复提示。</li>
+          <li><b>不诊断不处方：</b>固定免责声明；禁止疾病名称、药物剂量、停药建议。</li>
+        </ul>
+      </div>
+      <div>
+        <ul>
+          <li><b>模型厂商：</b>境内处理、不训练、不留存、不出境；签署数据处理协议。</li>
+          <li><b>访问控制：</b>字段级权限 + 最小角色；越权 403 并告警。</li>
+          <li><b>不进入广告/榜单：</b>健康数据不用于定向、排序、定价或对外分享。</li>
+          <li><b>未成年人：</b>需监护人授权；默认关闭 AI 报告，仅人工随访。</li>
+          <li><b>急症：</b>固定提示立即就医/120；不做在线急救判断。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note red"><b>上线门禁：</b>法务/隐私评审通过、授权书版本上线、模型厂商协议签署、审计与删除链路实测、人工审核 SOP 培训完成。任一项未完成不得灰度。</div>
+  </section>
+
+  <section>
+    <div class="sec-h"><span class="no">11</span><h2>分阶段落地与验收</h2><span class="sub">先闭环，再优化</span></div>
+    <table>
+      <tr><th>阶段</th><th>交付</th><th>退出标准</th></tr>
+      <tr><td><b>P0 基础（2 周）</b></td><td>单独授权、上传四入口、文件校验、OCR 沙箱、归档目录、人工录入兜底</td><td>10 份真实脱敏样本可上传、识别、核对、归档；删除与审计可用。</td></tr>
+      <tr><td><b>P1 报告（2–3 周）</b></td><td>结构化字段、脱敏流水线、prompt v1、JSON Schema、报告模板、审核台、版本</td><td>50 份样本生成草稿；敏感字段零泄漏；审核 checklist 100% 执行。</td></tr>
+      <tr><td><b>P2 推送（1–2 周）</b></td><td>订阅消息 + 站内信、失败兜底、已读回执、用户反馈、关闭推送</td><td>授权用户触达率 ≥95%；失败可降级；用户可撤回/删除。</td></tr>
+      <tr><td><b>P3 优化（持续）</b></td><td>成本看板、质量抽检、prompt/模板迭代、异常案例库</td><td>单报告成本可控；审核驳回率与投诉率下降；无合规事故。</td></tr>
+    </table>
+    <h3>验收标准（可量化）</h3>
+    <table>
+      <tr><th>维度</th><th>指标</th><th>目标</th></tr>
+      <tr><td>功能</td><td>上传→归档→报告→推送全链路</td><td>100% 可走通；每步有失败出口</td></tr>
+      <tr><td>识别</td><td>关键字段准确率（日期/指标/单位）</td><td>≥95%；低置信必须人工核对</td></tr>
+      <tr><td>隐私</td><td>投喂输入敏感字段泄漏</td><td>0；自动扫描 + 人工抽检</td></tr>
+      <tr><td>合规</td><td>报告人工审核覆盖率</td><td>100%；无自动推送</td></tr>
+      <tr><td>时效</td><td>报告生成 P95</td><td>≤60 秒；审核后推送 ≤5 分钟</td></tr>
+      <tr><td>可靠性</td><td>失败重试成功率</td><td>≥90%；推送触达率 ≥95%</td></tr>
+      <tr><td>审计</td><td>关键事件留痕完整率</td><td>100%；可导出、可追溯</td></tr>
+      <tr><td>用户</td><td>撤回/删除请求处理</td><td>100% 在承诺时限内完成</td></tr>
+    </table>
+    <div class="note green"><b>建议试点：</b>单区县、100–200 名授权用户、3 个月；先人工审核全量，稳定后再评估抽样审核，但不得取消人工审核。</div>
+  </section>
+
+  <section>
+    <div class="sec-h"><span class="no">12</span><h2>待确认事项</h2><span class="sub">落地前必须拍板</span></div>
+    <table>
+      <tr><th>#</th><th>事项</th><th>影响</th><th>建议</th></tr>
+      <tr><td>1</td><td>OCR 与模型供应商</td><td>成本、合规、准确率</td><td>境内、可签 DPA、不训练；先沙箱评测 100 份样本。</td></tr>
+      <tr><td>2</td><td>授权书与隐私政策文本</td><td>能否上线</td><td>法务/隐私评审，单独授权，明确撤回与删除。</td></tr>
+      <tr><td>3</td><td>订阅消息模板 ID 与类目</td><td>推送到达率</td><td>后台先申请「健康报告生成通知」模板。</td></tr>
+      <tr><td>4</td><td>数据保留期限</td><td>存储成本与合规</td><td>原始资料 3 年、报告 3 年、审计 3 年，以法务为准。</td></tr>
+      <tr><td>5</td><td>人工审核人力</td><td>时效与成本</td><td>试点期 1 名健康管理员 + 1 名备份，SLA 24h。</td></tr>
+      <tr><td>6</td><td>是否允许用户分享报告</td><td>隐私风险</td><td>默认不允许；仅可分享「资料已归档」不带指标。</td></tr>
+    </table>
+  </section>
+
+  <footer>
+    <span>9:30 健康大使 · 医疗资料投喂与 AI 报告落地规划 v1.0 · 2026-12-02</span>
+    <span>设计稿与规划，不接真实接口；所有数字为测算口径</span>
+  </footer>
+</main>
+</body>
+</html>
