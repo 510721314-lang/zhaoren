@@ -8,25 +8,27 @@ $GATEWAY_URL = "https://$CLOUD_ENV-1482004365.ap-shanghai.app.tcloudbase.com/api
 $PROJECT_DIR = 'c:\zhaoren'
 
 $COLLECTIONS = @(
-  'admin_config', 'admin_web_sessions',
+  # 2026-12-02 重建: 以 cloudfunctions/init-db/index.js 的 COLLECTIONS(32) + 运行时集合(7) = 39 为准。
+  # 已删除 9 个幽灵集合: user_profile/partner_exam/partner_apply/dispute/withdraw_request/credit_log/report/sms_log/device_bind
+  # 已补 10 个缺失集合: pay_transaction/settlement/withdraw_lock/admin_accounts/questions/exam_sessions/certificates/study_records/study_content/service_sop
+  # ⚠️ 前置: admin-action/action_export.js 与 action_import.js 的集合白名单仍是旧 38 项;
+  #    未同步并重新部署 admin-action 前, 新增集合会返回 export_bad_collection 并使本脚本以 FAIL 收尾。
+  'admin_config', 'admin_web_sessions', 'config_history',
   'user_account', 'partner_profile',
   'demand', 'demand_draft',
-  'order_main', 'order_status_log', 'order_confirmations',
-  'emergency_contact', 'credit_score_log', 'platform_event', 'audit_log',
+  'order_main', 'order_confirmations', 'order_status_log',
+  'pay_transaction', 'settlement',
+  'emergency_contact', 'credit_score_log',
+  'platform_event', 'audit_log', 'admin_accounts',
   'system_notice', 'disclaimer_signature', 'evaluation',
-  'blog_post', 'blog_like', 'blog_comment',
-  'safety_report',
+  'safety_report', 'insurance_record',
+  'withdraw_record', 'withdraw_lock',
+  'complaint', 'no_show_report',
   'im_conversation', 'im_message',
-  'withdraw_record',
-  'user_profile', 'partner_exam', 'partner_apply',
-  'dispute', 'withdraw_request', 'credit_log',
-  'insurance_record', 'report', 'sms_log', 'device_bind',
-  'exam_bank',
-  'config_history',
-  'no_show_report',
-  'complaint',
-  # 批1a(2026-10-25): 法律文档版本库
-  'legal_doc'
+  'blog_post', 'blog_like', 'blog_comment', 'legal_doc',
+  'exam_bank', 'questions', 'exam_sessions', 'certificates',
+  'study_records', 'study_content',
+  'service_sop'
 )
 
 $BackupDir = "C:\zhaoren-bak\zhaoren_backup_$(Get-Date -Format 'yyyyMMdd-HHmm')"
