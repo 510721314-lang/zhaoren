@@ -131,10 +131,10 @@
 
 ## 5. 证据归档（G2）
 
-每次真机/模拟器验证后，证据必须落盘到 `docs/design/evidence/regression-<YYYYMMDD-HHMM>/`：
+每次真机/模拟器验证后，证据必须落盘到 `docs/CMS 全量 UI 设计（小程序端 + 管理端）/evidence/regression-<YYYYMMDD-HHMM>/`：
 
 - `screenshots/`：真机/模拟器截图
 - `receipts/`：云端回执（`tcb-query-order.js` 等输出）
 - `report.md`：结果表（编号｜能力｜设备｜结果｜截图｜回执｜备注）
 
-归档步骤与模板见 [`docs/design/evidence/README.md`](../design/evidence/README.md)。
+归档步骤与模板见 `docs/CMS 全量 UI 设计（小程序端 + 管理端）/evidence/README.md`（相对本文件为 `../CMS 全量 UI 设计（小程序端 + 管理端）/evidence/README.md`）。

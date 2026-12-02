@@ -30,8 +30,8 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 | 4 | 真实支付、分账、二清、T+0 提现全部标注为「未实现（仅模拟）」 | `payment-mock` 全链路打 `is_mock=true`；发布验收清单 4.6 行 |
 | 5 | 人脸核验标注为「未实现（仅 mock）」 | `realname_face_mode` 当前为 `mock`；发布验收清单 4.5 行 |
 | 6 | 保险、AI 五维风控、心理危机 AI 识别、B 端机构/主子单、会员体系、TRTC 音视频陪伴标注为「未落地规划」 | 代码检索无对应实现（详见 §1.6、§3.7、§3.8、§5.3、附录 N、附录 U） |
-| 7 | 补充 V1 未覆盖的实际能力：线上陪伴 W11、博客、活动、公益单、附近地图与位置共享、小程序内置管理页、平台事件与审计哈希链、备份/发布门禁 | 页面与云函数清单（§15）、`docs/FUNCTION-REGISTRY.md` |
-| 8 | 「已验证」一律绑定台账编号（REGISTRY #N），不再使用无出处的「已支持」 | `docs/FUNCTION-REGISTRY.md`（153 条） |
+| 7 | 补充 V1 未覆盖的实际能力：线上陪伴 W11、博客、活动、公益单、附近地图与位置共享、平台事件与审计哈希链、备份/发布门禁；后台能力统一收敛至 admin-web，小程序内不再保留管理页 | 页面与云函数清单（§15）、`docs/FUNCTION-REGISTRY.md` |
+| 8 | 「已验证」一律绑定台账编号（REGISTRY #N），不再使用无出处的「已支持」 | `docs/FUNCTION-REGISTRY.md`（227 条） |
 | 9 | 新增附录 S（V1→V2 冲突与作废对照）、附录 T（功能实现核对总表）、附录 U（未落地规划与待确认） | 见文末 |
 | 10 | 版本号、修订记录、文档治理规则同步更新 | 本文件 §0.3、§0.4 |
 
@@ -51,7 +51,7 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 
 1. **代码**：`miniprogram/`（`app.json` 页面注册、`pages-v2/`、`pkg-low/`、`components/`、`utils/`）、`cloudfunctions/`（`index.js` + `action_*.js` + `_shared/`）、`admin-web-frontend/src/`。
 2. **云端配置**：`admin_config`（运营参数，运行时 SSOT），以 `admin-action/config_schema.js` 的字段清单为结构依据。
-3. **台账**：`docs/FUNCTION-REGISTRY.md`（153 条已验证功能）、`docs/CHANGELOG.md`、`docs/deploy-log.md`、`docs/runbooks/`（发布/回归/备份/运维）、`docs/HANDOFF-20261108.md`。
+3. **台账**：`docs/FUNCTION-REGISTRY.md`（227 条已验证功能）、`docs/CHANGELOG.md`、`docs/deploy-log.md`、`docs/runbooks/`（发布/回归/备份/运维）、`docs/HANDOFF-20261108.md`。
 4. **V1 原文**：仅作为「计划口径」对照，不作为现状依据。
 
 本文不臆造接口名、集合名、页面路径、状态字段。凡未在代码或台账中实证的内容，一律标注【待确认】并汇总到附录 U。
@@ -238,8 +238,8 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 【已实现】
 - 微信一键登录：`pages-v2/login/login`，勾选《用户协议》《隐私政策》后登录。
 - 登录态持久化：`utils/bootstrap.js` 维护登录态，会话过期自动跳登录（导航兜底已补 `fail` 提示，REGISTRY 对应条目）。
-- 服务端 `user-login` 已实现短信验证码、手机号登录、密码登录、资料读写、头像上传等 action（20 个）。
-- 账号主键：`user_account` 按 `openid` 关联；17 个云函数使用同一 `env`，openid 同源。
+- 服务端 `user-login` 已实现短信验证码、手机号登录、密码登录、资料读写、头像上传、地图共享等 action（22 个，分账号/认证/资料/地图四组）。
+- 账号主键：`user_account` 按 `openid` 关联；21 个业务云函数使用同一 `env`，openid 同源。
 - 手机号：`phone_mask` 脱敏展示 + `phone_hash` 用于匹配，不明文传播（见 §18）。
 - 实名：`pages-v2/pkg-low/realname`；耍伴认证要求实名前置。
 
@@ -247,15 +247,18 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 
 【未实现·规划】第三方登录（QQ/Apple）、邮箱登录、企业微信登录。
 
-### 3.2 首页、广场与搜索
+### 3.2 首页、广场、服务与搜索
 
 【已实现】
 - 首页 `pages-v2/index`：场景宫格（常用 5 个 + 更多）、搜索入口、附近可接单池（**仅耍伴端**拉取，**60 秒**轮询，页面隐藏即停）、活动卡片、运营位。
 - 广场 `pages-v2/square`：需求列表、筛选、分页、报名入口；场景 chips 跟随云端配置。
 - 消息 `pages-v2/message`：系统通知、会话列表、未读徽标（30 秒内去重刷新）。
+- 服务 `pages-v2/service`：按场景筛选的 SOP 服务卡片列表（`home-action.service_list`，仅 `status=online` 且不下发正文）；详情 `pkg-low/service-detail`（`home-action.service_detail` 下发 `sop_content`，mp-html 渲染），「去预约」跳发布页并预选场景。
 - 搜索：按标题/描述/场景关键词检索（服务端 `demand-publish` 列表能力）。
 
 【已实现】排序与展示顺序以云端 `admin_config.scene_list` 数组序为准，运营可在后台调整。
+
+【已实现】tabBar 为 5 项：首页 / 广场 / 服务 / 消息 / 我的（`app.json`）。
 
 【未实现·规划】个性化推荐流、猜你喜欢、热度榜。
 
@@ -266,6 +269,8 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 | 能力 | 现状 | 证据 |
 |---|---|---|
 | 场景与子项 | 场景取自云端白名单；每个场景有固定服务项 `options` | `miniprogram/config/enums.js` |
+| 发布页 Banner | 顶部 Banner 由后台配置，空配置时整块不渲染 | `home-action.publish_banner_list`；`publish.js:195` |
+| 履约地址 | 地图选点 + 手工填写 `service_address`（必填，与 `location` 分离） | `publish.js:59,804` |
 | 计价 | 时薪 `hourly` / 一口价 `fixed`；金额一律「分」 | `demand-publish/action_publish.js:187` |
 | 公益单 | 归入一口价，价格取 `welfare_fixed_price_fen`；未配置则 `publish_welfare_not_open` | `action_publish.js:193-196` |
 | 标题/描述 | 独立字段，字数上限分别由后台配置控制 | 项目记忆 + `admin_config` |
@@ -286,7 +291,7 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 【已实现】
 - 会话与消息：`im-conv`（`open`/`messages`/`my_convs`/`kefu_open`/`kefu_messages`），`im-send`（`send_text`/`send_kefu`/`send_template`）。
 - 状态限制：`S6 已取消`、`S10 已关闭` 禁止收发（`CHAT_BLOCKED`）。
-- 自由聊天门槛：`FREE_CHAT_STATUS = S0/S2/S3/S3.5/S4/S5/S7/S8/S9/S10.5`；**不在白名单的状态（含 S1、S2_5、S2_6、S3_6）仅允许系统模板消息**（`im-send/index.js:19-20,295,333`）。
+- 自由聊天门槛：`FREE_CHAT_STATUS = S0/S2/S2_5/S2_6/S3/S3_6/S3.5/S4/S5/S7/S8/S9/S10.5`；**仅 `S1`（四确认未完成）不在白名单、只允许系统模板消息；`S6`/`S10` 禁收发**（`im-send/index.js:19-20`）。
 - 内容安全：每条文本先过硬性拦截与 `msgSecCheck`，再落库。
 - 频控：滑动窗口（默认 5 分钟 / 30 条，可后台配置 `im_rate_window_min`、`im_rate_max_count`）。
 - 客服会话：独立 `kefu_*` 通道。
@@ -302,7 +307,7 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 - 状态机：16 个 S 码，全量流转见附录 B/G；每次流转写 `order_status_log`。
 - 支付：`pages-v2/pay` 收银台 + `payment-mock`（13 个 action）；**全部订单与流水打 `is_mock=true`，页面显著提示「模拟支付，不产生真实扣款」**。
 - 资金四态：分账中 / 可提现 / 提现处理中 / 已提现（`config/enums.js` `FUND_STATUS`）。
-- 退款/取消/改期/加时/催办/部分完成/争议：由 `order-action`（`index.js` + 9 个 `action_*.js`：`action_change.js`/`action_change_s2.js`/`action_confirm.js`/`action_dispute.js`/`action_lifecycle.js`/`action_modify_extend.js`/`action_nudge.js`/`action_query.js`/`action_timeline.js`）分发；`action_tip.js` 属 `payment-mock`（打赏归支付域）。
+- 退款/取消/改期/加时/催办/部分完成/争议：由 `order-action`（`index.js` + 10 个 `action_*.js`：`action_cancel.js`/`action_change.js`/`action_change_s2.js`/`action_confirm.js`/`action_dispute.js`/`action_lifecycle.js`/`action_modify_extend.js`/`action_nudge.js`/`action_query.js`/`action_timeline.js`）分发；`action_tip.js` 属 `payment-mock`（打赏归支付域）。
 - 防连点：写操作按钮统一防双击；关键 action 幂等。
 
 【部分实现】「分账」为本地计算结果（平台抽成 + 耍伴实收），**不涉及真实资金划转**；提现为 mock 记录（`withdraw_record`/`withdraw_lock`）。
@@ -313,14 +318,15 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 
 ### 3.6 安全保障与紧急求助
 
-【已实现】`safety-report`（11 个 action）：
+【已实现】`safety-report`（11 个 action，白名单见 `safety-report/index.js:164`）：
 - 订单内：`sos`（一键求助，P0 事件）、`silent_sos`（静默求助）、`cancel_silent_sos`（本人撤销）、`resolve_sos`（解除）。
+- 通用解除：`resolve`。
 - 报平安：`checkin`（带位置，60 秒冷却）。
-- 举报：`report_user`、`report_order`。
+- 举报：`report_user`。
 - 无单自由求助：`free_sos`、`free_sos_status`、`free_sos_resolve`（本人/客服解除，10 分钟冷却）。
 - 状态查询：`status`。
 
-【已实现】安全中心页 `pages-v2/pkg-low/safety`；紧急联系人 `emergency_contact`；位置共享开关（`nearby-map` / 订单安全卡）；夜间遮蔽组件 `night-mask`。
+【已实现】安全中心页 `pages-v2/pkg-low/safety`；紧急联系人 `emergency_contact`；位置共享开关（`nearby-map` / 订单安全卡）；实时地图定位共享由 `user-login` 的 `set_map_share`/`report_map_gps`/`nearby_map_list` 提供（`user-login/action_map.js`）；夜间遮蔽组件 `night-mask`。
 
 【未实现·规划】自动报警对接、录音/录像留存、第三方安防联动、心跳失联自动告警（当前 `checkin` 为手动）。
 
@@ -453,7 +459,7 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 
 【已实现】`admin-web-frontend`：Vite 构建的独立 SPA，部署到云开发静态托管，接口经 HTTP 网关（`/api`）转发到 `admin-web` 云函数。
 
-【已实现】后台页面（`admin-web-frontend/src/views/`，32 个视图）：
+【已实现】后台页面（`admin-web-frontend/src/views/`，33 个视图）：
 
 | 域 | 页面 |
 |---|---|
@@ -606,7 +612,7 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 【已实现】
 - 单位：`rpx`，750 设计稿基准。
 - 全局 token：`app.wxss` 中的 CSS 变量（颜色、圆角、阴影、间距）；页面禁止散落色值。
-- 组件库：25 个自定义组件（`miniprogram/components/`），含 `nav-bar`、`bottom-sheet`、`ui-card`、`ui-cell`、`ui-empty`、`ui-skeleton`、`empty-state`、`status-tag`、`tag-chip`、`timeline-card`、`evidence-card`、`finance-card`、`order-progress`、`confirm-progress`、`demand-card`、`partner-card`、`safe-sell-bar`、`safety-card`、`dispute-card`、`no-show-card`、`night-mask`、`scene-picker`、`signature-canvas`、`auth-sign-sheet`、`tm-template-card`。
+- 组件库：26 个自定义组件（`miniprogram/components/`），含 `nav-bar`、`bottom-sheet`、`ui-card`、`ui-cell`、`ui-empty`、`ui-skeleton`、`empty-state`、`status-tag`、`tag-chip`、`timeline-card`、`evidence-card`、`finance-card`、`order-progress`、`confirm-progress`、`demand-card`、`partner-card`、`safe-sell-bar`、`safety-card`、`dispute-card`、`no-show-card`、`night-mask`、`scene-picker`、`signature-canvas`、`auth-sign-sheet`、`tm-template-card`、`mp-html`。
 
 ### 9.2 交互约定
 
@@ -651,30 +657,52 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 
 ## 第 11 章 MVP 范围与分期规划
 
-### 11.1 已交付（体验版 v1.6.98）
+### 11.1 已交付（体验版 v1.6.34）
 
 【已实现】交付物清单：
 
 | 类别 | 数量 | 说明 |
 |---|---|---|
-| 主包页面 | 19 | `miniprogram/pages-v2/`（`app.json` 的 `pages` 数组，不含分包） |
-| 分包页面 | 26 | `pkgLow` 16 页；`pkgAdmin` 8 页；`pkgAgreement` 1 页；`pkgPrivacy` 1 页（`app.json` 共 4 个分包） |
-| 自定义组件 | 25 | `miniprogram/components/` |
-| 云函数目录 | 21 | 业务 20 + `_shared` |
-| 数据库集合 | 31 声明 + 7 运行时动态 = 38 | 见 §16 |
-| 后台视图 | 32 | `admin-web-frontend/src/views/` |
-| 自动化用例 | 866 通过 | `npm test`，A/B 456 等价 |
+| 主包页面 | 20 | `miniprogram/pages-v2/`（`app.json` 的 `pages` 数组，不含分包） |
+| 分包页面 | 19 | `pkgLow` 17 页；`pkgAgreement` 1 页；`pkgPrivacy` 1 页（`app.json` 共 3 个分包） |
+| 自定义组件 | 26 | `miniprogram/components/` |
+| 云函数目录 | 22 | 业务 21 + `_shared` |
+| 数据库集合 | 32 声明 + 7 运行时动态 = 39 | 见 §16 |
+| 后台视图 | 33 | `admin-web-frontend/src/views/` |
+| 自动化用例 | 1262 通过（2026-11-26 台账实测） | `npm test`；A/B 473 EQUIVALENT；最终以 `npm run verify:offline` 实测为准 |
 
 【已实现】功能分期（按实际落地倒推，非 V1 计划）：
 - P1 核心：登录、实名、发布、撮合、四确认、订单状态机、模拟支付、履约双端确认、评价、信用分、安全求助。
-- P2 增强：博客、活动、线上陪伴 W11、附近地图、公益单、考试/学习、包内管理页。
+- P2 增强：博客、活动、服务项目 SOP、线上陪伴 W11、附近地图、公益单、考试/学习。
 - P3 治理：后台 RBAC/审计、配置中心、平台事件、备份与发布门禁、导航兜底、巨型云函数拆分。
 
 ### 11.2 未交付（提审后或后续版本）
 
-【未实现·规划】真实支付与分账、真实人脸核身、保险实投、AI 风控/心理识别、B 端机构与批量订单、会员体系、TRTC 音视频陪伴、全链路埋点、性能基线、多地域容灾。
+> 本节计划口径以 2026-12-02 台账为准：体验版真值见 `docs/deploy-log.md`（当前 **v1.6.34**，11-29 真机通过）；`docs/FUNCTION-REGISTRY.md` 已至 **#226**；`verify:offline` EXIT=0。与 §11.1 的版本/计数不一致处列入「待改清单」，本节不越界修改。
 
-【状态】提审未提交：`release-zero-checklist` 2.3（提交审核）与 2.4（备案表核对）仍为 ⬜。
+【边界说明】下表全部为**计划项**，禁止当作现状引用；「边界」列按【已实现】【部分实现】【未实现·规划】【待验证】标注与现状的距离，并写明依赖前置。
+
+| 阶段 | 计划项 | 边界（与已实现的距离） | 依赖前置 | 依据（代码/台账） |
+|---|---|---|---|---|
+| P0 提审硬前置 | 真实人脸核身（`realname_face_mode: mock → wx`） | 【部分实现】实名链路已通（REGISTRY #17），核验仍 mock | **T-7.3 人脸类目资质审批**（提审唯一硬阻塞） | `cloudfunctions/admin-action/config_schema.js:99`；`docs/待解决问题清单.md` 第一类 #1 |
+| P0 | 隐私指引 11 项后台填报 | 【未实现·规划】指引文档已就绪，后台填报未完成 | mp 后台人工填报并与 4.2 判据核对 | REGISTRY #150（待验证）；`release-zero-checklist.md` 4.2 |
+| P0 | 提审提交 + 备案表 F1~F6 核对 | 【未实现·规划】清单 2.3/2.4 仍 ⬜ | 上两项完成；人工点击，AI 不代点 | `release-zero-checklist.md` 2.3/2.4 |
+| P1 上线前最后批次 | 购险功能验证（#10） | 【部分实现】代码已部署，功能未验证 | 用户已拍板上线前最后批次验证 | `docs/待解决问题清单.md` 第一类 #2 |
+| P1 | 通知时效系统化（db.watch / notice_poll 契约补全 / 订阅消息） | 【部分实现】L0 去重键/since_ts/回前台立拉已修；残余 60~120s 滞后、onHide 失聪、order-timer 30min | **配额套餐升级**（20 万次/月已用约 75%） | `miniprogram/utils/order-poll.js:100`（15s）、`chat-notice.js:151`（60s）；同上 #4 |
+| P2 后续版本 | 真实微信支付 / 平台分账 / 二清 / T+0 提现 | 【未实现·规划】仅 `payment-mock`（`is_mock=true`）；MVP 以模拟支付为正式方案 | 支付商户资质、分账产品开通、支付合规评审 | `cloudfunctions/payment-mock/`；§0.5 #6 |
+| P2 | 保险按单实投 / 保单回执 / 理赔 | 【部分实现】仅 `insurance_record` mock 记录 | 保险公司合作/接口；与 P1 购险验证同批 | `payment-mock/action_tip.js` |
+| P2 | AI 五维风控 / 心理危机识别 | 【未实现·规划】仅有违禁词、`msgSecCheck`、红线规则、审计 | 模型选型 + 数据合规 | §3.8；§0.5 #9 |
+| P2 | B 端机构账号 / 批量订单 / 主子单 | 【未实现·规划】无机构角色/集合；登录页机构入口已取消 | 产品重新立项 | §1.6；§0.5 #10 |
+| P2 | 会员体系 / 积分商城 / 成长任务 | 【未实现·规划】无代码 | 商业模型与定价定稿 | 附录 U6 |
+| P2 | TRTC 音视频陪伴 / 通话录制留存 | 【部分实现】W11 仅文字/任务陪伴，`miniprogram/` 无 TRTC 引用 | 音视频资质、TRTC 开通、录制合规 | 全仓 `trtc` 零命中；§0.5 #12 |
+| P2 | 健康养生/社区/健康档案/时间银行 CMS（v6.1） | 【未实现·规划】设计定稿，代码未实施；与现有小程序/后台独立 | **L1–L9 法务/采购/资质前置** + 4 项技术路线待决策 | `docs/CMS/健康及生活养生资讯CMS_技术开发设计运维手册_v6.1.md:3`；`docs/待解决问题清单.md` §五 |
+| P3 治理与质量 | 全链路埋点 / 漏斗 / 留存 / A/B 实验 | 【部分实现】仅轻量 `wx.reportAnalytics` + 平台事件 + 全局错误上报 | 埋点方案与数据口径 | REGISTRY #185；附录 U8 |
+| P3 | 性能基线（首屏/包体/P95/内存） | 【未实现·规划】无实测数字 | 真机或 GUI Audits（模拟器不填充 `appLaunch`，见 `.trae/rules/project-rules-core.md` 第 47/48 条） | 附录 U13；tech-debt |
+| P3 | 多地域容灾 / 灰度 / 蓝绿发布 | 【未实现·规划】单云环境 | 多环境与发布通道建设 | 附录 U9 |
+| P3 | 图片/语音内容审核 | 【未实现·规划】仅文本 `msgSecCheck`；全仓无 `mediaCheckAsync` | 微信内容安全能力开通 | 附录 U10 |
+| P3 | 云端行为抽验（REGISTRY #182/#183 桶4） | 【待验证】部署与 SHA 回读已过，行为项缺测试数据 | 造测试数据或取原始扫描报告 | REGISTRY #182/#183 |
+
+【状态】提审未提交：`release-zero-checklist` 2.3（提交审核）与 2.4（备案表核对）仍为 ⬜；T-24.2 是否提审待用户决策。
 
 ---
 
@@ -761,23 +789,23 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 ### 15.1 端侧
 
 【已实现】
-- 主包 19 页 + 4 个分包（`pkgAdmin` 8 页、`pkgAgreement` 1 页、`pkgPrivacy` 1 页、`pkgLow` 16 页），合计 45 页。
-- 自定义 tabBar（4 项：首页/广场/消息/我的）。
+- 主包 20 页 + 3 个分包（`pkgAgreement` 1 页、`pkgPrivacy` 1 页、`pkgLow` 17 页），合计 39 页。
+- 自定义 tabBar（5 项：首页/广场/服务/消息/我的）。
 - 全局组件：`night-mask`、`empty-state`、`bottom-sheet`。
-- 自定义组件 25 个（含全局组件，见 §9.1）。
+- 自定义组件 26 个（含全局组件，见 §9.1）。
 - 工具层：`utils/bootstrap.js`（登录态）、`utils/redline.js`（红线）、`utils/report.js`（上报）、`config/index.js`（时效与阈值）、`config/enums.js`（枚举 SSOT）。
 
-### 15.2 云函数（20 个业务函数）
+### 15.2 云函数（21 个业务函数）
 
 | 云函数 | 职责 | 备注 |
 |---|---|---|
-| `user-login` | 登录、资料、头像、手机号/密码/短信 | 20 个 action |
+| `user-login` | 登录、资料、头像、手机号/密码/短信 | 22 个 action |
 | `partner-apply` | 耍伴认证申请与资料 | 审核快照 |
 | `partner-action` | 耍伴工作台、接单配置、考试/学习 | 17 个 action |
 | `demand-publish` | 发布/编辑/草稿/详情/我的需求/取消 | 含公益与计价 |
 | `demand-match` | 大厅、Top5、报名、确认接单、邀请、广播 | 撮合核心 |
 | `order-create` | 签字校验、下单 | 前置校验 |
-| `order-action` | 状态机流转、生命周期、争议、催办/查询 | `index.js` + 9 个 `action_*.js` |
+| `order-action` | 状态机流转、生命周期、争议、催办/查询 | `index.js` + 10 个 `action_*.js` |
 | `order-timer` | 超时、自动评价、提醒、巡检 | 每 30 分钟 |
 | `payment-mock` | 模拟支付/退款/提现/打赏 | 13 个 action，`is_mock=true` |
 | `evaluation-submit` | 评价提交与默认星级 | — |
@@ -786,17 +814,18 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 | `safety-report` | SOS、静默求助、报平安、举报、自由求助 | 11 个 action |
 | `home-action` | 首页聚合、广场、场景、附近、活动 | — |
 | `blog-action` | 博客发布/列表/详情/点赞/评论 | 11 个 action |
-| `admin-action` | 后台全部业务 action | 101 个 action（33 个 `action_*.js`；102 个导出键 − 1 个测试辅助 `readImageDims`），RBAC |
+| `admin-action` | 后台全部业务 action | 35 个 `action_*.js` 分发表（HANDLERS + HANDLERS_PRE），RBAC |
 | `admin-web` | 后台 HTTP 网关 | 鉴权 + 转发 |
 | `init-db` | 建集合/索引/种子/诊断/环境/密钥 | 9 个 action（含 `run_seed`；无 action 时默认执行 `run_seed`），仅运维 |
 | `zz-seed-orders` | 造数（测试） | 11 个 action，20s 超时 |
 | `zz-warmup` | 云函数保温 | 每 15 分钟 |
+| `zz-openapi-probe` | OpenAPI 探针（运维调试） | 非业务主链路 |
 
 【已实现】`_shared/` 为跨函数规范源（状态机、场景、金额、超时提醒等），通过 `sync-*.ps1` 同步并由 `check-shared-sync` 守护。
 
 ### 15.3 数据与集成
 
-【已实现】云数据库 38 个集合（见 §16）；云存储；订阅消息；微信内容安全；腾讯位置服务（`apis.map.qq.com`，已配置合法域名）。
+【已实现】云数据库 39 个集合（见 §16）；云存储；订阅消息；微信内容安全；腾讯位置服务（`apis.map.qq.com`，已配置合法域名）。
 
 【未实现】外部支付、保险、实名、短信、IM、地图之外的三方系统集成。
 
@@ -804,11 +833,11 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 
 ## 第 16 章 数据库设计
 
-### 16.1 集合清单（38 个）
+### 16.1 集合清单（39 个）
 
-【已实现】`init-db` 声明 31 个：
+【已实现】`init-db` 声明 32 个：
 
-`user_account`、`partner_profile`、`demand`、`order_main`、`order_confirmations`、`order_status_log`、`pay_transaction`、`im_conversation`、`im_message`、`safety_report`、`credit_score_log`、`emergency_contact`、`evaluation`、`settlement`、`platform_event`、`admin_config`、`disclaimer_signature`、`withdraw_record`、`demand_draft`、`withdraw_lock`、`system_notice`、`insurance_record`、`audit_log`、`admin_accounts`、`no_show_report`、`complaint`、`questions`、`exam_sessions`、`certificates`、`study_records`、`study_content`。
+`user_account`、`partner_profile`、`demand`、`order_main`、`order_confirmations`、`order_status_log`、`pay_transaction`、`im_conversation`、`im_message`、`safety_report`、`credit_score_log`、`emergency_contact`、`evaluation`、`settlement`、`platform_event`、`admin_config`、`disclaimer_signature`、`withdraw_record`、`demand_draft`、`withdraw_lock`、`system_notice`、`insurance_record`、`audit_log`、`admin_accounts`、`no_show_report`、`complaint`、`questions`、`exam_sessions`、`certificates`、`study_records`、`study_content`、`service_sop`。
 
 【已实现】代码运行时另建/使用的 7 个：
 
@@ -1236,13 +1265,14 @@ S10 ──> S10.5 争议处理中 ──> S5 / S7
 
 ## 附录T 功能实现核对总表（V2.0 新增）
 
-> 全量 153 条已验证功能见 `docs/FUNCTION-REGISTRY.md`；本表按功能域汇总实现状态，代表条目编号仅列已在本轮核对中出现的编号。
+> 全量 227 条（最新编号 #226）已验证功能见 `docs/FUNCTION-REGISTRY.md`；本表按功能域汇总实现状态，代表条目编号仅列已在本轮核对中出现的编号。
 
 | 功能域 | 状态 | 说明 | 代表条目 |
 |---|---|---|---|
 | 登录与账号 | 已实现 | 微信一键登录；短信/手机号/密码仅服务端 | #52 |
 | 实名与认证 | 部分实现 | 实名资料 + mock 人脸；耍伴认证/考试 | — |
-| 需求发布 | 已实现 | 场景/计价/公益/AA/代发/草稿/免责签字 | — |
+| 需求发布 | 已实现 | 场景/计价/公益/AA/代发/草稿/免责签字/发布页 Banner | — |
+| 服务项目/SOP | 已实现 | `service_sop` 集合；`home-action` 的 `service_list`/`service_detail`；后台 `service_sop_*` | — |
 | 撮合匹配 | 已实现 | 大厅/Top5/报名/确认/邀请/广播/接单锁 | #17、#18、#90、#92 |
 | 订单状态机 | 已实现 | 16 S 码；双端履约确认 | #61、#66、#67、#69、#127 |
 | 支付与退款 | 部分实现 | 全 mock，`is_mock=true`；提现 mock | — |
@@ -1250,7 +1280,7 @@ S10 ──> S10.5 争议处理中 ──> S5 / S7
 | IM | 已实现 | 会话/文本/模板/客服/频控/内容安全 | #60 |
 | 安全求助 | 已实现 | SOS/静默/报平安/举报/自由求助 | — |
 | 评价与信用 | 已实现 | 评价、默认 4 星、双信用分、等级日限 | #32、#33 |
-| 后台运营 | 已实现 | 32 视图 + 101 action + R1/R2/R3 | #35 |
+| 后台运营 | 已实现 | 33 视图 + `admin-action` 35 个 action 模块 + R1/R2/R3 | #35 |
 | 发布与运维 | 已实现 | 门禁、备份脚本、部署台账（备份当前失效） | — |
 | 前端体验 | 已实现 | 导航兜底、tabBar switchTab、骨架/空态 | 2026-11-08 复扫 |
 | 保险 | 未实现 | 仅 mock 记录 | — |
@@ -1264,18 +1294,23 @@ S10 ──> S10.5 争议处理中 ──> S5 / S7
 
 ### U.1 未落地规划（代码无实现）
 
-| # | 规划项 | 依据 |
-|---|---|---|
-| U1 | 真实微信支付、平台分账、二清、T+0 提现 | `payment-mock` 仅模拟 |
-| U2 | 真实人脸核身 | `realname_face_mode=mock` |
-| U3 | 保险按单实投、保单回执、理赔 | 仅 `insurance_record` |
-| U4 | AI 五维风控、心理危机识别 | 无模型/无代码 |
-| U5 | B 端机构账号、批量订单、主子单 | 无角色/无集合 |
-| U6 | 会员体系、积分商城、成长任务 | 无代码 |
-| U7 | TRTC 音视频陪伴、通话录制留存 | W11 仅文字 |
-| U8 | 全链路埋点、漏斗、留存、A/B 实验 | 仅轻量上报 |
-| U9 | 多地域容灾、灰度/蓝绿发布 | 单环境 |
-| U10 | 图片/语音内容审核 | 仅文本 `msgSecCheck` |
+> 状态口径：本节只登记**计划项**；「部分实现」表示已有主链路但缺边界能力，必须按行内说明理解，不得按「已实现」引用。
+
+| # | 规划项 | 当前边界 | 依赖前置 | 代码/台账依据 |
+|---|---|---|---|---|
+| U1 | 真实微信支付、平台分账、二清、T+0 提现 | 【未实现·规划】仅 `payment-mock`（`is_mock=true`）；MVP 以模拟支付为正式方案 | 支付商户资质、分账产品开通、支付合规评审 | `payment-mock/` 全链路 `is_mock` |
+| U2 | 真实人脸核身 | 【部分实现】仅 `realname_face_mode=mock`；实名链路本身已通 | **T-7.3 人脸类目资质审批**（提审硬阻塞） | `admin-action/config_schema.js:99` |
+| U3 | 保险按单实投、保单回执、理赔 | 【部分实现】仅 `insurance_record` mock 记录，购险功能待验证 | 保险公司合作/接口；与 P1 购险验证同批 | `payment-mock/action_tip.js` |
+| U4 | AI 五维风控、心理危机识别 | 【未实现·规划】无模型；仅有违禁词、`msgSecCheck`、红线规则、审计 | 模型选型 + 数据合规 | §3.8 |
+| U5 | B 端机构账号、批量订单、主子单 | 【未实现·规划】无角色/无集合；登录页机构入口已取消 | 产品重新立项 | §1.6 |
+| U6 | 会员体系、积分商城、成长任务 | 【未实现·规划】无代码 | 商业模型与定价定稿 | 全仓零命中 |
+| U7 | TRTC 音视频陪伴、通话录制留存 | 【部分实现】W11 仅文字/任务陪伴；`miniprogram/` 无 TRTC 引用 | 音视频资质、TRTC 开通、录制合规 | 全仓 `trtc` 零命中 |
+| U8 | 全链路埋点、漏斗、留存、A/B 实验 | 【部分实现】仅轻量 `wx.reportAnalytics` + 平台事件 + 全局错误上报 | 埋点方案与数据口径 | REGISTRY #185；§21 |
+| U9 | 多地域容灾、灰度/蓝绿发布 | 【未实现·规划】单云环境 | 多环境与发布通道建设 | §15、§19 |
+| U10 | 图片/语音内容审核 | 【未实现·规划】仅文本 `msgSecCheck`；全仓无 `mediaCheckAsync` | 微信内容安全能力开通 | 全仓 `mediaCheckAsync` 零命中 |
+| U11 | 健康养生/社区/健康档案/时间银行 CMS（v6.1） | 【未实现·规划】设计定稿、代码未实施；与现有小程序/后台独立 | **L1–L9 法务/采购/资质前置** + 4 项技术路线待决策 | `docs/CMS/健康及生活养生资讯CMS_技术开发设计运维手册_v6.1.md:3`；`docs/待解决问题清单.md` §五 |
+| U12 | 通知时效系统化（db.watch / notice_poll 契约 / 订阅消息） | 【部分实现】L0 已修；残余 60~120s 滞后、onHide 失聪、order-timer 30min | **配额套餐升级**（20 万次/月已用约 75%） | `order-poll.js:100`、`chat-notice.js:151` |
+| U13 | 性能基线（首屏/包体/P95/内存） | 【未实现·规划】无实测数字 | 真机或 GUI Audits（模拟器不填充 `appLaunch`，见 `.trae/rules/project-rules-core.md` 第 47/48 条） | tech-debt |
 
 ### U.2 待确认（口径冲突或证据不足）
 
@@ -1292,9 +1327,14 @@ S10 ──> S10.5 争议处理中 ──> S5 / S7
 | C9 | 用户名下 `roles` 与 `role` | 新建账号写 `roles:['user']`，其他处见 `role:'user'` | 统一字段口径 |
 | C10 | 提审提交与备案表 | 清单 2.3/2.4 未完成 | 人工执行 |
 | C11 | 自动备份恢复 | H 盘不存在、任务未注册 | 用户批准后重建 |
-| C12 | 性能基线 | 无首屏/包体/P95 实测 | 立项测量 |
+| C12 | 性能基线 | 无首屏/包体/P95 实测（与 U13 同一事项） | 真机/GUI Audits 立项测量（`.trae/rules/project-rules-core.md` 第 47/48 条） |
 | C13 | iOS/Android 机型矩阵 | 清单只记录逐项结论 | 补机型记录 |
-| C14 | 规则文件配额 | 已满额，新增需等量补偿 | 按 `check-rules-size` 执行 |
+| C14 | 规则文件配额 | 11-30 实测余量 651B（inject 18805B / max 第 48 条），已非「满额」 | 新增规则须等量精简/下沉，按 `check-rules-size` 执行 |
+| C15 | 体验版版本号真值 | 已订正：§11.1 与 deploy-log / tech-debt / REGISTRY #226 一致为 v1.6.34（2026-11-29 真机通过） | 已闭环 |
+| C16 | 人脸类目资质（提审唯一硬阻塞） | T-7.3 未解除，`realname_face_mode` 无法切 wx | 资质审批通过后切枚举并回归实名链路 |
+| C17 | CMS 上线前置 L1–L9 | 9 项均为未启动/待确认，未完成不得接真实医疗资料/AI 报告 | 见 `docs/待解决问题清单.md` §五，逐项闭环后回填 |
+| C18 | REGISTRY #182/#183 桶4 云端行为抽验 | 部署与 SHA 回读已过，行为项缺测试数据 | 造数或取原始扫描报告后启动，暂缓期间不计待验证 |
+| C19 | 通知时效配额 | 20 万次/月已用约 75%，提频与配额冲突 | 先升级配额套餐，再启动 U12 三分批方案 |
 
 ---
 
