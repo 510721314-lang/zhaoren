@@ -1356,5 +1356,33 @@ test('P3-③: detail complaint.refund_fen 无 fund 时回退 order.refund_fen', 
   assert.strictEqual(r.data.complaint.refund_fen, 3000, '无 fund 时应回退取 order.refund_fen=3000');
 });
 
+// C-P3-1(2026-12-03): detail 下发剔除 pending_modify/pending_extend/cancel_request.by_openid, 防泄露对方 openid;
+// 前端只用 by_role(改期/加时) / by(取消), 不读 by_openid; 服务端内部判断仍直读库字段不受影响
+test('C-P3-1: detail 不下发 pending_modify/pending_extend/cancel_request.by_openid, 但保留 by_role/by', async () => {
+  const sdk = makeSdk({ openid: USER, store: baseStore({
+    pending_modify: { from_status: 'S2', new_start_time: 1700000000000, by_openid: PARTNER, by_role: 'partner', reason: '调时间', reason_type: 'time_conflict', created_at: 1, expire_at: 1700000600000 },
+    pending_extend: { add_hours: 2, add_amount_fen: 0, by_openid: PARTNER, by_role: 'partner', reason: '加时', reason_type: 'content_adjust', created_at: 1, expire_at: 1700000600000 },
+    cancel_request: { status: 'pending', by: 'partner', by_openid: PARTNER, at: 1, deadline: 1700000600000, reason: '取消' }
+  }) });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'detail', order_id: OID, mock_openid: USER }, {});
+  assert.strictEqual(r.ok, true, `detail 应成功: ${JSON.stringify(r)}`);
+  // pending_modify: 剔除 by_openid, 保留 by_role + 前端所需字段
+  assert.ok(r.data.pending_modify, 'pending_modify 应回传');
+  assert.ok(!('by_openid' in r.data.pending_modify), 'pending_modify 不应下发 by_openid');
+  assert.strictEqual(r.data.pending_modify.by_role, 'partner', 'pending_modify.by_role 应保留');
+  assert.strictEqual(r.data.pending_modify.new_start_time, 1700000000000, 'pending_modify 其余字段应保留');
+  // pending_extend: 同口径
+  assert.ok(r.data.pending_extend, 'pending_extend 应回传');
+  assert.ok(!('by_openid' in r.data.pending_extend), 'pending_extend 不应下发 by_openid');
+  assert.strictEqual(r.data.pending_extend.by_role, 'partner', 'pending_extend.by_role 应保留');
+  assert.strictEqual(r.data.pending_extend.add_hours, 2, 'pending_extend 其余字段应保留');
+  // cancel_request: 剔除 by_openid, 保留 by
+  assert.ok(r.data.cancel_request, 'cancel_request 应回传');
+  assert.ok(!('by_openid' in r.data.cancel_request), 'cancel_request 不应下发 by_openid');
+  assert.strictEqual(r.data.cancel_request.by, 'partner', 'cancel_request.by 应保留');
+  assert.strictEqual(r.data.cancel_request.status, 'pending', 'cancel_request 其余字段应保留');
+});
+
 // 还原 Module._load，避免污染后续测试文件
 test.after(() => { Module._load = origLoad; });

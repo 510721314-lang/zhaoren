@@ -157,6 +157,11 @@ async function detail(ctx) {
     partner_income_fen: Number(order.partner_income_fen) || 0,
     aa_tier: String(order.aa_tier || '')
   };
+  // C-P3-1(2026-12-03): 详情下发剔除 by_openid(防泄露对方 openid), 保留 by_role 等前端所需字段;
+  // 服务端内部判断(action_cancel / order-timer / need_confirm 等)仍直读库字段, 不受影响
+  const dropOpenid = (o) => { if (!o) return null; const { by_openid, ...rest } = o; return rest; };
+  const pmSafe = dropOpenid(order.pending_modify);
+  const peSafe = dropOpenid(order.pending_extend);
 
   return {
     ok: true,
@@ -200,7 +205,7 @@ async function detail(ctx) {
       // 阶段F(2026-10-15): 履约完毕的完成照片+定位快照, 双方可见(规范 §2.3 第4条 / C14)
       service_finish_evidence: order.service_finish_evidence || null,
       modify_count: Number(order.modify_count) || 0,
-      pending_modify: order.pending_modify || null,
+      pending_modify: pmSafe,
       // 2026-11-04: S1 变更协商在途态(详情页只读展示; 不回 token, 处理统一收口到聊天页)
       pending_change: order.pending_change ? {
         field: order.pending_change.field,
@@ -213,7 +218,7 @@ async function detail(ctx) {
       // 改期结果(2026-10-12): 供详情页**双方**展示最近一次改期处理结果(同意/拒绝), 前端据此在 S2/S2_5 展示
       modify_confirmed_at: Number(order.modify_confirmed_at) || 0,
       modify_rejected_at: Number(order.modify_rejected_at) || 0,
-      pending_extend: order.pending_extend || null,
+      pending_extend: peSafe,
       // 撤回投诉入口(仅发起人、且平台未受理=订单仍 S10.5 时可见); 争议升级场景 complaint_by 为空时双方均可撤
       // Bug B 修复(2026-11-24): 仅投诉型争议(dispute_type='complaint')可自助撤回; cancel 争议须平台裁决, 不显示撤回入口
       can_withdraw_complaint: order.status === 'S10.5' && order.dispute_type === 'complaint' && (!order.complaint_by || order.complaint_by === openid),
@@ -225,7 +230,6 @@ async function detail(ctx) {
       cancel_request: order.cancel_request ? {
         status: String(order.cancel_request.status || ''),
         by: String(order.cancel_request.by || ''),
-        by_openid: String(order.cancel_request.by_openid || ''),
         at: Number(order.cancel_request.at) || 0,
         deadline: Number(order.cancel_request.deadline) || 0,
         reason: String(order.cancel_request.reason || '').slice(0, 50),

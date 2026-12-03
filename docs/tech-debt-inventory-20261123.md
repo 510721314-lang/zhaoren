@@ -10,7 +10,7 @@
 
 | 项 | 值 |
 |---|---|
-| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1277 用例 0 fail / 110 known-evolution |
+| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1278 用例 0 fail / 110 known-evolution |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **200 处**（C 类有意设计 190 / B 类 10 维持不修；2026-11-26 刷新对齐活水位，baseline generated_at=2026-11-25，原基线 204） |
 | 体验版 | **v1.6.34**（HEAD `05bec716` 即上传前基线；代码基线 `61f2cb75`；已推送，deploy-log 实证；包体 891.2KB / 主包 680.1KB < 2MB；2026-11-29 真机验收通过） |
