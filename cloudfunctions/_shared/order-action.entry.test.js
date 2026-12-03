@@ -923,6 +923,44 @@ test('confirm_item: 幂等分支八位全齐时补推进 S0（防卡单）', asy
   assert.ok(s0, '应写 S0 状态');
 });
 
+// 2026-12-03 6c C-P2-2: confirm_item/confirm_all 写入须带 version OCC, 并发改值后确认应冲突(不套用未审阅新值)
+test('confirm_item: 确认单 version 已变 → oa_conflict 且 where 带 version 条件', async () => {
+  const sdk = makeSdk({ openid: USER, store: commStore(), updateCount: 0 });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'confirm_item', order_id: OID, item: 'time', mock_openid: USER }, {});
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, 'oa_conflict');
+  const cw = (sdk.writes.order_confirmations || [])[0];
+  assert.ok(cw, '应发起确认单写入');
+  assert.strictEqual(cw.where.version, 1, 'where 须带 version 条件(回退去掉则本断言失败)');
+});
+
+test('confirm_all: 确认单 version 已变 → oa_conflict 且 where 带 version 条件', async () => {
+  const sdk = makeSdk({ openid: USER, store: commStore(), updateCount: 0 });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'confirm_all', order_id: OID, mock_openid: USER }, {});
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, 'oa_conflict');
+  const cw = (sdk.writes.order_confirmations || [])[0];
+  assert.ok(cw, '应发起确认单写入');
+  assert.strictEqual(cw.where.version, 1, 'where 须带 version 条件(回退去掉则本断言失败)');
+});
+
+// 2026-12-03 6c C-P2-3: update_item 只重置被改项, 其余三项确认位保持原状(附录A#4 / 2026-11-22 口径)
+test('update_item: 改 time 只重置 time 双方确认位, 其余三项保持', async () => {
+  const sdk = makeSdk({ openid: USER, store: s1Store({}, confDoc()) });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'update_item', order_id: OID, item: 'time', value: Date.now() + 7200000, mock_openid: USER }, {});
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.data.confirmed_count, 6, '其余三项保持确认(3项×2=6), 不应返回 0');
+  const cw = (sdk.writes.order_confirmations || [])[0];
+  assert.ok(cw, '应写确认单');
+  assert.strictEqual(cw.data.items.time.user_ok, false, '被改项 user 重置');
+  assert.strictEqual(cw.data.items.time.partner_ok, false, '被改项 partner 重置');
+  assert.strictEqual(cw.data.items.location.user_ok, true, '未改项 location 保持');
+  assert.strictEqual(cw.data.items.fee.partner_ok, true, '未改项 fee 保持');
+});
+
 test('change_respond: 「其他」接受只记备注、不重置确认位（D1）', async () => {
   const pending = { field: 'other', by_openid: USER, by_role: 'user', token: 'tk', expire_at: Date.now() + 600000, new_value: '请带雨伞' };
   const sdk = makeSdk({ openid: PARTNER, store: s1Store({ pending_change: pending }, confDoc()) });

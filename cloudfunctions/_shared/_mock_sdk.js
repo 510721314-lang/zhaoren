@@ -44,6 +44,7 @@ const commandProxy = new Proxy({}, {
   // 写入捕获：{ collectionName: [ {where, data} ... ] }
   const writes = {};
   const calls = [];
+  let inTx = false; // 事务上下文: 事务内 update 不回写 store(模拟事务回滚语义), 仅事务外回写
 
   // doc.update 回写 store: 支持点路径 key('a.b.c') 与 _.inc sentinel —— 供「先 update 再重读」链路(如 confirm_item 全齐转 S0)构造真值
   function applyUpdateData(target, data) {
@@ -198,6 +199,13 @@ const commandProxy = new Proxy({}, {
             // updateCount 用于模拟 CAS 未抢到(updated=0): 默认 1(命中), 可传数字或 (name,query)=>n
             const n = typeof opts.updateCount === 'function' ? opts.updateCount(name, q)
               : (opts.updateCount == null ? 1 : opts.updateCount);
+            // opt-in(默认关闭, 既有用例零影响): where.update 命中后回写 store, 让调用方重读 fresh 读到新值(对齐 doc.update)
+            // 事务内不回写: 模拟事务回滚(事务失败时事务内更新不应泄露到 store)
+            if (opts.docUpdateWritesBack && !inTx && n === 1 && store[name]) {
+              for (const doc of Object.values(store[name])) {
+                if (matchDoc(doc)) applyUpdateData(doc, data && data.data);
+              }
+            }
             return { stats: { updated: n } };
           }
         };
@@ -214,7 +222,12 @@ const commandProxy = new Proxy({}, {
       // opt-in(默认关闭, 既有用例零影响): 模拟事务体抛错, 触发调用方补偿路径测试(评审#8/#7)
       const rej = typeof opts.txReject === 'function' ? opts.txReject() : opts.txReject;
       if (rej) throw rej;
-      return fn({ collection });
+      inTx = true;
+      try {
+        return await fn({ collection });
+      } finally {
+        inTx = false;
+      }
     },
     get command() { return commandProxy; }
   };

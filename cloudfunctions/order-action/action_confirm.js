@@ -212,14 +212,20 @@ async function update_item(ctx) {
   const conf = await getConfirmation(order_id);
   if (!conf) return { ok: false, code: 'oa_no_confirm_doc', msg: '确认单不存在' };
 
+  // 2026-12-03 C-P2-3: 只重置被改项的双方确认位, 其余三项保持原状(附录A#4 / 2026-11-22 口径, 与 modify_confirm 一致)
   const newItems = {};
   for (const f of CONFIRM_FIELDS) {
-    newItems[f] = {
-      value: f === item ? value : conf.items[f].value,
-      user_ok: false,
-      partner_ok: false
-    };
+    if (f === item) {
+      newItems[f] = { value, user_ok: false, partner_ok: false };
+    } else {
+      newItems[f] = { value: conf.items[f].value, user_ok: conf.items[f].user_ok, partner_ok: conf.items[f].partner_ok };
+    }
   }
+  const newConfirmedCount = (() => {
+    let c = 0;
+    for (const f of CONFIRM_FIELDS) { if (newItems[f].user_ok) c++; if (newItems[f].partner_ok) c++; }
+    return c;
+  })();
 
   const v = conf.version || 1;
   let occRes;
@@ -247,7 +253,7 @@ async function update_item(ctx) {
     return { ok: false, code: 'oa_conflict', msg: '订单状态已变化,请刷新后重试' };
   }
 
-  log.d(`confirm item updated: order=${order.order_no} item=${item} by=${role}, all reset`);
+  log.d(`confirm item updated: order=${order.order_no} item=${item} by=${role}, item reset`);
   // 2026-10-30: await 落库, 防函数 return 后异步写被回收(与 payment-mock 同口径)
   await writeNotice({
     to_openid: role === 'user' ? order.partner_openid : order.user_openid,
@@ -262,7 +268,7 @@ async function update_item(ctx) {
   }
   return {
     ok: true,
-    data: { item, reset: true, version: v + 1, confirmed_count: 0, total_count: 8 }
+    data: { item, reset: true, version: v + 1, confirmed_count: newConfirmedCount, total_count: 8 }
   };
 }
 
@@ -326,28 +332,40 @@ async function confirm_item(ctx) {
   const clientIp = (wxCtx && wxCtx.CLIENTIP) || '';
   const device = String(event.device || '').slice(0, 200);
   if (conf.items[item][okKey]) {
-    let cnt = 0;
-    for (const f of CONFIRM_FIELDS) {
-      if (conf.items[f].user_ok) cnt++;
-      if (conf.items[f].partner_ok) cnt++;
+    // 2026-12-03 C-P2-2: 幂等判断前重读 fresh, 防并发 update_item 重置确认位后 conf 过时→误判已确认→误推进 S0
+    const fresh = await getConfirmation(order_id);
+    const fItems = fresh && fresh.items;
+    if (fItems && fItems[item][okKey] && fresh.version === conf.version) {
+      let cnt = 0;
+      for (const f of CONFIRM_FIELDS) {
+        if (fItems[f].user_ok) cnt++;
+        if (fItems[f].partner_ok) cnt++;
+      }
+      // 2026-11-22: 8 位已全齐却仍停在 S1（如变更接受路径未推进）时补推进，避免反复点确认也无出路
+      let idemStatus = order.status;
+      if (allConfirmed(fItems)) idemStatus = await promoteS0IfDone(ctx, order, openid, Date.now());
+      await writeAudit(db, log, { openid, role, category: 'consent', action: 'order_confirm_item', target_type: 'order', target_id: order_id, detail: { item, role, idempotent: true }, result: 'ok', client_ip: clientIp, device });
+      return { ok: true, data: { item, idempotent: true, confirmed_count: cnt, total_count: 8, all_confirmed: allConfirmed(fItems), status: idemStatus } };
     }
-    // 2026-11-22: 8 位已全齐却仍停在 S1（如变更接受路径未推进）时补推进，避免反复点确认也无出路
-    let idemStatus = order.status;
-    if (allConfirmed(conf.items)) idemStatus = await promoteS0IfDone(ctx, order, openid, Date.now());
-    await writeAudit(db, log, { openid, role, category: 'consent', action: 'order_confirm_item', target_type: 'order', target_id: order_id, detail: { item, role, idempotent: true }, result: 'ok', client_ip: clientIp, device });
-    return { ok: true, data: { item, idempotent: true, confirmed_count: cnt, total_count: 8, all_confirmed: allConfirmed(conf.items), status: idemStatus } };
+    // conf 过时(对方已重置该项或改版本): fall through 到写入分支, 旧 version OCC 命中冲突→oa_conflict 引导刷新
   }
 
   const now = Date.now();
+  // 2026-12-03 C-P2-2: 加 version OCC, 防与 update_item 并发把确认套用到未审阅新值(对齐全链路 update_item/change_*)
+  const cv = conf.version || 1;
+  let occ;
   try {
-    await col('order_confirmations').doc(conf._id).update({ data: {
+    occ = await col('order_confirmations').where({ _id: conf._id, version: cv }).update({ data: {
       ['items.' + item + '.' + okKey]: true,
-      version: _.inc(1),
+      version: cv + 1,
       updated_at: now
     }});
   } catch (e) {
     log.d(`confirm_item fail: ${e.message}`);
     return { ok: false, code: 'oa_confirm_fail', msg: '确认失败,请稍后重试' };
+  }
+  if (!occ.stats || occ.stats.updated !== 1) {
+    return { ok: false, code: 'oa_conflict', msg: '确认信息刚被对方更新,请刷新后重试' };
   }
 
   const fresh = await getConfirmation(order_id);
@@ -444,13 +462,19 @@ async function confirm_all(ctx) {
   const device = String(event.device || '').slice(0, 200);
 
   const now = Date.now();
-  const bitPatch = { version: _.inc(1), updated_at: now };
+  // 2026-12-03 C-P2-2: 加 version OCC, 防与 update_item 并发把一键确认套用到未审阅新值
+  const cv = conf.version || 1;
+  const bitPatch = { version: cv + 1, updated_at: now };
   for (const f of CONFIRM_FIELDS) { bitPatch['items.' + f + '.' + okKey] = true; }
+  let occ;
   try {
-    await col('order_confirmations').doc(conf._id).update({ data: bitPatch });
+    occ = await col('order_confirmations').where({ _id: conf._id, version: cv }).update({ data: bitPatch });
   } catch (e) {
     log.d(`confirm_all fail: ${e.message}`);
     return { ok: false, code: 'oa_confirm_fail', msg: '确认失败' };
+  }
+  if (!occ.stats || occ.stats.updated !== 1) {
+    return { ok: false, code: 'oa_conflict', msg: '确认信息刚被对方更新,请刷新后重试' };
   }
 
   const fresh = await getConfirmation(order_id);

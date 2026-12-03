@@ -63,6 +63,9 @@ test('cancelCfgOf 与 money_rules 兜底链衔接: 缺省 cfg 经 normalize 回�
 
 // ───────── ② 入口契约(makeSdk mock) ─────────
 function store(over) {
+  // 深拷贝 over.order, 避免夹具共享引用(如 CR_PENDING)被 mock 回写 mutate 后污染跨用例(2026-12-02 6c)
+  // 用 structuredClone 而非 JSON 序列化: 保留 fund: undefined 等显式缺省键(老单缺 fund 场景依赖)
+  const overOrder = (over && over.order) ? structuredClone(over.order) : undefined;
   return Object.assign({
     order_main: { [OID]: Object.assign({
       _id: OID, order_no: 'ORD-C1', status: 'S2',
@@ -70,7 +73,7 @@ function store(over) {
       fund: { paid_fen: 20000, refunded_fen: 0 },
       tip_total_fen: 1000,
       start_time: NOW - 1 * H   // 履约开始已过 1h → lead=0 → 近档(50%)
-    }, over && over.order) },
+    }, overOrder) },
     user_account: over && over.userAccount ? over.userAccount : {
       u1: { _id: 'u1', openid: USER, user_credit_score: 800, partner_credit_score: 800 }
     },
