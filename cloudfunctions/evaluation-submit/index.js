@@ -87,7 +87,21 @@ async function grantEvalRewards(order, now) {
   // 单方发放(现金 mock 流水 + 信用分; 各自独立 try, 单侧失败不影响另一侧)
   const grantOne = async (openid, role, fen, credit, creditField) => {
     try {
-      if (fen > 0) {
+      // C-P2-5 层1 幂等: 现金/信用分各自判重, 补偿重试时已发项跳过、未发项补发(不重复也不漏发)
+      // 索引实证(2026-12-03): pay_transaction.uk_pay_no 唯一索引已建; credit_score_log 无唯一索引 → 靠此处查重
+      let fenDone = (fen <= 0);
+      let creditDone = (credit <= 0);
+      if (!fenDone) {
+        const e = await col('pay_transaction').where({ order_id: order._id, openid, type: 'eval_reward' }).limit(1).get().catch(() => ({ data: [] }));
+        fenDone = !!(e.data && e.data.length);
+      }
+      if (!creditDone) {
+        const e = await col('credit_score_log').where({ order_id: order._id, openid, type: 'eval_reward' }).limit(1).get().catch(() => ({ data: [] }));
+        creditDone = !!(e.data && e.data.length);
+      }
+      if (fenDone && creditDone) return true;   // 本侧已全发完
+
+      if (!fenDone) {
         await col('pay_transaction').add({ data: {
           // pay_no 唯一索引(uk_pay_no): 缺该字段会在第二次写入时撞 null 唯一键 → 每次发放必带唯一单号
           pay_no: `REW${now}${crypto.randomBytes(8).toString('hex')}`,
@@ -95,7 +109,7 @@ async function grantEvalRewards(order, now) {
           status: 'success', is_mock: true, created_at: now, updated_at: now, is_deleted: false
         }});
       }
-      if (credit > 0) {
+      if (!creditDone) {
         const acc = await col('user_account').where({ openid }).limit(1).get().catch(() => ({ data: [] }));
         const doc0 = acc.data && acc.data[0];
         if (doc0) {
@@ -150,8 +164,9 @@ async function grantEvalRewards(order, now) {
   await writeAudit(db, log, {
     openid: order.user_openid, role: 'user', category: 'business', action: 'eval_reward_grant',
     target_type: 'order', target_id: order._id,
-    detail: { user_fen: uFen, user_credit: uCredit, partner_fen: pFen, partner_credit: pCredit },
-    result: 'ok', client_ip: '', device: ''
+    detail: { user_fen: uFen, user_credit: uCredit, partner_fen: pFen, partner_credit: pCredit, ok_user: okUser, ok_partner: okPartner },
+    // C-P2-5 替代(失败可见化): 单侧失败记 fail, 由 order-timer error_scan 巡检捕获推管理员, 激励不再静默丢失
+    result: (okUser && okPartner) ? 'ok' : 'fail', client_ip: '', device: ''
   });
   return { granted: true };
 }

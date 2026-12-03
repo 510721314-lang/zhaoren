@@ -250,7 +250,12 @@ async function cancel_reject(ctx) {
   // 2026-11-24 波2: 拒绝理由(选填 ≤50 字) 落 cancel_request.reject_reason, 供对端与时间线展示
   const rejectReason = String((event && event.reason) || '').trim().slice(0, 50);   // 评审修复 #10: 与 request/withdraw 对齐 trim
   // 拒绝 → S10.5(no.33) + 记 pre_dispute_status(裁决不支持时回退) + 被拒冷却(D14); frozen 保持(争议中)
-  const won = await casStatus(order_id, CANCEL_REQUEST_STATUS, {
+  // C-P2-1: where 加 cancel_request.status==='pending', 防对方并发撤回/超时改态后拒绝仍执行
+  // (对齐同文件 cancel_withdraw L293 直接写 where; 主 status 合法性已由上方前置校验, transitionAllowed 本就放行)
+  const won = await col('order_main').where({
+    _id: order_id, status: _.in(CANCEL_REQUEST_STATUS),
+    'cancel_request.status': 'pending'
+  }).update({ data: {
     status: 'S10.5',
     pre_dispute_status: fromStatus,
     'cancel_request.status': 'rejected',
@@ -259,8 +264,10 @@ async function cancel_reject(ctx) {
     cancel_cooldown_until: now + cfg.rejectedCooldownMin * 60 * 1000,
     dispute_state: 'open', dispute_type: 'cancel',
     frozen: true, updated_at: now
-  }, 'cancel_reject');
-  if (!won) return { ok: false, code: 'oa_status_conflict', msg: '取消申请已处理或订单状态已变化,请刷新' };
+  }});
+  if (!won.stats || won.stats.updated !== 1) {
+    return { ok: false, code: 'oa_status_conflict', msg: '取消申请已处理或订单状态已变化,请刷新' };
+  }
   await logStatus(order_id, fromStatus, 'S10.5', role === 'user' ? 'user_cancel_reject' : 'partner_cancel_reject', openid);
   await Promise.allSettled([
     writeNotice({ to_openid: cr.by_openid, order_id, type: 'cancel_rejected', title: '取消申请被拒绝', body: `对方拒绝取消,订单转入平台处理;${Math.round(cfg.rejectedCooldownMin / 60)} 小时内不可再次申请`, action_key: 'jump_order', action_payload: { order_id } }),
