@@ -443,7 +443,8 @@ Page({
   // 命中码=状态已流转/窗口已尽; 说明弹窗按 §34 幂等(once:s1close:<order_id>:S1), 重进不再重复弹, toast 兜底
   _handleOaConflict(r) {
     const code = (r && r.code) || '';
-    if (['oa_not_confirmable', 'oa_not_editable', 'oa_status_conflict', 'oa_change_window_closed'].indexOf(code) < 0) {
+    // 2026-12-03 6c: oa_conflict 纳入(confirm_item/confirm_all version OCC 冲突)→ 刷新确认位 + 幂等提示, 避免停在旧状态
+    if (['oa_not_confirmable', 'oa_not_editable', 'oa_status_conflict', 'oa_change_window_closed', 'oa_conflict'].indexOf(code) < 0) {
       wx.showModal({ title: '确认失败', content: (r && r.msg) || '请稍后重试', showCancel: false, confirmText: '知道了' });
       return;
     }
