@@ -37,7 +37,7 @@ Page({
     const scenes = SCENES.map((s) => ({
       code: s.code,
       name: s.name,
-      emoji: s.emoji,
+      emoji: s.icon, // P2-12: enums SCENES 字段为 icon(非 emoji), 修正图标空白
       selected: false
     }));
     this.setData({ scenes, alreadyPartner: isPartner });

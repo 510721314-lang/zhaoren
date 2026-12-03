@@ -96,7 +96,7 @@
     <view class="pub__chips">
       <view class="pub__chip {{form.duration_hours === item ? 'is-on' : ''}}" wx:for="{{durationOptions}}" wx:key="*this" data-val="{{item}}" bindtap="setDuration" hover-class="btn-press">{{item}}h</view>
     </view>
-    <input class="pub__input pub__input--mt" wx:if="{{form.duration_hours === 0}}" placeholder="自定义小时数" type="digit" bindinput="onDurationCustomInput" />
+    <input class="pub__input pub__input--mt" wx:if="{{form.duration_hours === 0}}" placeholder="自定义小时数" type="digit" value="{{form.duration_custom}}" bindinput="onDurationCustomInput" />
     <!-- 地址信息(图3): 发布地址=当前GPS自动记录不可改; 履约地址=地图选点 -->
     <view class="pub__sub-title">地址信息</view>
     <view class="pub__picker-row" bindtap="onRelocatePublish" hover-class="btn-press">

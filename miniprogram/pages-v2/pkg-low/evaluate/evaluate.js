@@ -68,7 +68,8 @@ Page({
         scene_code: d.scene,
         start_time: d.start_time,
         duration_hours: d.duration_h,
-        amount_fen: d.total_fen
+        amount_fen: d.total_fen,
+        service_completed_at: d.service_completed_at || 0 // P2-11: 完成时间(ms), 用于算评价真实剩余
       };
       this.setData({ order, scene, loading: false });
       this.startCountdown();
@@ -81,6 +82,7 @@ Page({
 
   onShow() {
     this.setData({ isRedline: redline.isInRedline() });
+    if (this.data.order && this.data.order._id) this.startCountdown(); // P2-11: 切后台回来按当前时间重算并重启
   },
 
   onUnload() { this.clearTimers(); },
@@ -91,6 +93,13 @@ Page({
   },
 
   startCountdown() {
+    this.clearTimers(); // P2-11: 幂等, 防重复调用叠加定时器
+    const completedAt = (this.data.order && this.data.order.service_completed_at) || 0;
+    if (completedAt) {
+      // P2-11: 按订单完成时间算真实剩余(替代固定 48h); evalWindowH=48 小时
+      const remain = Math.floor((completedAt + CONFIG.ORDER.evalWindowH * 3600 * 1000 - Date.now()) / 1000);
+      this.setData({ countdownSec: remain });
+    }
     const update = () => {
       const s = this.data.countdownSec;
       if (s <= 0) {
