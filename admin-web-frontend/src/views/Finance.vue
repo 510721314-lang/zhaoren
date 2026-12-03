@@ -96,8 +96,8 @@
           <el-table-column v-if="wdStatus === 'processing' || wdStatus === ''" label="审批" width="150" fixed="right">
             <template #default="{row}">
               <template v-if="row.status === 'processing'">
-                <el-button size="small" type="success" plain @click.stop="reviewWd(row, 'approve')">通过</el-button>
-                <el-button size="small" type="danger" plain @click.stop="reviewWd(row, 'reject')">驳回</el-button>
+                <el-button size="small" type="success" plain :loading="busyWd === row.withdraw_id" :disabled="!!busyWd" @click.stop="reviewWd(row, 'approve')">通过</el-button>
+                <el-button size="small" type="danger" plain :loading="busyWd === row.withdraw_id" :disabled="!!busyWd" @click.stop="reviewWd(row, 'reject')">驳回</el-button>
               </template>
             </template>
           </el-table-column>
@@ -137,6 +137,7 @@ const txLoading = ref(false); const txType = ref(''); const txStatus = ref('');
 // Wd
 const wdList = ref([]); const wdTotal = ref(0); const wdPage = ref(1);
 const wdLoading = ref(false); const wdStatus = ref('');
+const busyWd = ref(''); // C-P3-3 提现审批防连点: 存当前操作行 withdraw_id
 
 const stuckCount = computed(() => wdList.value.filter(isWithdrawStuck).length);
 
@@ -191,12 +192,17 @@ async function reviewWd(row, decision) {
     if (!r) return;
     reason = r.value.trim();
   }
-  const res = await call('withdraw_review', { withdraw_id: row.withdraw_id, decision, reason });
-  if (res.ok) {
-    const tip = res.data.step === 2 ? '审批完成' : '已提交, 待第二人(不同账号)复核';
-    ElMessage.success(tip);
-    await loadWd();
-  } else ElMessage.error(res.msg || res.code);
+  busyWd.value = row.withdraw_id; // C-P3-3 防连点: 提交期间锁定行按钮
+  try {
+    const res = await call('withdraw_review', { withdraw_id: row.withdraw_id, decision, reason });
+    if (res.ok) {
+      const tip = res.data.step === 2 ? '审批完成' : '已提交, 待第二人(不同账号)复核';
+      ElMessage.success(tip);
+      await loadWd();
+    } else ElMessage.error(res.msg || res.code);
+  } finally {
+    busyWd.value = '';
+  }
 }
 
 onMounted(async () => {
