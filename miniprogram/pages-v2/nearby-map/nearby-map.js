@@ -29,7 +29,7 @@ Page({
   async init() {
     // 先读开关状态
     const peek = await callCloud('user-login', { action: 'peek_login' });
-    if (peek.ok && peek.data && peek.data.found) {
+    if (peek.ok && peek.data && peek.data.found && peek.data.user) { // P2-08: 冻结账号 found:true 但无 user, 避免后续 mine.xxx 抛错卡 loading
       const mine = peek.data.user;
       const shareOn = mine.allow_map_share === true;
       this.setData({ shareOn });

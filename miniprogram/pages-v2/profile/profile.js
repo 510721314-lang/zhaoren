@@ -136,8 +136,18 @@ Page({
   fetchUser() {
     this.__lastFetch = Date.now();
     callCloud('user-login', { action: 'peek_login' }).then((r) => {
-      if (!r.ok || !r.data || !r.data.user) {
-        wx.showToast({ title: r.msg || '登录失败', icon: 'none' });
+      // P2-06(2026-12-03): 区分游客(found:false 静默)/冻结封禁注销(found:true+标记 展示msg)/异常(提示登录失败)
+      if (!r.ok || !r.data) {
+        wx.showToast({ title: (r && r.msg) || '登录失败', icon: 'none' });
+        return;
+      }
+      if (!r.data.found) return;
+      if (r.data.frozen || r.data.banned || r.data.closed) {
+        wx.showToast({ title: r.data.msg || '账号不可用', icon: 'none' });
+        return;
+      }
+      if (!r.data.user) {
+        wx.showToast({ title: r.data.msg || '登录失败', icon: 'none' });
         return;
       }
       const u = r.data.user;

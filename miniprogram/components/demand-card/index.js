@@ -7,7 +7,7 @@ Component({
   properties: {
     demand: { type: Object, value: {} },
     role: { type: String, value: 'partner' },
-    certified: { type: Boolean, value: false },
+    certified: { type: Boolean, value: true }, // P2-09A: 默认放行, 认证资格由 take-order 服务端校验; 消除首页/附近恒禁用 vs 广场恒放行矛盾
     grabbed: { type: Boolean, value: false },
     actionText: { type: String, value: '⚡ 抢单' }
   },

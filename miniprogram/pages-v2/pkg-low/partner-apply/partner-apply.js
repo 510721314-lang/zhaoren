@@ -109,11 +109,14 @@ Page({
         const d = r.data || {};
         // 资格探针缓存失效(审核状态刚变)
         try { require('../../../utils/take-order.js').invalidateTakeReadiness(); } catch (_) {}
-        // 刷新用户态
+        // 刷新用户态: 用 peek 结果写 globalData, 不移除 v2_login_ok(避免与 profile isLoggedIn 矛盾) P2-07
         try {
-          await callCloud('user-login', { action: 'peek_login' });
+          const peek = await callCloud('user-login', { action: 'peek_login' });
+          if (peek && peek.ok && peek.data && peek.data.user) {
+            const app = getApp();
+            if (app && typeof app.setLoginUser === 'function') app.setLoginUser(peek.data.user);
+          }
         } catch (_) {}
-        wx.removeStorageSync('v2_login_ok');
         if (d.pending_review) {
           wx.showModal({
             title: '申请已提交',
