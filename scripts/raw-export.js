@@ -2,7 +2,7 @@
 // 背景(2026-10-19): export_collection 网关通道为展示级脱敏(手机号/证件/姓名打码)，恢复后敏感原值无法找回；
 //   本脚本用已打通的 tcb 直连(tcb-exec.js)逐集合分页 find(sort _id) 拉原值 → JSONL(extended JSON 原样保留 $numberLong)。
 // 用法: node scripts/raw-export.js --collections a,b,c --outdir <dir> [--manifest <path>]
-//       --collections 省略 = 38 表全集(权威口径 = admin-action EXPORT_COLLECTIONS，两处名单须同步维护)
+//       --collections 省略 = 39 表全集(权威口径 = admin-action EXPORT_COLLECTIONS，两处名单须同步维护)
 // 分页: limit 500/批，最后一批 < 500 即止(不依赖 count，规避 MgoQuery count 响应结构不确定性)
 // 幽灵集合(云端 NamespaceNotFound)记为 ghost 空集，不算失败；其他查询错误记 failed 继续其余集合
 const { execTcbCommands } = require('./tcb-exec');
@@ -12,25 +12,22 @@ const crypto = require('crypto');
 
 const BATCH = 500;
 const COLLECTIONS_ALL = [
-  'admin_config', 'admin_web_sessions',
+  'admin_config', 'admin_web_sessions', 'config_history',
   'user_account', 'partner_profile',
   'demand', 'demand_draft',
-  'order_main', 'order_status_log', 'order_confirmations',
-  'emergency_contact', 'credit_score_log', 'platform_event', 'audit_log',
+  'order_main', 'order_confirmations', 'order_status_log',
+  'pay_transaction', 'settlement',
+  'emergency_contact', 'credit_score_log',
+  'platform_event', 'audit_log', 'admin_accounts',
   'system_notice', 'disclaimer_signature', 'evaluation',
-  'blog_post', 'blog_like', 'blog_comment',
-  'safety_report',
+  'safety_report', 'insurance_record',
+  'withdraw_record', 'withdraw_lock',
+  'complaint', 'no_show_report',
   'im_conversation', 'im_message',
-  'withdraw_record',
-  'user_profile', 'partner_exam', 'partner_apply',
-  'dispute', 'withdraw_request', 'credit_log',
-  'insurance_record', 'report', 'sms_log', 'device_bind',
-  'exam_bank',
-  'config_history',
-  'no_show_report',
-  'complaint',
-  // 批1a(2026-10-25): 法律文档版本库
-  'legal_doc'
+  'blog_post', 'blog_like', 'blog_comment', 'legal_doc',
+  'exam_bank', 'questions', 'exam_sessions', 'certificates',
+  'study_records', 'study_content',
+  'service_sop'
 ];
 const HOT_COLLECTIONS = ['audit_log', 'order_main', 'order_status_log', 'platform_event', 'im_message'];
 

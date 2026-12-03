@@ -17,27 +17,23 @@ if (-not $AdminKey) { throw 'Admin key required: -AdminKey param or AWK_KEY env 
 $GATEWAY_URL = "https://$CLOUD_ENV-1482004365.ap-shanghai.app.tcloudbase.com/api"
 
 $COLLECTIONS = @(
-  # ── 实际在用(2026-09-22 按云函数代码核实) ──
-  'admin_config', 'admin_web_sessions',
+  # 2026-12-03 同步 canonical 39 项(init-db 32 + 运行时 7); 删 9 幽灵集合、补 10 缺失集合, 与 manual-backup 一致
+  'admin_config', 'admin_web_sessions', 'config_history',
   'user_account', 'partner_profile',
   'demand', 'demand_draft',
-  'order_main', 'order_status_log', 'order_confirmations',
-  'emergency_contact', 'credit_score_log', 'platform_event', 'audit_log',
+  'order_main', 'order_confirmations', 'order_status_log',
+  'pay_transaction', 'settlement',
+  'emergency_contact', 'credit_score_log',
+  'platform_event', 'audit_log', 'admin_accounts',
   'system_notice', 'disclaimer_signature', 'evaluation',
-  'blog_post', 'blog_like', 'blog_comment',
-  'safety_report',
+  'safety_report', 'insurance_record',
+  'withdraw_record', 'withdraw_lock',
+  'complaint', 'no_show_report',
   'im_conversation', 'im_message',
-  'withdraw_record',
-  # ── 3B 爽约申诉 + 投诉记录(2026-10-10 补登记: 纠纷/申诉证据链与裁定留痕, 纳入备份) ──
-  'no_show_report', 'complaint',
-  # ── 旧表/低频(不存在自动 SKIP) ──
-  'user_profile', 'partner_exam', 'partner_apply',
-  'dispute', 'withdraw_request', 'credit_log',
-  'insurance_record', 'report', 'sms_log', 'device_bind',
-  # ── B-3(2026-11-03): 与 admin-action EXPORT_COLLECTIONS / raw-export / manual-backup 补齐 ──
-  'exam_bank', 'config_history',
-  # ── 批1a(2026-10-25): 法律文档版本库 ──
-  'legal_doc'
+  'blog_post', 'blog_like', 'blog_comment', 'legal_doc',
+  'exam_bank', 'questions', 'exam_sessions', 'certificates',
+  'study_records', 'study_content',
+  'service_sop'
 )
 
 # Find cli.bat (glob 桌面一级目录找 cli.bat, 避免中文字面量被 PS5 GBK 读取乱码 + 避免全盘扫描)
