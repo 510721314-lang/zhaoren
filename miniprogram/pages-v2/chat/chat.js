@@ -549,8 +549,10 @@ Page({
   },
 
   sendTemplate(tmId) {
+    if (this.__sendingTm) return Promise.resolve(); // P2-04(2026-12-03): 在途锁, 防连点重复发同一张确认卡
+    this.__sendingTm = true;
     const { guardSwitch } = require('../../utils/bootstrap.js');
-    if (!guardSwitch('im')) return Promise.resolve();
+    if (!guardSwitch('im')) { this.__sendingTm = false; return Promise.resolve(); }
     return callCloud('im-send', {
       action: 'send_template', order_id: this.data.orderId, template_id: tmId
     }).then((r) => {
@@ -573,6 +575,8 @@ Page({
       }
     }).catch(() => {
       wx.showToast({ title: '网络异常,请重试', icon: 'none' });
+    }).finally(() => {
+      this.__sendingTm = false;
     });
   },
 

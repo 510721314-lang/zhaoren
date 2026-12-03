@@ -109,6 +109,12 @@ Page({
       page: 1,
       page_size: CONFIG.PAGING.orderPageSize
     }).then((r) => {
+      // P2-05(2026-12-03): 服务端 ok:false 不落空列表(loaded:false 触发 wxml 既有"网络异常"错误态+重试), 区别于网络 reject
+      if (!r.ok) {
+        this.setData({ loading: false, loaded: false });
+        wx.showToast({ title: r.msg || '加载失败,下拉重试', icon: 'none' });
+        return;
+      }
       const list = (r.ok && r.data && r.data.list) || [];
       this._all = list.map((o) => this.decorate(o));
       this.setData({

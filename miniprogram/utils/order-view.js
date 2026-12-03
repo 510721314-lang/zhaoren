@@ -423,9 +423,11 @@ function buildOrderView(d, now = Date.now()) {
     tipTotalYuan: ((order.tip_total_fen || 0) / 100).toFixed(2),
     modifyDateMin: fmtDate(new Date(now)),
     timeMaxRange: fmtDate(new Date(now + CONFIG.MODIFY.maxSpanH * 3600000)),
-    nextStep,
-    finishingService: false
+    nextStep
   };
+  // P2-03(2026-12-03): 移除 finishingService 字段——它是页面交互乐观态(order-detail
+  // onFinishService 置位/复位), 不应由本视图映射在每次 refreshOrder 时覆盖回 false
+  // (否则上传凭证期间被静默刷新重置、按钮重新可点)。buildOrderView 仅 order-detail 调用。
 }
 
 module.exports = { computeNextStep, pad, buildModifyTs, buildPrepCountdown, fmtDate, buildOrderView, fmtNoticeTime };

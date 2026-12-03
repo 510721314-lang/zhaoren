@@ -1135,6 +1135,7 @@ Page({
               return;
             }
             require('../../utils/report.js').report('order_finish', { order_id: that.data.order._id });
+            that.setData({ finishingService: false }); // P2-03: 请求成功即结束乐观态(不再依赖 refreshOrder 副作用复位)
             // F4(2026-10-15): loading 保持到详情刷新完成再反馈, 防慢网刷新空窗重复点击
             wx.showLoading({ title: '刷新中', mask: true });
             return that.fetchData({ orderId: that.data.order._id }).then(() => {

@@ -115,16 +115,16 @@ const NOW = new Date(2026, 9, 20, 12, 0, 0, 0).getTime(); // 2026-10-20 12:00 �
 const H = 3600000;
 // detail 最小原始返回（老订单形态：无任何扩展字段）
 const D = (over) => Object.assign({ order_id: 'O1', order_no: 'NO1', status: 'S1', role: 'user', scene: 'W9', start_time: 0 }, over);
-const PATCH_KEYS = ['amountYuan', 'currentCancelIdx', 'finishingService', 'modifyDateMin', 'modifyUsedUp', 'nextStep', 'order', 'orderSummary', 'scene', 'statusInfo', 'timeMaxRange', 'tipEnabled', 'tipTotalYuan'];
+const PATCH_KEYS = ['amountYuan', 'currentCancelIdx', 'modifyDateMin', 'modifyUsedUp', 'nextStep', 'order', 'orderSummary', 'scene', 'statusInfo', 'timeMaxRange', 'tipEnabled', 'tipTotalYuan'];
 
 test('fmtDate → YYYY-MM-DD 补零', () => {
   assert.strictEqual(fmtDate(new Date(2026, 0, 5)), '2026-01-05');
 });
 
-test('buildOrderView 最小入参 → 恰好 13 键 + 老订单安全空值', () => {
+test('buildOrderView 最小入参 → 恰好 12 键 + 老订单安全空值', () => {
   const p = buildOrderView(D(), NOW);
   assert.deepStrictEqual(Object.keys(p).sort(), PATCH_KEYS.slice().sort());
-  assert.strictEqual(p.finishingService, false);
+  // P2-03(2026-12-03): finishingService 已从 buildOrderView 移除(改为页面乐观态), 不再断言
   assert.strictEqual(p.tipEnabled, false);                 // CONFIG.PAYMENT.tipEnabled=false
   assert.strictEqual(p.orderSummary, null);
   assert.strictEqual(p.amountYuan, '0.00');

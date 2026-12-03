@@ -721,7 +721,7 @@
     "buildPrepCountdown 无任何时间信息 → 0 分钟",
     "buildPrepCountdown 不传 now → 不抛错且返回字符串（默认 Date.now 旧行为）",
     "fmtDate → YYYY-MM-DD 补零",
-    "buildOrderView 最小入参 → 恰好 13 键 + 老订单安全空值",
+    "buildOrderView 最小入参 → 恰好 12 键 + 老订单安全空值",
     "buildOrderView 服务时间映射 + 金额/打赏元值",
     "buildOrderView 取消三档（CONFIG.CANCEL_LEAD_HOURS=[24,4]）",
     "buildOrderView 改期次数用尽（maxTimes=2）",

@@ -905,7 +905,8 @@ Page({
 
   // ── B11 发布 ──
   onPublish() {
-    if (this.data.publishing) return;
+    if (this.data.publishing || this.__publishLock) return;
+    this.__publishLock = true; // P2-01(2026-12-03): 发布在途锁, 防连点弹双窗(publishing 在 confirmPublish 才置位)
     const f = this.data.form;
     // 当前场景未签免责声明（如草稿恢复）→ 强制补弹场景专属免责声明
     const curScene = (this.data.scenes || []).find((s) => s.code === f.scene_code) || getScene(f.scene_code);
@@ -917,6 +918,7 @@ Page({
           this._continuePublish();
         },
         () => {
+          this.__publishLock = false;
           wx.showToast({ title: '请同意免责声明后继续', icon: 'none' });
         }
       );
@@ -929,6 +931,7 @@ Page({
     const f = this.data.form;
     const errs = this.validatePublish(f);
     if (errs.length > 0) {
+      this.__publishLock = false;
       wx.showToast({ title: errs[0], icon: 'none' });
       return;
     }
@@ -940,7 +943,7 @@ Page({
       cancelText: this.__editMode ? '暂不修改' : '暂不发布',
       fail: () => wx.showToast({ title: '弹窗调用失败', icon: 'none' }),
       success: (res) => {
-        if (!res.confirm) return;
+        if (!res.confirm) { this.__publishLock = false; return; }
         this.confirmPublish();
       }
     });
@@ -968,8 +971,8 @@ Page({
   // 用户在 AA wx.showModal 确认后执行实际发布
   confirmPublish() {
     const { requireRealname, guardSwitch } = require('../../utils/bootstrap.js');
-    if (!requireRealname('发布需求')) return;
-    if (!guardSwitch('access')) return;
+    if (!requireRealname('发布需求')) { this.__publishLock = false; return; }
+    if (!guardSwitch('access')) { this.__publishLock = false; return; }
     const f = this.data.form;
     const durationH = f.duration_hours || Number(f.duration_custom) || 0;
 
@@ -983,14 +986,14 @@ Page({
         confirmText: '手动选点',
         cancelText: '取消',
         success: (r) => {
-          if (!r.confirm) return;
+          if (!r.confirm) { this.__publishLock = false; return; }
           wx.chooseLocation({
             success: (loc) => {
               pub = { latitude: loc.latitude, longitude: loc.longitude, name: loc.name || '手动选点', address: loc.address || '' };
               this.setData({ publishLocation: pub });
-              this._doPublish(f, durationH, pub);
+              this.__publishLock = false; this._doPublish(f, durationH, pub);
             },
-            fail: () => wx.showToast({ title: '未选择位置,无法发布', icon: 'none' })
+            fail: () => { this.__publishLock = false; wx.showToast({ title: '未选择位置,无法发布', icon: 'none' }); }
           });
         }
       });
@@ -1008,6 +1011,7 @@ Page({
           if (r.confirm) this.setData({ 'form.match_mode': 'broadcast' });
         }
       });
+      this.__publishLock = false;
       return;
     }
 
@@ -1021,10 +1025,12 @@ Page({
           showCancel: false,
           confirmText: '知道了'
         });
+        this.__publishLock = false;
         return;
       }
     }
 
+    this.__publishLock = false; // 进入实际发布, 由 publishing 接管防连点
     this.setData({ publishing: true });
     this._doPublish(f, durationH, pub);
   },

@@ -20,6 +20,14 @@ function clearTimers(page) {
   page._acting = false;
 }
 
+// P2-02(2026-12-03): 仅清定时器, 不释放操作互斥锁 _acting。
+//   供 startCountdown 等刷新路径调用——静默刷新/onShow 不应释放在途写操作锁;
+//   离页/隐藏仍走 clearTimers(放锁), 维持 P3-39 行为不变。
+function clearTimersOnly(page) {
+  if (page._timer) { clearInterval(page._timer); page._timer = null; }
+  if (page._tipTimer) { clearInterval(page._tipTimer); page._tipTimer = null; }
+}
+
 // 迁自 order-detail.js startTipPoll
 // 通知轮询: 停在订单详情页时每 8s 查本人该订单未读通知(多条递增展示)
 // - 全状态轮询: 耍伴停留等待对方确认时(改期/加时 S2_5), 需求方任何变动即时横幅+toast 提示
@@ -118,7 +126,7 @@ function onTipNoticeTap(page, e) {
 // 原 1Hz 定时器每秒重写同值属无效 setData(60 次/分) → 改为调用时一次性写入; 状态刷新链路(轮询/onShow/写操作后)均会重调本函数, 覆盖所有文案切换时点。
 // clearTimers 保留: 清 _tipTimer 行为不变, _timer 恒为 null 的清理无害。
 function startCountdown(page) {
-  clearTimers(page);
+  clearTimersOnly(page);
   const o = page.data.order;
   if (!o) return;
   // PRD 3.5.2：倒计时文案以 ORDER_STATUS.timeoutText 为唯一 SSOT
@@ -143,4 +151,4 @@ function fetchTipList(page) {
   }).catch(() => {});
 }
 
-module.exports = { clearTimers, startTipPoll, stopTipPoll, onTipNoticeTap, startCountdown, fetchTipList };
+module.exports = { clearTimers, clearTimersOnly, startTipPoll, stopTipPoll, onTipNoticeTap, startCountdown, fetchTipList };
