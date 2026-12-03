@@ -14,7 +14,8 @@ async function admin_account_create(ctx) {
   const { event, ensureAdminColls, col, _, ADMIN_ROLES, crypto, hashAdminPassword, openid, operatorAccount, logEvent, ok, fail } = ctx;
   await ensureAdminColls();
   const acc = String(event.account || '').trim();
-  const { password, role, display_name } = event;
+  const password = String(event.password || '').trim(); // C-P2-8: 创建密码 trim, 与登录口径统一
+  const { role, display_name } = event;
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(acc)) return fail('acc_bad_account', '登录名需 3-20 位字母/数字/下划线');
   if (!password || String(password).length < 8) return fail('acc_bad_pwd', '密码至少 8 位');
   if (!ADMIN_ROLES.includes(role)) return fail('acc_bad_role', '角色只能是 R1/R2/R3');

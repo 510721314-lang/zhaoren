@@ -16,7 +16,7 @@ async function admin_login(ctx) {
   const { event, openid, ensureAdminColls, col, _, hashAdminPassword, crypto, logEvent, log } = ctx;
   await ensureAdminColls();
   const acc = String(event.account || '').trim();
-  const password = event.password || '';
+  const password = String(event.password || '').trim(); // C-P2-8: 登录密码 trim, 与创建口径统一
   if (!acc || !password) return { ok: false, code: 'login_invalid', msg: '账号和密码必填' };
   const accR = await col('admin_accounts').where({ account: acc, is_deleted: _.neq(true) }).limit(1).get()
     .catch((e) => { if (log && log.w) log.w('admin_login 账号查询失败(fail-closed 当 not_found):', (e && e.message) || e); return { data: [] }; });

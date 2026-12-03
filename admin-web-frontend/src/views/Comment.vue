@@ -89,7 +89,7 @@ async function load() {
   if (blogId.value) params.post_id = blogId.value;
   const r = await call('blog_comment_list', params);
   loading.value = false;
-  if (r.ok) { list.value = r.data.list; total.value = r.data.total; }
+  if (r.ok) { list.value = r.data.list; total.value = r.data.total || 0; } else { ElMessage.error(r.msg || '加载失败, 请重试'); }
 }
 
 function openDelete(row) {

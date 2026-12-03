@@ -61,9 +61,11 @@ async function blog_delete(ctx) {
 async function blog_comment_list(ctx) {
   const { event, isDocId, pager, col, ok, fail } = ctx;
   const { post_id } = event;
-  if (!isDocId(post_id)) return fail('blog_bad_id', '动态 ID 格式不正确');
+  if (post_id && !isDocId(post_id)) return fail('blog_bad_id', '动态 ID 格式不正确'); // C-P2-6: 允许不传 post_id 查全部
   const { page, size, skip } = pager(event);
-  const r = await col('blog_comment').where({ post_id }).orderBy('created_at', 'desc')
+  const q = post_id ? { post_id } : {};
+  const cnt = await col('blog_comment').where(q).count().catch(() => ({ total: 0 }));
+  const r = await col('blog_comment').where(q).orderBy('created_at', 'desc')
     .skip(skip).limit(size + 1).get();
   const rows = r.data || [];
   const has_more = rows.length > size;
@@ -71,7 +73,7 @@ async function blog_comment_list(ctx) {
     _id: c._id, author_openid: c.author_openid, author_nickname: c.author_nickname || '微信用户',
     content: c.content, status: c.status || 'normal', created_at: c.created_at
   }));
-  return ok({ list, has_more, page });
+  return ok({ list, has_more, page, total: (cnt && cnt.total) || 0 }); // C-P2-6: 补 total 供分页
 }
 
 async function blog_comment_delete(ctx) {

@@ -4,7 +4,7 @@
     <!-- 工具栏 -->
     <div style="margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <el-select v-model="status" placeholder="全部处理状态" clearable style="width:160px">
-        <el-option label="待处理" value="pending" />
+        <el-option label="待处理" value="active" />
         <el-option label="已处理" value="resolved" />
         <el-option label="已忽略" value="ignored" />
       </el-select>
@@ -81,11 +81,11 @@ const handleNote = ref('');
 const submitting = ref(false);
 
 function reportStatusText(s) {
-  const m = { pending: '待处理', resolved: '已处理', ignored: '已忽略' };
+  const m = { active: '待处理', resolved: '已处理', ignored: '已忽略' };
   return m[s] || s || '-';
 }
 function reportStatusType(s) {
-  const m = { pending: 'warning', resolved: 'success', ignored: 'info' };
+  const m = { active: 'warning', resolved: 'success', ignored: 'info' };
   return m[s] || 'info';
 }
 
