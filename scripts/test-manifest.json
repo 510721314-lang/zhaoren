@@ -395,6 +395,7 @@
     "submit: CAS 未抢到且无重复评价 → ev_status_conflict",
     "submit: 配置评价激励 → 双方各发一笔(mock) + 幂等标记 + 通知",
     "submit: 评价激励缺省 0 → 不发放(无 eval_reward 流水)",
+    "submit: C-P2-5 评价激励幂等 — 已发放侧不重复写, 未发放侧正常写",
     "submit: star=1 → 被评价通知为「差评」并提示客服复核",
     "submit: star=5 → 被评价通知为「好评」"
   ],
@@ -749,6 +750,7 @@
     "cancel_confirm: 对方同意 → S7 + 单条 refund 流水(单款10500=订单10000+tip500) + 发起方扣25 + 清 frozen",
     "cancel_confirm: 老单缺 fund 子文档 → 兜底 total_fen 退款 + 跳过 fund 守卫 + 补建 fund(2026-11-24 修复)",
     "cancel_reject: 对方拒绝 → S10.5 + rejected + 写 24h 冷却 + pre_dispute_status",
+    "cancel_reject: 竞态(对方并发改 cr.status) → CAS 不命中返回 oa_status_conflict, where 须校验 cr.status=pending",
     "cancel_withdraw: 发起方撤回 → withdrawn + 清 frozen(主轴不变) + 写 1h 冷却",
     "cancel_withdraw: 撤回原因落独立字段 withdraw_reason, 不覆盖发起原因 reason + 截断 50 字(经验 100034919)",
     "cancel_withdraw: 非发起方 → oa_cancel_not_initiator",

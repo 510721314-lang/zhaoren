@@ -221,6 +221,24 @@ test('cancel_reject: 对方拒绝 → S10.5 + rejected + 写 24h 冷却 + pre_di
   assert.equal(w.data.dispute_type, 'cancel');
 });
 
+// C-P2-1(2026-12-03): 竞态守护 — 对方在预读→CAS 窗口内并发撤回/超时改了 cancel_request.status,
+// CAS where 必须含 cancel_request.status=pending 才不命中; 回退去掉此条件则下方断言失败
+test('cancel_reject: 竞态(对方并发改 cr.status) → CAS 不命中返回 oa_status_conflict, where 须校验 cr.status=pending', async () => {
+  // store 里 cr.status=pending 让预读校验通过; updateCount=0 模拟对方在窗口内改态致 where 不命中
+  const sdk = makeSdk({
+    openid: PARTNER,
+    store: store({ order: { cancel_request: { status: 'pending', by: 'user', by_openid: USER, at: NOW, deadline: NOW + 2 * H } } }),
+    updateCount: 0
+  });
+  const r = await loadOrderAction(sdk).main({ action: 'cancel_reject', order_id: OID, mock_openid: PARTNER }, {});
+  assert.equal(r.ok, false);
+  assert.equal(r.code, 'oa_status_conflict');
+  // 守护修复点: where 条件必须含 cancel_request.status=pending
+  const w = (sdk.writes.order_main || []).find((x) => x.where);
+  assert.ok(w, 'cancel_reject 应尝试 where.update 写 order_main');
+  assert.equal(w.where['cancel_request.status'], 'pending', 'CAS where 必须校验 cancel_request.status=pending 防竞态');
+});
+
 test('cancel_withdraw: 发起方撤回 → withdrawn + 清 frozen(主轴不变) + 写 1h 冷却', async () => {
   const sdk = makeSdk({ openid: USER, store: store({ order: { cancel_request: { status: 'pending', by: 'user', by_openid: USER, at: NOW, deadline: NOW + 2 * H } } }), docUpdateWritesBack: true });
   const r = await loadOrderAction(sdk).main({ action: 'cancel_withdraw', order_id: OID, mock_openid: USER }, {});

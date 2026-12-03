@@ -186,6 +186,33 @@ test('submit: 评价激励缺省 0 → 不发放(无 eval_reward 流水)', async
   assert.strictEqual(rewards.length, 0);
 });
 
+// C-P2-5 层1(2026-12-03): 评价激励幂等 — 已发放侧(信用分+现金)不重复发, 未发放侧正常发
+// (索引实证: pay_transaction.uk_pay_no 唯一索引已建; credit_score_log 无唯一索引 → 靠 grantOne 判重)
+test('submit: C-P2-5 评价激励幂等 — 已发放侧不重复写, 未发放侧正常写', async () => {
+  const preCs = { _id: 'pre_cs', order_id: OID, openid: USER, type: 'eval_reward', score: 802, delta: 2, is_deleted: false };
+  const prePt = { _id: 'pre_pt', order_id: OID, openid: USER, type: 'eval_reward', is_mock: true, is_deleted: false };
+  const sdk = makeSdk({ openid: USER, store: baseStore({}, {
+    admin_config: { global: { env: 'dev', dev_until: Date.now() + 3600000,
+      eval_reward_user_fen: 100, eval_reward_user_credit: 2,
+      eval_reward_partner_fen: 200, eval_reward_partner_credit: 5 } },
+    credit_score_log: { pre_cs: preCs },
+    pay_transaction: { pre_pt: prePt }
+  }) });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'submit', order_id: OID, star: 5, mock_openid: USER }, {});
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+  // USER 侧已完全发放(预置) → 不重复写
+  const csUser = (sdk.writes.credit_score_log || []).filter((w) => w.add && w.data.type === 'eval_reward' && w.data.openid === USER);
+  assert.strictEqual(csUser.length, 0, 'USER 已有 credit_score_log 不应重复发');
+  const ptUser = (sdk.writes.pay_transaction || []).filter((w) => w.add && w.data.type === 'eval_reward' && w.data.openid === USER);
+  assert.strictEqual(ptUser.length, 0, 'USER 已有 pay_transaction 不应重复发');
+  // PARTNER 侧未发放 → 正常各写 1 条
+  const csPartner = (sdk.writes.credit_score_log || []).filter((w) => w.add && w.data.type === 'eval_reward' && w.data.openid === PARTNER);
+  assert.strictEqual(csPartner.length, 1, 'PARTNER 应正常发信用分');
+  const ptPartner = (sdk.writes.pay_transaction || []).filter((w) => w.add && w.data.type === 'eval_reward' && w.data.openid === PARTNER);
+  assert.strictEqual(ptPartner.length, 1, 'PARTNER 应正常发现金');
+});
+
 // 14. 批5(2026-11-01): 被评价站内信文案须与星级口径一致(1~2 星=差评, 不得再写"好评") + 低分附客服复核引导
 test('submit: star=1 → 被评价通知为「差评」并提示客服复核', async () => {
   const sdk = makeSdk({ openid: USER, store: baseStore() });
