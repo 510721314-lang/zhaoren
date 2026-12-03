@@ -258,11 +258,20 @@ exports.main = async (event, context) => {
   // 鉴权(批4.2): 优先级 会话令牌 X-Admin-Token > 登录端点放行 > 静态 key X-Admin-Key。
   // 令牌有效 → 账号密码登录链路放行(无需每次携带长期 key); admin_login 本身免 key(由 admin_action 校验账号密码);
   // 其余回退静态 key(密钥模式 + 首次建钥 bootstrap)。三者皆不满足 → 401。
+  let sessionRole = null; // C-P0-2: null=静态 key 模式(视为 R1); 非空=会话账号角色, 供本地高危分支 R1 守卫
   {
     const token = (req.headers['x-admin-token'] || '').trim();
     const key = (req.headers['x-admin-key'] || '').trim(); // 评审F5: 移除 qs.key 回退(密钥禁走 URL, 防落网关日志/浏览器历史); 前端已确认仅用 header
     let authOk = false;
-    if (token) { const sess = await loadSession(token); authOk = sessionValid(sess); }
+    if (token) {
+      const sess = await loadSession(token);
+      authOk = sessionValid(sess);
+      // C-P0-2 修复(2026-12-03): 会话有效时解析账号角色, 供本地高危分支 R1 守卫; 查不到给 R3(守卫将拒)
+      if (authOk && sess) {
+        const accR = await db.collection('admin_accounts').where({ account: sess.account || '', is_deleted: _.neq(true) }).limit(1).get().catch(() => ({ data: [] }));
+        sessionRole = (accR.data && accR.data[0] && accR.data[0].role) || 'R3';
+      }
+    }
     if (!authOk && action === 'admin_login') authOk = true; // 登录端点: admin_action 校验账号密码
     if (!authOk) {
       const auth = checkAuth(cfg, key);
@@ -278,10 +287,28 @@ exports.main = async (event, context) => {
         return makeJson({ ok: false, code: 'key_not_initialized' }, 401);
       }
     }
+    // C-P0-1 修复(2026-12-03): 会话模式下强制 body.__admin_token 与 header X-Admin-Token 一致。
+    // 防低权账号持有效会话、省略 body token 让下游 admin-action 落默认 R1 提权。
+    // 前端正常注入(admin.js:60-62)二者一致, 不误伤; 静态 key 模式无 token 不进入; admin_login 排除。
+    if (authOk && token && action !== 'admin_login') {
+      const bodyToken = String((body && body.__admin_token) || '');
+      if (bodyToken !== token) {
+        if (!badKeyLimited(clientIpOf(req))) await recordGatewayBadKey('token_body_mismatch', req);
+        return makeJson({ ok: false, code: 'token_mismatch', msg: '令牌校验失败, 请重新登录' }, 401);
+      }
+    }
   }
 
   // 管理员身份(admin_openids[0]): 供本地直调登录的审计口径使用(与原 proxy 路径经 admin-action 解析的身份一致)
   const adminOpenid = (cfg.admin_openids && cfg.admin_openids[0]) || null;
+  // C-P0-2 修复(2026-12-03): 网关本地高危分支仅 R1 可执行; sessionRole=null(静态 key 模式)视为 R1 放行
+  const guardR1 = async (act) => {
+    if (sessionRole && sessionRole !== 'R1') {
+      await logEvent('P1', 'role_forbidden', adminOpenid, { action: act, role: sessionRole });
+      return makeJson({ ok: false, code: 'role_forbidden', msg: '无权限执行此操作(需 超管 角色)' }, 403);
+    }
+    return null;
+  };
 
   // (P2-6 重做, 2026-10-19) admin_login / admin_logout 本地直调 · 绕过 proxy admin-action,
   // 避免 admin-web 与 admin-action 双云函数冷启动叠加超网关 3s 硬限(原 504 根因)
@@ -313,6 +340,7 @@ exports.main = async (event, context) => {
   // Bootstrap generate_admin_web_key → init-db 直调 (无鉴权)
   // 身份取 admin_openids[0]，不再硬编码；空则拒绝(不留死兜底)
   if (action === 'generate_admin_web_key') {
+    { const g = await guardR1(action); if (g) return g; }
     const oid = adminOpenid || '';
     if (!oid) return makeJson({ ok: false, code: 'no_admin_openid', msg: '后台未初始化管理员' }, 400);
     const proxyData = { ...body, mock_openid: oid, __admin_web_proxy: true, _admin_web_proxy_openid: oid, _admin_web_proxy_key: cfg.admin_web_key || '' };
@@ -326,6 +354,7 @@ exports.main = async (event, context) => {
   // ⚠️ action 字段名冲突: admin-web 用 action 判断路由, init-db 也用 action 找具体动作
   //    所以 init_db proxy 的真实 init-db action 放在 __init_db_action 里
   if (action === 'init_db') {
+    { const g = await guardR1(action); if (g) return g; }
     const realAction = body.__init_db_action || 'quick_check';
     const proxyData = { ...body, action: realAction, __admin_web_proxy: true, _admin_web_proxy_openid: adminOpenid, _admin_web_proxy_key: cfg.admin_web_key || '', mock_openid: adminOpenid || '' };
     delete proxyData.__init_db_action;
@@ -341,6 +370,7 @@ exports.main = async (event, context) => {
       || action === 'seed_simulate' || action === 'seed_cleanup_sim' || action === 'seed_count_sim'
       || action === 'seed_service_orders' || action === 'seed_night_orders' || action === 'seed_cleanup_seed_orders'
       || action === 'seed_backfill_matched' || action === 'seed_scene_demands' || action === 'seed_fix_sdm_city') {
+    { const g = await guardR1(action); if (g) return g; }
     const SEED_MAP = {
       seed_run: 'run', seed_cleanup: 'cleanup', seed_count: 'count',
       seed_simulate: 'simulate', seed_cleanup_sim: 'cleanup_sim', seed_count_sim: 'count_sim',
@@ -388,6 +418,7 @@ exports.main = async (event, context) => {
 
   // 打赏数据探活: 指令单 tip_total_fen 与 pay_transaction 流水(二分"未打赏 vs 数据不一致"), 受 X-Admin-Key 保护
   if (action === 'order_probe_tip') {
+    { const g = await guardR1(action); if (g) return g; }
     try {
       const oid = String(body.order_id || '');
       const oidOk = /^[a-f0-9]{32}$/i.test(oid);
@@ -423,6 +454,7 @@ exports.main = async (event, context) => {
 
   // 网关模拟身份直调 payment-mock tip_list(云函数间 OPENID 为空 → mock_openid 生效), 二分权限/数据问题
   if (action === 'fn_probe_tip_list') {
+    { const g = await guardR1(action); if (g) return g; }
     const oid = String(body.order_id || '');
     if (!/^[a-f0-9]{32}$/i.test(oid) || !body.mock_openid) {
       return makeJson({ ok: false, code: 'bad_param', msg: '需要 order_id(32位) 与 mock_openid' });
@@ -440,6 +472,7 @@ exports.main = async (event, context) => {
 
   // 运维回填: 历史打赏流水补 partner_openid/scene(幂等)。直查 DB 绕开 payment-mock 身份门控(prod 下 mock_openid 失效)
   if (action === 'fn_migrate_tip_partner') {
+    { const g = await guardR1(action); if (g) return g; }
     try {
       const cursor = await db.collection('pay_transaction').where({
         type: 'tip', status: 'success', partner_openid: _.exists(false)
@@ -478,6 +511,7 @@ exports.main = async (event, context) => {
   // 排查探活: 网关视角(云函数间调用 OPENID 为空 → home-action 走游客视角, 不做耍伴级过滤)拉广场列表,
   // 用于二分「服务端数据 vs 前端展示」问题; 受 X-Admin-Key 保护
   if (action === 'home_probe_square') {
+    { const g = await guardR1(action); if (g) return g; }
     try {
       const r = await withTimeout(cloud.callFunction({ name: 'home-action', data: { action: 'square', limit: Math.min(Number(body.limit) || 20, 50) } }), PROXY_TIMEOUT_MS);
       return makeJson(r.result || { ok: false, code: 'no_result' });
@@ -487,6 +521,7 @@ exports.main = async (event, context) => {
   }
   // 排查探活: 直查 system_notice / audit_log 集合(改期通知回归排查)
   if (action === 'home_probe_system_notice') {
+    { const g = await guardR1(action); if (g) return g; }
     try {
       const t = String(body.type || 'modify_confirm');
       const hours = Math.min(Number(body.hours) || 48, 24 * 30);
@@ -500,6 +535,7 @@ exports.main = async (event, context) => {
     }
   }
   if (action === 'home_probe_modify_audit') {
+    { const g = await guardR1(action); if (g) return g; }
     try {
       const hours = Math.min(Number(body.hours) || 48, 24 * 30);
       const since = Date.now() - hours * 3600000;

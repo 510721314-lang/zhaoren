@@ -120,14 +120,37 @@ test('web: admin_login 免 key → 非 401', async () => {
   assert.notStrictEqual(statusCode, 401);
 });
 
-// 10. 有效会话令牌放行 → proxy 转发 admin-action
-test('web: 有效 X-Admin-Token → 放行转发 admin-action', async () => {
+// 10. 有效会话令牌 + body __admin_token 一致 → proxy 转发 admin-action（C-P0-1 后正常前端契约）
+test('web: 有效 X-Admin-Token + body token 一致 → 放行转发 admin-action', async () => {
   const store = cfgWith(KEY, [ADMIN]);
-  store.admin_web_sessions = { tok_ok: { expires_at: Date.now() + 60000, is_deleted: false } };
+  store.admin_web_sessions = { tok_ok: { expires_at: Date.now() + 60000, is_deleted: false, account: 'admin1' } };
+  store.admin_accounts = { a1: { account: 'admin1', role: 'R1', is_deleted: false, status: 'active' } };
   const sdk = makeSdk({ openid: '', store });
-  const { statusCode, body } = await run(sdk, apiEvent({ action: 'list_orders' }, { 'x-admin-token': 'tok_ok' }));
+  const { statusCode, body } = await run(sdk, apiEvent({ action: 'list_orders', __admin_token: 'tok_ok' }, { 'x-admin-token': 'tok_ok' }));
   assert.strictEqual(statusCode, 200);
   assert.strictEqual(body.__proxied, 'admin-action');
+});
+
+// 10b. C-P0-1 防提权: 有效会话但省略 body __admin_token → 401 token_mismatch（不让下游 admin-action 落默认 R1）
+test('web: C-P0-1 有效 token 省略 body token → 401 token_mismatch', async () => {
+  const store = cfgWith(KEY, [ADMIN]);
+  store.admin_web_sessions = { tok_r2: { expires_at: Date.now() + 60000, is_deleted: false, account: 'r2user' } };
+  store.admin_accounts = { a2: { account: 'r2user', role: 'R2', is_deleted: false, status: 'active' } };
+  const sdk = makeSdk({ openid: '', store });
+  const { statusCode, body } = await run(sdk, apiEvent({ action: 'config_set' }, { 'x-admin-token': 'tok_r2' }));
+  assert.strictEqual(statusCode, 401);
+  assert.strictEqual(body.code, 'token_mismatch');
+});
+
+// 10c. C-P0-2: R2 会话调网关本地高危分支 → 403 role_forbidden（绕过 admin-action RBAC 的本地分支收紧）
+test('web: C-P0-2 R2 调 generate_admin_web_key → 403 role_forbidden', async () => {
+  const store = cfgWith(KEY, [ADMIN]);
+  store.admin_web_sessions = { tok_r2: { expires_at: Date.now() + 60000, is_deleted: false, account: 'r2user' } };
+  store.admin_accounts = { a2: { account: 'r2user', role: 'R2', is_deleted: false, status: 'active' } };
+  const sdk = makeSdk({ openid: '', store });
+  const { statusCode, body } = await run(sdk, apiEvent({ action: 'generate_admin_web_key', __admin_token: 'tok_r2', reason: 'x' }, { 'x-admin-token': 'tok_r2' }));
+  assert.strictEqual(statusCode, 403);
+  assert.strictEqual(body.code, 'role_forbidden');
 });
 
 // 11. 无效 token 回退静态 key 校验（有效 key → 放行）
