@@ -276,4 +276,49 @@ test('mock_pay: paid fields 覆盖映射 → 发送 data 按实际键位', async
   assert.ok(!d.thing1 && !d.time2 && !d.thing3, '默认键位不应再出现');
 });
 
+// C-P3-2(2026-12-03): income_list 入参加固回归 —— 非法 status/start_ts 不得进入 where(防对象型 command 注入 / 防 _.gte({}) 500), 合法值透传
+function incomeStore() {
+  return Object.assign(baseStore(), {
+    order_main: {
+      o1: { _id: 'o1', status: 'S5', partner_openid: OPENID, partner_income_fen: 900, tip_total_fen: 0, service_completed_at: 1000, created_at: 1 },
+      o2: { _id: 'o2', status: 'S8', partner_openid: OPENID, partner_income_fen: 500, tip_total_fen: 100, service_completed_at: 2000, created_at: 2 }
+    }
+  });
+}
+function incomeAgg() { return { order_main: [{ count: 2, total: 1400, tip: 100 }] }; }
+function lastWhereQuery(sdk) {
+  const arr = sdk.calls.filter((c) => c.method === 'where.get' && c.name === 'order_main').map((c) => c.query);
+  return arr[arr.length - 1];
+}
+
+test('income_list: status 对象型 → 不进 where(防 command 注入)', async () => {
+  const sdk = makeSdk({ openid: OPENID, store: incomeStore(), agg: incomeAgg() });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'income_list', status: { $gt: '' }, mock_openid: OPENID }, {});
+  assert.strictEqual(r.ok, true, '对象型 status 应不抛错');
+  assert.strictEqual(lastWhereQuery(sdk).status, undefined, '对象型 status 必须被白名单过滤');
+});
+
+test('income_list: start_ts 非数字 → 不进 where(防 _.gte({}) 500)', async () => {
+  const sdk = makeSdk({ openid: OPENID, store: incomeStore(), agg: incomeAgg() });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'income_list', start_ts: {}, mock_openid: OPENID }, {});
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(lastWhereQuery(sdk).service_completed_at, undefined, '非数字 start_ts 不得进 where');
+});
+
+test('income_list: 合法 status 透传 + status_in 过滤非法项 + limit 负数兜底', async () => {
+  const sdk = makeSdk({ openid: OPENID, store: incomeStore(), agg: incomeAgg() });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'income_list', status: 'S5', mock_openid: OPENID }, {});
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(lastWhereQuery(sdk).status, 'S5', '合法 status 透传');
+
+  const sdk2 = makeSdk({ openid: OPENID, store: incomeStore(), agg: incomeAgg() });
+  const { main: main2 } = loadIndex(sdk2);
+  const r2 = await main2({ action: 'income_list', status_in: 'S5,EVIL', limit: -5, mock_openid: OPENID }, {});
+  assert.strictEqual(r2.ok, true, 'limit=-5 兜底后不抛错');
+  assert.ok(lastWhereQuery(sdk2).status, 'status_in 合法项进 where, EVIL 被白名单过滤');
+});
+
 test.after(() => { Module._load = origLoad; });

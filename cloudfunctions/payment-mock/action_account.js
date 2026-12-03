@@ -72,14 +72,24 @@ async function incomeListAction(ctx) {
   const { event, openid, clientIp, device, action, _, $, col } = ctx;
       const partnerOpenid = openid;
       if (!partnerOpenid) return { ok: false, code: 'pay_no_openid', msg: '未获取到登录身份' };
-      const limit = Math.min(event.limit || 20, 50);
-      const skip = event.skip || 0;
-      // 时间段条件: start_ts/end_ts(按服务完成时间 service_completed_at, 与 balance_info 本月口径一致)
+      // C-P3-2(2026-12-03): 入参加固 —— limit 钳 [1,50] 防负数下传 skip 异常、skip 限非负整数、
+      // status 限订单状态枚举白名单防对象型 command 注入、时间戳限数字防 _.gte({}) 触发 500。
+      // 合法输入行为完全不变(透传), 仅过滤非法值。
+      const limit = Math.max(1, Math.min(Math.floor(Number(event.limit) || 20), 50));
+      const skip = Math.max(0, Math.floor(Number(event.skip) || 0));
+      // 订单状态存储口径全集(来源 _shared/order_state.js: MAIN_AXIS + SIDE_STATES + TERMINAL_STATES + LEGACY_STATES)
+      const ORDER_STATUS_WL = ['S0','S1','S2','S2_5','S2_6','S3','S3_6','S3.5','S4','S5','S6','S7','S8','S9','S10','S10.5'];
       const q = { partner_openid: partnerOpenid, is_deleted: _.neq(true) };
-      if (event.status_in) q.status = _.in(String(event.status_in).split(','));
-      else if (event.status) q.status = event.status;
-      if (event.start_ts) q.service_completed_at = _.gte(event.start_ts);
-      if (event.end_ts) q.service_completed_at = _.lte(event.end_ts);
+      if (event.status_in) {
+        const arr = String(event.status_in).split(',').map((s) => s.trim()).filter((s) => ORDER_STATUS_WL.includes(s));
+        if (arr.length) q.status = _.in(arr);
+      } else if (typeof event.status === 'string' && ORDER_STATUS_WL.includes(event.status)) {
+        q.status = event.status;
+      }
+      // 时间段条件: start_ts/end_ts(按服务完成时间 service_completed_at, 与 balance_info 本月口径一致)
+      const sTs = Number(event.start_ts), eTs = Number(event.end_ts);
+      if (Number.isFinite(sTs)) q.service_completed_at = _.gte(sTs);
+      if (Number.isFinite(eTs)) q.service_completed_at = _.lte(eTs);
       // 汇总(当前筛选范围): 笔数 + 服务收入合计 + 打赏合计, 与明细同口径
       const summaryR = await col('order_main').aggregate().match(q)
         .group({ _id: null, count: $.sum(1), total: $.sum('$partner_income_fen'), tip: $.sum('$tip_total_fen') })
