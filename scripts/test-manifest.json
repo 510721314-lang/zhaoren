@@ -464,7 +464,10 @@
     "force_set_env: 缺 confirm → need_confirm",
     "force_set_env: 代理密钥不匹配 → no_identity(fail-closed)",
     "force_set_env: 切 dev → 同刻写 dev_until(=force_expire_at, 约4h 自毁)",
-    "force_set_env: 切回 prod → dev_until 归零(不再被判定为 dev)"
+    "force_set_env: 切回 prod → dev_until 归零(不再被判定为 dev)",
+    "generate_admin_web_key: stored空 + __bootstrap_first_key → 建钥成功(旁路)",
+    "generate_admin_web_key: stored空 无标记 → 拒绝(fail-closed 旧行为不变)",
+    "generate_admin_web_key: stored非空 + 标记 + 错密钥 → 旁路失效拒绝(安全不倒退)"
   ],
   "cloudfunctions/_shared/money-format.test.js": [
     "im-conv my_convs: 会话订单摘要金额 1990 分 → ¥19.90(非 ¥20)",

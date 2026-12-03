@@ -217,6 +217,13 @@ async function resolveAdminIdentity(db, event, openid) {
       if (stored && event._admin_web_proxy_key && event._admin_web_proxy_key === stored) {
         return event._admin_web_proxy_openid || null;
       }
+      // C-P2-4(2026-12-03): 首次建钥受控旁路 —— 仅当 stored 为空(key 尚未生成)且网关在
+      // bootstrap 态显式注入 __bootstrap_first_key 时, 认代理 openid 作为建钥操作者身份,
+      // 打破「空密钥→代理校验 fail-closed→恒 null→永远建不了钥」死锁。
+      // key 一旦生成(stored 非空)此旁路自动失效, 回退上方严格密钥校验, 不倒退 2026-11-10 收紧。
+      if (!stored && event.__bootstrap_first_key === true) {
+        return event._admin_web_proxy_openid || null;
+      }
     } catch (e) {}
     return null; // 代理密钥为空/不匹配: fail-closed, 不再 fallthrough
   }

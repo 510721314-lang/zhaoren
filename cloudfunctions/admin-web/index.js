@@ -344,6 +344,10 @@ exports.main = async (event, context) => {
     const oid = adminOpenid || '';
     if (!oid) return makeJson({ ok: false, code: 'no_admin_openid', msg: '后台未初始化管理员' }, 400);
     const proxyData = { ...body, mock_openid: oid, __admin_web_proxy: true, _admin_web_proxy_openid: oid, _admin_web_proxy_key: cfg.admin_web_key || '' };
+    // C-P2-4(2026-12-03): 首次建钥死锁 —— key 为空时 init-db 代理校验 fail-closed 恒返回 null。
+    // 仅在 bootstrap 态(key 为空; L285 已保证仅放行 generate_admin_web_key)注入受控标记,
+    // init-db 在 stored 为空时认代理 openid; key 一旦生成此旁路自动失效。
+    if (!cfg.admin_web_key) proxyData.__bootstrap_first_key = true;
     try {
       const r = await cloud.callFunction({ name: 'init-db', data: proxyData });
       return makeJson(r.result || { ok: false, code: 'no_result' });

@@ -74,4 +74,44 @@ test('force_set_env: 切回 prod → dev_until 归零(不再被判定为 dev)', 
   assert.strictEqual(w.data.force_expire_at, null, 'force_expire_at 清空');
 });
 
+// C-P2-4(2026-12-03): 首次建钥死锁回归 —— admin_web_key 为空时, init-db 代理校验原 fail-closed 恒返回 null,
+// 经网关的 generate_admin_web_key 永远失败。修复: 网关 bootstrap 态注入 __bootstrap_first_key, init-db 在
+// stored 为空时认代理 openid 作建钥身份; stored 非空时旁路自动失效(安全不倒退)。
+test('generate_admin_web_key: stored空 + __bootstrap_first_key → 建钥成功(旁路)', async () => {
+  const emptyKeyStore = () => ({ admin_config: { global: { env: 'prod', admin_openids: [ADMIN] } } }); // 无 admin_web_key
+  const sdk = makeSdk({ openid: '', store: emptyKeyStore() });
+  const { main } = loadInitDb(sdk);
+  const r = await main({
+    action: 'generate_admin_web_key', reason: 'c-p2-4 test',
+    __admin_web_proxy: true, _admin_web_proxy_key: '', _admin_web_proxy_openid: ADMIN,
+    __bootstrap_first_key: true
+  }, {});
+  assert.strictEqual(r.ok, true, 'stored 空 + 标记应建钥成功');
+  assert.ok(r.key && /^AWK-/.test(r.key), '应返回 AWK- 前缀 key');
+  const w = (sdk.writes.admin_config || []).find((x) => x.data && x.data.admin_web_key);
+  assert.ok(w, '应写入 admin_config.admin_web_key');
+});
+
+test('generate_admin_web_key: stored空 无标记 → 拒绝(fail-closed 旧行为不变)', async () => {
+  const emptyKeyStore = () => ({ admin_config: { global: { env: 'prod', admin_openids: [ADMIN] } } });
+  const sdk = makeSdk({ openid: '', store: emptyKeyStore() });
+  const { main } = loadInitDb(sdk);
+  const r = await main({
+    action: 'generate_admin_web_key', reason: 'c-p2-4 test',
+    __admin_web_proxy: true, _admin_web_proxy_key: '', _admin_web_proxy_openid: ADMIN
+  }, {});
+  assert.strictEqual(r.ok, false, 'stored 空 但无标记应拒绝(旧行为)');
+});
+
+test('generate_admin_web_key: stored非空 + 标记 + 错密钥 → 旁路失效拒绝(安全不倒退)', async () => {
+  const sdk = makeSdk({ openid: '', store: store() }); // admin_web_key: WK
+  const { main } = loadInitDb(sdk);
+  const r = await main({
+    action: 'generate_admin_web_key', reason: 'c-p2-4 test',
+    __admin_web_proxy: true, _admin_web_proxy_key: 'WRONG', _admin_web_proxy_openid: ADMIN,
+    __bootstrap_first_key: true
+  }, {});
+  assert.strictEqual(r.ok, false, 'stored 非空时标记应失效, 错密钥须拒绝');
+});
+
 test.after(() => { Module._load = origLoad; });
