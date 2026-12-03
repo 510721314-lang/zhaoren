@@ -119,7 +119,13 @@ http.interceptors.response.use(
       }
     }
     if (status === 401) {
+      // C-P1-3 修复(2026-12-03): 401 一律清干净登录态, 与上方 bad_token(L85-92) 对齐。
+      // 原只清 admin_web_key 留 token, 致 router beforeEach 因 token 仍在(authed=key||token)
+      // 把 /login 重定向回 /dashboard, dashboard 又请求又 401, 形成死循环。
       localStorage.removeItem('admin_web_key');
+      localStorage.removeItem('admin_token');
+      localStorage.removeItem('admin_role');
+      localStorage.removeItem('admin_account');
       window.location.hash = '#/login';
     }
     return { ok: false, code: 'http_' + (status || 'ERR'), msg: e.message };

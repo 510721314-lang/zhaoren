@@ -114,7 +114,8 @@ async function doOffline() {
   }
   submitting.value = true;
   const target = offlineTarget.value;
-  const r = await call('demand_offline', { demand_id: target._id, note: offlineNote.value.trim() });
+  // C-P1-1 修复(2026-12-03): demand_list 投影把 _id 映射为 demand_id, 不返回 _id 字段, 原 target._id 恒 undefined 致下架永久失败
+  const r = await call('demand_offline', { demand_id: target.demand_id, note: offlineNote.value.trim() });
   submitting.value = false;
   if (r.ok) {
     ElMessage.success(r.data?.msg || '已下架');
