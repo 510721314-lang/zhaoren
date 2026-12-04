@@ -258,6 +258,7 @@
     "web: fn_migrate_tip_partner → 回填 partner_openid/scene + 审计留痕",
     "web: fn_probe_tip_list 参数不全 → bad_param",
     "web: home_probe_system_notice → 未鉴权 401; 鉴权后直查 count",
+    "web: C-P1-2 探活成功后 audit_log 留痕(home_probe_system_notice)",
     "web: 连续 7 次坏 key → gateway_bad_key 留痕限频至 5 条",
     "web: C-P3-5 固定 X-Real-IP + 换 XFF → bad-key 留痕仍封顶 5 条",
     "web: 连续 7 次 admin_login 失败 → admin_login_fail 留痕限频至 5 条",

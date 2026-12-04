@@ -457,6 +457,8 @@ exports.main = async (event, context) => {
           tips: (txs.data || []).map((t) => ({ pay_no: t.pay_no, amount_fen: t.amount_fen, note: t.note || '', created_at: t.created_at }))
         };
       }));
+      // C-P1-2: 探活分支补全量审计留痕(R1 谁/何时/查了什么), writeAudit 自吞异常不阻断主流程
+      await writeAudit(db, { d: function () {} }, { openid: adminOpenid || '', role: 'admin', category: 'business', action: 'order_probe_tip', target_type: 'order_main', target_id: oid, detail: { openid, order_count: out.length }, result: 'ok', client_ip: '', device: 'admin-web', at: Date.now() });
       return makeJson({ ok: true, data: { orders: out } });
     } catch (e) {
       return failJson('probe_error', e);
@@ -475,6 +477,8 @@ exports.main = async (event, context) => {
         name: 'payment-mock',
         data: { action: 'tip_list', order_id: oid, mock_openid: String(body.mock_openid) }
       }), PROXY_TIMEOUT_MS);
+      // C-P1-2: mock_openid 保留(prod 已被 payment-mock @VERIFIED 门控失效), 但记入审计全量追溯
+      await writeAudit(db, { d: function () {} }, { openid: adminOpenid || '', role: 'admin', category: 'business', action: 'fn_probe_tip_list', target_type: 'pay_transaction', target_id: oid, detail: { order_id: oid, mock_openid: String(body.mock_openid) }, result: 'ok', client_ip: '', device: 'admin-web', at: Date.now() });
       return makeJson(r.result || { ok: false, code: 'no_result' });
     } catch (e) {
       return failJson('fn_probe_error', e);
@@ -525,6 +529,8 @@ exports.main = async (event, context) => {
     { const g = await guardR1(action); if (g) return g; }
     try {
       const r = await withTimeout(cloud.callFunction({ name: 'home-action', data: { action: 'square', limit: Math.min(Number(body.limit) || 20, 50) } }), PROXY_TIMEOUT_MS);
+      // C-P1-2: 探活分支补全量审计留痕
+      await writeAudit(db, { d: function () {} }, { openid: adminOpenid || '', role: 'admin', category: 'business', action: 'home_probe_square', target_type: 'home_action', target_id: '', detail: { limit: Math.min(Number(body.limit) || 20, 50) }, result: 'ok', client_ip: '', device: 'admin-web', at: Date.now() });
       return makeJson(r.result || { ok: false, code: 'no_result' });
     } catch (e) {
       return failJson('home_probe_error', e);
@@ -540,6 +546,8 @@ exports.main = async (event, context) => {
       const r = await db.collection('system_notice').where({
         type: t, created_at: _.gte(since)
       }).orderBy('created_at', 'desc').limit(10).get();
+      // C-P1-2: 探活分支补全量审计留痕
+      await writeAudit(db, { d: function () {} }, { openid: adminOpenid || '', role: 'admin', category: 'business', action: 'home_probe_system_notice', target_type: 'system_notice', target_id: '', detail: { type: t, hours, count: r.data.length }, result: 'ok', client_ip: '', device: 'admin-web', at: Date.now() });
       return makeJson({ ok: true, data: { type: t, hours, count: r.data.length, list: r.data.map((n) => ({ order_id: n.order_id, to_openid: n.to_openid, read: !!n.read, created_at: n.created_at, title: n.title })) } });
     } catch (e) {
       return failJson('probe_notice_error', e);
@@ -554,6 +562,8 @@ exports.main = async (event, context) => {
         action: _.in(['order_modify_apply', 'order_modify_confirm', 'order_modify_reject']),
         created_at: _.gte(since)
       }).orderBy('created_at', 'desc').limit(10).get();
+      // C-P1-2: 探活分支补全量审计留痕
+      await writeAudit(db, { d: function () {} }, { openid: adminOpenid || '', role: 'admin', category: 'business', action: 'home_probe_modify_audit', target_type: 'audit_log', target_id: '', detail: { hours, count: r.data.length }, result: 'ok', client_ip: '', device: 'admin-web', at: Date.now() });
       return makeJson({ ok: true, data: { hours, count: r.data.length, list: r.data.map((a) => ({ action: a.action, openid: a.openid, role: a.role, target_id: a.target_id, result: a.result, created_at: a.created_at })) } });
     } catch (e) {
       return failJson('probe_audit_error', e);

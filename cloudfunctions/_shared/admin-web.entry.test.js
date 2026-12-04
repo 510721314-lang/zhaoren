@@ -217,6 +217,21 @@ test('web: home_probe_system_notice → 未鉴权 401; 鉴权后直查 count', a
   assert.strictEqual(body.data.count, 1);
 });
 
+// 15b. C-P1-2: 探活分支补全量审计留痕 —— R1 调 home_probe_system_notice 成功后 audit_log 应有对应记录
+test('web: C-P1-2 探活成功后 audit_log 留痕(home_probe_system_notice)', async () => {
+  const store = cfgWith(KEY, [ADMIN]);
+  store.system_notice = { n1: { _id: 'n1', type: 'modify_confirm', order_id: 'o1', to_openid: 'u1', read: false, created_at: Date.now(), title: '改期通知' } };
+  const sdk = makeSdk({ openid: '', store });
+  const { statusCode, body } = await run(sdk, apiEvent({ action: 'home_probe_system_notice' }, { 'x-admin-key': KEY }));
+  assert.strictEqual(statusCode, 200);
+  assert.strictEqual(body.ok, true);
+  const aud = (sdk.writes.audit_log || []).map((w) => w.data).find((a) => a && a.action === 'home_probe_system_notice');
+  assert.ok(aud, '探活成功应写 audit_log 留痕');
+  assert.strictEqual(aud.result, 'ok');
+  assert.strictEqual(aud.role, 'admin');
+  assert.strictEqual(aud.detail.count, 1, 'detail 应记录查询结果 count');
+});
+
 // 16. bad-key 限频(评审修复#5): 同进程连续坏 key → 窗口内 gateway_bad_key 留痕封顶 5 条
 test('web: 连续 7 次坏 key → gateway_bad_key 留痕限频至 5 条', async () => {
   const sdk = makeSdk({ openid: '', store: cfgWith(KEY, [ADMIN]) });
