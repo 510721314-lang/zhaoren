@@ -27,6 +27,7 @@ const CORS_ALLOWED_ORIGINS = [
   'http://localhost:5173',
 ];
 // origin 由 main 入口经 AsyncLocalStorage 注入, 跨 await 不丢失、并发请求不串扰
+// @VERIFIED 2026-12-04 已云端验证：C-P3-4 CORS Allow-Origin 白名单反射(白名单内反射 origin + Vary:Origin, 白名单外/无 Origin 不返回), 消除 '*' 任意源跨域读面（依据：FUNCTION-REGISTRY #239）
 function corsHeaders() {
   const origin = String(_corsAls.getStore() || '').trim();
   const h = { 'Access-Control-Allow-Methods': CORS_ALLOW_METHODS, 'Access-Control-Allow-Headers': CORS_ALLOW_HEADERS };
@@ -591,6 +592,7 @@ exports.main = async (event, context) => {
 
   // proxy admin-action: 带 2.5s 超时保护 + 超时降级
   // C-P3-4: 网关唯一注入 __admin_token (已校验), 置于 ...body 之后以覆盖客户端可能伪造的同名字段
+  // @VERIFIED 2026-12-04 已云端验证：C-P3-4 token 由网关唯一注入下游(前端不再传 body token), body 伪造 __admin_token 被覆盖无效, 消除提权面（依据：FUNCTION-REGISTRY #239）
   const proxyData = { ...body, __admin_web_proxy: true, _admin_web_proxy_openid: adminOpenid, _admin_web_proxy_key: cfg.admin_web_key || '', __admin_token: _proxyToken };
   try {
     const r = await withTimeout(cloud.callFunction({ name: 'admin-action', data: proxyData }), PROXY_TIMEOUT_MS);
