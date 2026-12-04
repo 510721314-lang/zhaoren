@@ -106,6 +106,59 @@ test('user_credit_adjust: 用户不存在 → user_not_found', async () => {
   assert.strictEqual(r.code, 'user_not_found');
 });
 
+// user_credit_adjust · 幂等 / CAS / fail-closed（C-P2-9 写操作幂等修复）
+test('user_credit_adjust: 成功路径 → before/after 正确并写 log', async () => {
+  const store = baseStore('dev', [ADMIN]);
+  store.user_account = { u1: { _id: 'u1', openid: TARGET, user_credit_score: 800 } };
+  const sdk = makeSdk({ openid: '', store });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'user_credit_adjust', target_openid: TARGET, delta: 10, reason: '测试加分', score_type: 'user', mock_openid: ADMIN }, {});
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.data.before, 800);
+  assert.strictEqual(r.data.after, 810);
+  assert.ok((sdk.writes.user_account || []).some((w) => w.where && w.data && w.data.user_credit_score === 810), '应更新分值到 810');
+  assert.ok((sdk.writes.credit_score_log || []).some((w) => w.add), '应写 credit_score_log');
+});
+
+test('user_credit_adjust: 60s 内同参数重试 → 幂等不重复扣分', async () => {
+  const store = baseStore('dev', [ADMIN]);
+  store.user_account = { u1: { _id: 'u1', openid: TARGET, user_credit_score: 810 } };
+  store.credit_score_log = { l1: {
+    _id: 'l1', admin_openid: ADMIN, openid: TARGET, score_type: 'user', delta: 10,
+    type: 'admin_adjust', reason: '测试加分', score: 810, is_deleted: false, created_at: Date.now()
+  } };
+  const sdk = makeSdk({ openid: '', store });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'user_credit_adjust', target_openid: TARGET, delta: 10, reason: '测试加分', score_type: 'user', mock_openid: ADMIN }, {});
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.data.idempotent, true);
+  assert.strictEqual(r.data.before, 810, '重读真实当前分值，避免边界推算失真');
+  assert.strictEqual(r.data.after, 810);
+  assert.strictEqual((sdk.writes.user_account || []).length, 0, '幂等命中不得重复写 user_account');
+});
+
+test('user_credit_adjust: CAS 未命中(并发) → credit_conflict', async () => {
+  const store = baseStore('dev', [ADMIN]);
+  store.user_account = { u1: { _id: 'u1', openid: TARGET, user_credit_score: 800 } };
+  const sdk = makeSdk({ openid: '', store, updateCount: 0 });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'user_credit_adjust', target_openid: TARGET, delta: 10, reason: '测试', score_type: 'user', mock_openid: ADMIN }, {});
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, 'credit_conflict');
+});
+
+test('user_credit_adjust: log 写失败 → 回滚分值并返回 credit_log_fail', async () => {
+  const store = baseStore('dev', [ADMIN]);
+  store.user_account = { u1: { _id: 'u1', openid: TARGET, user_credit_score: 800 } };
+  const sdk = makeSdk({ openid: '', store, addReject: (name) => (name === 'credit_score_log' ? new Error('mock log fail') : null) });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'user_credit_adjust', target_openid: TARGET, delta: 10, reason: '测试', score_type: 'user', mock_openid: ADMIN }, {});
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, 'credit_log_fail');
+  const rollback = (sdk.writes.user_account || []).find((w) => w.doc === 'u1' && w.data && w.data.user_credit_score === 800);
+  assert.ok(rollback, 'log 失败应回滚分值到 before');
+});
+
 // user_ban / user_unban
 test('user_ban: 无 target_openid → ban_bad_openid', async () => {
   const sdk = makeSdk({ openid: '', store: baseStore('dev', [ADMIN]) });
