@@ -76,9 +76,9 @@ Page({
         const d = res.data.profile;
         // 资质/荣誉编辑回显: 有待审则用待审(保留已提交未过审内容), 否则用已审快照
         const pick = (pending, snap) => {
-          const p = pending || { titles: [], photos: [] };
-          const s = snap || { titles: [], photos: [] };
-          return (p.titles.length > 0 || p.photos.length > 0) ? p : s;
+          const p = pending || {};
+          const s = snap || {};
+          return ((p.titles || []).length > 0 || (p.photos || []).length > 0) ? p : s;
         };
         const qual = pick(d.qualifications_pending, d.qualifications);
         const hon = pick(d.honors_pending, d.honors);

@@ -115,10 +115,10 @@ function validatePublish(f, ctx) {
   }
   // 需求② 代他人发布: 必填被代发人 + 强制手写签字授权(不做轻量勾选, 服务端强校验同口径)
   if (ctx.publishType === 'proxy') {
-    if (!ctx.proxyName.trim()) errs.push('请填写被代发人姓名');
+    if (!(ctx.proxyName || '').trim()) errs.push('请填写被代发人姓名');
     if (!ctx.proxyRelation) errs.push('请选择与本人的关系');
-    if (ctx.proxyRelation === '其他' && !ctx.proxyRelationNote.trim()) errs.push('请填写关系补充说明（20 字内）');
-    if (!ctx.proxyPhone.trim()) errs.push('请填写被代发人电话');
+    if (ctx.proxyRelation === '其他' && !(ctx.proxyRelationNote || '').trim()) errs.push('请填写关系补充说明（20 字内）');
+    if (!(ctx.proxyPhone || '').trim()) errs.push('请填写被代发人电话');
     else if (!isMobilePhone(ctx.proxyPhone)) errs.push('请填写正确的手机号');
     if (!ctx.proxyAuthChecked) errs.push('请完成《委托授权书》手写签字确认');
   }

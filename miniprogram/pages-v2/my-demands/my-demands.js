@@ -50,7 +50,8 @@ Page({
   loadList(done) {
     this.setData({ loading: true });
     callCloud('demand-publish', { action: 'my_demands' }).then((r) => {
-      const list = ((r.ok && r.data && r.data.list) || []).map((d) => {
+      if (!r.ok || !r.data) { this.setData({ loading: false }); return; } // P3-01: 接口失败不落空列表, 复用网络异常重试态
+      const list = (r.data.list || []).map((d) => {
         const scene = getScene(d.scene) || {};
         const style = STATUS_STYLE[d.status] || STATUS_STYLE.expired;
         return {

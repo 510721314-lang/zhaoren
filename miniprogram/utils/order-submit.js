@@ -185,11 +185,11 @@ function onModifyReject(page) {
 
 function onCancel(page) {
   const that = page;
-  const tier = page.data.cancelTiers[page.data.currentCancelIdx];
-  const ruleLines = page.data.cancelTiers.map((t) => `· ${t.label}：退款${t.rate * 100}%`).join('\n');
+  const tier = (page.data.cancelTiers || [])[page.data.currentCancelIdx] || null;
+  const ruleLines = (page.data.cancelTiers || []).map((t) => `· ${t.label}：退款${t.rate * 100}%`).join('\n');
   page._modal({
     title: '取消订单',
-    content: `退款规则：\n${ruleLines}\n\n当前适用：${tier.label}，退款${tier.rate * 100}%`,
+    content: `退款规则：\n${ruleLines}\n\n当前适用：${tier ? tier.label : '默认规则'}，退款${tier ? tier.rate * 100 : 0}%`,
     confirmText: '确认取消',
     confirmColor: '#fa5151',
     fail: () => wx.showToast({ title: '弹窗调用失败', icon: 'none' }),

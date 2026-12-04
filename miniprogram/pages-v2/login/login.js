@@ -44,7 +44,7 @@ Page({
 
   peekExistingUser() {
     callCloud('user-login', { action: 'peek_login' }).then((r) => {
-      if (!r.ok || !r.data || !r.data.found) return;
+      if (!r.ok || !r.data || !r.data.found || !r.data.user) return;
       const u = r.data.user;
       this.setData({ age: u.age || null });
     });
