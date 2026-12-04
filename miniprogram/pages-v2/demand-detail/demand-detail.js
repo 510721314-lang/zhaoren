@@ -305,7 +305,7 @@ Page({
           callCloud('demand-publish', { action: 'cancel', demand_id: this.data.demand._id }).then((rr) => {
             if (rr.ok) {
               wx.showToast({ title: '需求已取消', icon: 'none' });
-              setTimeout(() => wx.navigateBack(), 800);
+              setTimeout(() => wx.navigateBack({ fail: () => wx.redirectTo({ url: '/pages-v2/square/square', fail: () => wx.showToast({ title: '需求已取消', icon: 'none' }) }) }), 800);
             } else {
               wx.showToast({ title: rr.msg || '取消失败', icon: 'none' });
             }

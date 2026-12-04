@@ -735,7 +735,7 @@ Page({
   // 需求B 二期(2026-10-14): 需求方到场定位确认(仅"确认"时要求定位; 不点不拦主流程)
   onUserConfirm() {
     const that = this;
-    wx.showModal({
+    this._modal({
       title: '确认我已到场',
       content: '将获取你的实时位置并记录到场确认(仅本次确认时要求定位)',
       confirmText: '确认',
@@ -811,7 +811,7 @@ Page({
   onSos() {
     const that = this;
     const alreadyActive = this.data.safety && this.data.safety.active_sos;
-    wx.showModal({
+    this._modal({
       title: '🆘 紧急求助',
       content: alreadyActive
         ? '你已有进行中的求助。可直接拨打紧急联系人或 110/120，无需重复求助。'
@@ -1211,7 +1211,7 @@ Page({
   },
   onToPartial() {
     const that = this;
-    wx.showModal({
+    this._modal({
       title: '确认转部分完成',
       content: '转部分完成后将按实际比例结算',
       confirmText: '确认',
@@ -1231,7 +1231,7 @@ Page({
   // S4 比例确认
   onRatioConfirm() {
     const that = this;
-    wx.showModal({
+    this._modal({
       title: '确认费用比例',
       content: '确认后订单进入评价期',
       confirmText: '确认',

@@ -40,7 +40,8 @@ Page({
   },
 
   resetLoadMore(done) {
-    this.setData({ list: [], page: 0, hasMore: true, loaded: false, empty: false });
+    this.__loadToken = (this.__loadToken || 0) + 1; // 刷新版本号: 丢弃在途旧请求结果, 防覆盖
+    this.setData({ list: [], page: 0, hasMore: true, loaded: false, empty: false, loading: false });
     this.loadMore(done);
   },
 
@@ -49,8 +50,10 @@ Page({
     if (this.data.loading) { if (done) done(); return; }
     if (!this.data.hasMore) { if (done) done(); return; }
     this.setData({ loading: true });
+    const token = this.__loadToken || 0;
     const page = this.data.page + 1;
     callCloud('home-action', { action: 'nearby', page, page_size: this.data.pageSize }).then((r) => {
+      if (token !== this.__loadToken) return; // 过期请求丢弃(刷新版本号变更), 不覆盖新结果
       if (r.ok && r.data) {
         const list = (this.data.list || []).concat(r.data.list || []);
         this.setData({

@@ -1145,7 +1145,7 @@ Page({
             wx.navigateBack({ fail: () => {
               wx.redirectTo({
                 url: `/pages-v2/demand-detail/demand-detail?id=${demandId}`,
-                fail: () => wx.showToast({ title: '跳转失败', icon: 'none' })
+                fail: () => { wx.showToast({ title: '跳转失败', icon: 'none' }); this.setData({ publishing: false }); }
               });
             }});
           } else {
@@ -1154,7 +1154,7 @@ Page({
               fail: () => {
                 wx.switchTab({
                   url: '/pages-v2/square/square',
-                  fail: () => wx.showToast({ title: '发布成功，请在广场查看', icon: 'none' })
+                  fail: () => { wx.showToast({ title: '发布成功，请在广场查看', icon: 'none' }); this.setData({ publishing: false }); }
                 });
               }
             });
