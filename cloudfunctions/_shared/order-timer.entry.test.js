@@ -261,4 +261,63 @@ test('deadline 耗尽 → skipped=[deadline] 且扫描段零执行', async () =>
   assert.strictEqual((sdk.writes.order_main || []).length, 0, '20 分钟超时的 S1 单不应被处理(全段闸住)');
 });
 
+// C-P2-5 层2 补偿重试: audit_log 有 result=fail 的 eval_reward_grant 记录, 订单未写标记 → 重试补发
+test('reward_compensate: fail 审计记录 → 重试补发并写 eval_reward_at 标记', async () => {
+  const now = Date.now();
+  const store = baseStore(
+    { R1: ord('R1', 'S5', { user_openid: USER, partner_openid: PARTNER }) },  // 无 eval_reward_at
+    {
+      admin_config: { global: { env: 'dev', dev_until: now + 2 * H, admin_openids: [ADMIN],
+        eval_reward_user_fen: 100, eval_reward_user_credit: 10,
+        eval_reward_partner_fen: 100, eval_reward_partner_credit: 10 } },
+      audit_log: { al1: { _id: 'al1', action: 'eval_reward_grant', result: 'fail', target_id: 'R1', openid: USER, at: now - 1 * D } },
+      user_account: { u1: { _id: 'u1', openid: USER, user_credit_score: 800 }, p1: { _id: 'p1', openid: PARTNER, partner_credit_score: 800 } }
+    }
+  );
+  // docUpdateWritesBack: 让 grantEvalRewards 的 where.update 回写 store, rewardCompensate 回读标记判成功
+  const sdk = makeSdk({ openid: ADMIN, store, docUpdateWritesBack: true });
+  const { main } = loadIndex(sdk);
+  const r = await main({}, {});
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.data.reward_compensate.scanned, 1, '扫到 1 条 fail 记录');
+  assert.strictEqual(r.data.reward_compensate.retried, 1);
+  assert.strictEqual(r.data.reward_compensate.succeeded, 1, '重试补发成功(回读标记存在)');
+  assert.strictEqual(r.data.reward_compensate.skipped, 0);
+  assert.strictEqual(r.data.reward_compensate.failed, 0);
+  // 标记写入: where.update CAS(仅当 eval_reward_at 不存在)
+  const mark = (sdk.writes.order_main || []).find((w) => w.where && w.where._id === 'R1' && w.data && w.data.eval_reward_at);
+  assert.ok(mark, '应写 order_main.eval_reward_at 标记');
+  // 双侧各 1 条 mock 现金流水(grantOne 现金判重: 无历史 → 补发)
+  const pays = (sdk.writes.pay_transaction || []).filter((w) => w.data && w.data.type === 'eval_reward');
+  assert.strictEqual(pays.length, 2, '用户 + 耍伴各 1 条 mock 现金流水');
+  // 成功留痕: 新写一条 result=ok 审计
+  const okAudit = (sdk.writes.audit_log || []).find((w) => w.data && w.data.action === 'eval_reward_grant' && w.data.result === 'ok');
+  assert.ok(okAudit, '应写一条 result=ok 的 eval_reward_grant 审计');
+});
+
+// C-P2-5 层2 补偿重试: 订单已写 eval_reward_at 标记 → 幂等跳过, 不重复发放/通知/审计
+test('reward_compensate: 已写标记 → skipped 不重复发放', async () => {
+  const now = Date.now();
+  const store = baseStore(
+    { R2: ord('R2', 'S5', { user_openid: USER, partner_openid: PARTNER, eval_reward_at: now - 2 * D }) },
+    {
+      admin_config: { global: { env: 'dev', dev_until: now + 2 * H, admin_openids: [ADMIN],
+        eval_reward_user_fen: 100, eval_reward_partner_fen: 100 } },
+      audit_log: { al2: { _id: 'al2', action: 'eval_reward_grant', result: 'fail', target_id: 'R2', openid: USER, at: now - 1 * D } }
+    }
+  );
+  const sdk = makeSdk({ openid: ADMIN, store, docUpdateWritesBack: true });
+  const { main } = loadIndex(sdk);
+  const r = await main({}, {});
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.data.reward_compensate.scanned, 1);
+  assert.strictEqual(r.data.reward_compensate.skipped, 1, '已标记应跳过');
+  assert.strictEqual(r.data.reward_compensate.retried, 0);
+  assert.strictEqual(r.data.reward_compensate.succeeded, 0);
+  // 不重复发放: 无现金流水 / 无标记写入
+  assert.strictEqual((sdk.writes.pay_transaction || []).length, 0, '不应重复发现金');
+  const mark = (sdk.writes.order_main || []).find((w) => w.where && w.where._id === 'R2' && w.data && w.data.eval_reward_at);
+  assert.strictEqual(mark, undefined, '不应重复写标记');
+});
+
 test.after(() => { Module._load = origLoad; });

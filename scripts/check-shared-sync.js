@@ -20,6 +20,8 @@ const SYNC_MAP = {
   // G3 超时前提醒纯规则(S2_6/S3_6 窗口内 2 次, 2026-10-20): 规范源 → order-timer 本地副本
   'timeout_remind_rules.js': ['order-timer'],
   'credit_rules.js': ['evaluation-submit', 'order-timer'],
+  // 评价激励发放(C-P2-5 层1/层2): evaluation-submit 评价流程发放 + order-timer 补偿重试共用
+  'eval_reward_grant.js': ['evaluation-submit', 'order-timer'],
   // 场景中文名兜底映射(批3.1 单一源): 此前 8 处手抄副本, 收敛为一份常量 + 各函数副本
   'scene_meta.js': ['payment-mock', 'im-send', 'im-conv', 'demand-publish', 'order-action', 'admin-action', 'home-action'],
   // 手机号加密存储 + 确定性查询键(P0-3 整改): user-login 写入/查询, demand-publish/admin-action 读取真号,
@@ -36,7 +38,9 @@ const SYNC_MAP = {
     'order-action', 'order-create', 'partner-action', 'payment-mock', 'safety-report', 'user-login',
     'admin-web',
     // #4 全修(2026-11-14): generate_admin_web_key 补审计留痕, init-db 引入规范源副本(与 sync-audit.ps1 $dirs 同步登记)
-    'init-db'
+    'init-db',
+    // C-P2-5 层2: order-timer 补偿重试写 eval_reward_grant 审计留痕
+    'order-timer'
   ],
   // 密码/身份安全策略纯函数(2026-10-13 纳入): 密码登录防爆破锁定 + 紧急联系人冷却 + bootstrap CAS
   'security_policy.js': ['user-login', 'init-db', 'admin-action', 'admin-web'],

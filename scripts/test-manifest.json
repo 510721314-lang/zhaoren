@@ -699,7 +699,9 @@
     "账号停用到期 → account_restored=1",
     "爽约申诉举证逾期 → no_show_overdue=1 且仅标记不裁定",
     "S2 过约定开始 30 分钟 → no_show_guide=1 且双方各 1 条站内信",
-    "deadline 耗尽 → skipped=[deadline] 且扫描段零执行"
+    "deadline 耗尽 → skipped=[deadline] 且扫描段零执行",
+    "reward_compensate: fail 审计记录 → 重试补发并写 eval_reward_at 标记",
+    "reward_compensate: 已写标记 → skipped 不重复发放"
   ],
   "cloudfunctions/_shared/order-view.test.js": [
     "pad 补零",

@@ -10,9 +10,9 @@
 
 | 项 | 值 |
 |---|---|
-| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1278 用例 0 fail / 110 known-evolution |
+| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1280 用例 0 fail / 110 known-evolution（2026-12-03 C-P2-5 层2 +2 用例刷新） |
 | `_shared` 同步门禁 | ALL OK |
-| 空 catch 基线 | **200 处**（C 类有意设计 190 / B 类 10 维持不修；2026-11-26 刷新对齐活水位，baseline generated_at=2026-11-25，原基线 204） |
+| 空 catch 基线 | **201 处**（C 类有意设计 191 / B 类 10 维持不修；2026-12-04 刷新：C-P2-5 层2 给 order-timer 补 audit.js 副本 +1，baseline generated_at=2026-12-04，原基线 200） |
 | 体验版 | **v1.6.34**（HEAD `05bec716` 即上传前基线；代码基线 `61f2cb75`；已推送，deploy-log 实证；包体 891.2KB / 主包 680.1KB < 2MB；2026-11-29 真机验收通过） |
 | 规则配额 | inject 18805B / 余量 651B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-11-29 同步 §48 新增后水位 + refresh baseline 修漂移） |
 
@@ -24,7 +24,7 @@
 
 | # | 负债 | 分类 | 证据 | 影响 | 状态 | 触发条件 |
 |---|---|---|---|---|---|---|
-| **P3-1** | 空 catch 基线 200 处（A 高危 4 已修 / B 批 1/2/3 共 50 已修 / C 有意设计 190 不修 / B 剩余 10 维持不修） | 卫生/安全余量 | `scripts/silent-catch-baseline.json`（路径已从 _shared 迁至 scripts）；基线 254→200（2026-11-26 刷新对齐活水位：generated_at=2026-11-26，增量门只增不减） | 资金链/通知链已收口；前端批 4（~190 处容错类）2026-11-17 裁定不修 | 已分级维持 | B 类剩余 10 处「触碰对应函数时顺带修」 |
+| **P3-1** | 空 catch 基线 201 处（A 高危 4 已修 / B 批 1/2/3 共 50 已修 / C 有意设计 191 不修 / B 剩余 10 维持不修；2026-12-04 +1 为 order-timer 补 audit.js 副本） | 卫生/安全余量 | `scripts/silent-catch-baseline.json`（路径已从 _shared 迁至 scripts）；基线 254→201（2026-12-04 刷新对齐活水位：generated_at=2026-12-04，增量门只增不减） | 资金链/通知链已收口；前端批 4（~190 处容错类）2026-11-17 裁定不修 | 已分级维持 | B 类剩余 10 处「触碰对应函数时顺带修」 |
 | **P3-14b** | `bootstrap.js` take 链 `navigateTo` 的 `fail: () => {}` 静默 | UI/跳转兜底 | `miniprogram/utils/bootstrap.js` take 链内 | 栈满仅丢一次跳转 | **已批准零代码豁免** | 触碰该文件时同修 |
 | **P3-26** | 单号/流水号日期前缀旧 UTC getter | 时区 | 原 `payment-mock/index.js:46` / `order-create/index.js:123` / `demand-publish/index.js:187` / `admin-action/index.js:237` | 北京 00:00–07:59 建单前缀为前一日 | **✅ 已修并部署（2026-11-09）**；云端实证 2026-11-13 凌晨 3 条 + **2026-11-25 复测 order_main 修复后（≥11-09）凌晨建单 5/5 前缀全部匹配北京时间**（修复前 14 条仅 8 条匹配，旧 bug 对照） | **已验证（云端实证）**；真机抽验可选（低优先级） |
 | **P3-38** | `confirm-flow.js` 545 非空行（总 566 行）≈ chat.js 670 的 81%，逼近巨页阈值 | 结构性 | `miniprogram/utils/confirm-flow.js` 545 非空行（2026-11-25 实测，原台账 549 已过时） | 继续堆叠会重现巨页问题（换文件） | **登记不动作（2026-11-12 双代理 B#4）** | 文件膨胀至 700+ 行 / 阶段 B 前评估 |

@@ -15,6 +15,9 @@ const db = cloud.database();
 const _ = db.command;
 const col = (n) => db.collection(n);
 const log = require('./logger');
+const { writeAudit } = require('./audit');
+// 评价激励发放(规范源 _shared/eval_reward_grant.js, 修改后跑 sync-eval-reward-grant.ps1): C-P2-5 层2 补偿重试复用
+const { grantEvalRewards } = require('./eval_reward_grant');
 const { getGlobalConfig } = require('./config_cache');  // 2026-10-28 用量治理: admin_config 进程内 30s 缓存(规范源 _shared/config_cache.js)
 // Wave1 状态机单源(规范源 _shared/order_state.js, 修改后跑 sync-order-state.ps1): CAS 语义收敛
 const { casTransition } = require('./order_state');
@@ -210,6 +213,39 @@ async function errorScan(now, cfg, adminOpenids) {
   await col('admin_config').doc('global').update({ data: curPatch })
     .catch((e) => log.w('error_scan cursor write fail:', (e && e.message) || e));
   return { issue_count: issueCount, severity, issues, pushed, suppressed: issueCount > 0 && !pushed };
+}
+
+// ───────── C-P2-5 层2: 评价激励补偿重试扫描 ─────────
+// 扫描 audit_log 中 result=fail 的 eval_reward_grant 记录, 对未写 eval_reward_at 标记的订单重试发放。
+// 幂等靠层1 grantEvalRewards: grantOne 现金/信用分各自判重(已发跳过、未发补发); 双侧成功才写标记。
+// audit_log 是不可变哈希链, 不能改旧记录 → 靠 order_main.eval_reward_at 是否存在去重(已成功则跳过)。
+// 持续失败 → 每 5min 重试直到成功; 重试仍 fail 会再写一条 audit_log → error_scan 下个窗口告警推管理员。
+async function rewardCompensate(now, cfg) {
+  const out = { scanned: 0, retried: 0, succeeded: 0, failed: 0, skipped: 0 };
+  let fails = [];
+  try {
+    const since = now - 7 * 86400 * 1000;
+    const r = await col('audit_log').where({ action: 'eval_reward_grant', result: 'fail', at: _.gt(since) })
+      .orderBy('at', 'asc').limit(50).get();
+    fails = (r && r.data) || [];
+  } catch (e) { log.d(`reward_compensate scan fail: ${e.message}`); return out; }
+  out.scanned = fails.length;
+  const orderIds = [...new Set(fails.map((f) => f && f.target_id).filter(Boolean))];
+  const deps = { db, col, _, log, writeAudit, getConfig: async () => cfg };
+  for (const orderId of orderIds) {
+    try {
+      const o = await col('order_main').doc(orderId).get();
+      const order = o && o.data;
+      // 已写标记 → 已补偿成功(或评价流程已发放), 跳过避免重复触发通知/审计
+      if (!order || order.eval_reward_at) { out.skipped++; continue; }
+      out.retried++;
+      await grantEvalRewards(deps, order, now);
+      // 判定成功: 重试后轮询标记(grantEvalRewards 双侧成功才写标记)
+      const chk = await col('order_main').doc(orderId).get();
+      if (chk && chk.data && chk.data.eval_reward_at) out.succeeded++; else out.failed++;
+    } catch (e) { log.w(`reward_compensate retry fail(${orderId}): ${e.message}`); out.failed++; }
+  }
+  return out;
 }
 
 // ───────── audit_log 留存清理(P2): 每日 UTC 19 点(≈北京 03:00)删除 90 天前 audit_log ─────────
@@ -669,6 +705,11 @@ exports.main = async (event, context) => {
   try { errorScanResult = await errorScan(now, cfg, adminOpenids); }
   catch (e) { log.d(`error_scan fail: ${e.message}`); }
 
+  // ───────── 5.1 评价激励补偿重试(C-P2-5 层2): 扫描 audit_log fail 记录, 幂等补发评价激励 ─────────
+  let rewardCompensateResult = null;
+  try { if (hasTime()) rewardCompensateResult = await rewardCompensate(now, cfg); }
+  catch (e) { log.d(`reward_compensate fail: ${e.message}`); }
+
   // ───────── 6. audit_log 留存清理(P2, 每日 UTC 19 点, 默认 dry-run) ─────────
   let auditPruneResult = null;
   try { auditPruneResult = await auditPrune(now, cfg); }
@@ -687,6 +728,7 @@ exports.main = async (event, context) => {
       dev_revert: devRevert,
       sessions_pruned: sessionsPruned,
       error_scan: errorScanResult,
+      reward_compensate: rewardCompensateResult,
       audit_prune: auditPruneResult,
       demand_notify: demandNotify,
       urge_remind: urgeRemind,
