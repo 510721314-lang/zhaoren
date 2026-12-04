@@ -222,6 +222,13 @@ const badKeyLimited = makeRateLimiter(5, 10 * 60 * 1000);     // bad-key 留痕:
 const loginFailLimited = makeRateLimiter(5, 10 * 60 * 1000); // admin_login_fail 留痕: 5 条/10min·IP(N1)
 function clientIpOf(req) {
   const h = (req && req.headers) || {};
+  // C-P3-5: CloudBase 网关统一从 X-Real-IP 读取客户端源 IP, 云开发接入下由网关链路写入,
+  // 客户端无法控制该取值(官方文档: 自定义域名 → 关于客户端源 IP)。
+  // 优先级: X-Real-IP(可信) > X-Original-Forwarded-For(网关保留的原始链) > X-Forwarded-For(兜底, 可伪造)
+  const real = String(h['x-real-ip'] || '').trim();
+  if (real) return real;
+  const orig = String(h['x-original-forwarded-for'] || '').split(',')[0].trim();
+  if (orig) return orig;
   return String(h['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
 }
 

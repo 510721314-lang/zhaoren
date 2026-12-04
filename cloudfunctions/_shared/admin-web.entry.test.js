@@ -228,6 +228,21 @@ test('web: 连续 7 次坏 key → gateway_bad_key 留痕限频至 5 条', async
   assert.strictEqual(ev.length, 5, '窗口内最多留痕 5 条, 防公网刷库放大用量');
 });
 
+// 16b. C-P3-5: 限频 key 取可信 X-Real-IP(网关注入不可伪造), 客户端换 X-Forwarded-For 不绕过
+test('web: C-P3-5 固定 X-Real-IP + 换 XFF → bad-key 留痕仍封顶 5 条', async () => {
+  const sdk = makeSdk({ openid: '', store: cfgWith(KEY, [ADMIN]) });
+  const { main } = loadIndex(sdk); // 单次加载, 复用同一内存限频窗口
+  for (let i = 0; i < 7; i++) {
+    await main(apiEvent(
+      { action: 'list_orders' },
+      { 'x-admin-key': 'wrong_key', 'x-real-ip': '1.1.1.1', 'x-forwarded-for': `9.9.9.${i}` }
+    ), {});
+  }
+  const ev = (sdk.writes.platform_event || []).filter((w) => w.data.type === 'gateway_bad_key');
+  // 若 key 取可伪造的 XFF, 每次 key 不同不会限频 → 会写 7 条; 取 X-Real-IP 才封顶 5
+  assert.strictEqual(ev.length, 5, '限频 key 取 X-Real-IP(不可伪造), 换 XFF 不绕过');
+});
+
 // 17. admin_login 失败留痕限频(同步审核 N1): 免 key 端点连续失败 → P1 admin_login_fail 留痕封顶 5 条
 test('web: 连续 7 次 admin_login 失败 → admin_login_fail 留痕限频至 5 条', async () => {
   const sdk = makeSdk({ openid: '', store: cfgWith(KEY, [ADMIN]) });
