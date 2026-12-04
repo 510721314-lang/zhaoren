@@ -333,3 +333,28 @@ test('web: seed_* 12 action → SEED_MAP 全量映射代理 zz-seed-orders', asy
     assert.strictEqual(body.__data.__admin_web_proxy, true, '携代理握手键');
   }
 });
+
+// 23. C-P3-6: 文本扩展名正常 200（守护现有静态服务不回归，body 非 JSON 故直调 main 不用 run）
+test('web: C-P3-6 GET /index.html → 200 text/html（文本路径不回归）', async () => {
+  const { main } = loadIndex(makeSdk({ openid: '', store: cfgWith(KEY, [ADMIN]) }));
+  const r = await main({ requestContext: {}, path: '/index.html', httpMethod: 'GET', headers: {}, query: {} }, {});
+  assert.strictEqual(r.statusCode, 200);
+  const ct = r.headers['Content-Type'] || r.headers['content-type'] || '';
+  assert.ok(ct.startsWith('text/html'), 'Content-Type 应为 text/html，实际: ' + ct);
+  assert.ok(typeof r.body === 'string' && r.body.length > 0, 'body 应为非空字符串');
+});
+
+// 24. C-P3-6: 二进制扩展名 → 415 拒绝（防 utf-8 静默损坏；网关不支持 isBase64Encoded:true）
+test('web: C-P3-6 GET 二进制 png → 415 拒绝', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const bin = path.join(__dirname, '../admin-web/public/_cp36_bin.png');
+  fs.writeFileSync(bin, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])); // PNG 签名
+  try {
+    const { main } = loadIndex(makeSdk({ openid: '', store: cfgWith(KEY, [ADMIN]) }));
+    const r = await main({ requestContext: {}, path: '/_cp36_bin.png', httpMethod: 'GET', headers: {}, query: {} }, {});
+    assert.strictEqual(r.statusCode, 415);
+  } finally {
+    if (fs.existsSync(bin)) fs.unlinkSync(bin);
+  }
+});

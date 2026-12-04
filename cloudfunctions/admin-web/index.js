@@ -39,6 +39,8 @@ const MIME = {
   '.ico':  'image/x-icon',
   '.map':  'application/json; charset=utf-8',
 };
+// 可安全按 utf-8 读取的文本扩展名；其余为二进制，网关不支持 base64 下发(isBase64Encoded:true 会 400)，显式拒绝避免静默损坏
+const TEXT_EXTS = new Set(['.html', '.js', '.css', '.svg', '.json', '.map', '.txt']);
 
 // 静态文件索引: 请求路径('/index.html'、'/assets/xx.js') → 运行时绝对路径
 // 兼容两种部署布局:
@@ -87,6 +89,9 @@ function serveStatic(urlPath) {
     if (!fs.statSync(abs).isFile()) return { statusCode: 404, headers: { ...CORS_HEADERS }, body: 'not found: ' + urlPath };
     const ext = path.extname(abs).toLowerCase();
     const contentType = MIME[ext] || 'application/octet-stream';
+    if (!TEXT_EXTS.has(ext)) {
+      return { statusCode: 415, headers: { ...CORS_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }, body: 'binary asset not supported via admin-web gateway: ' + ext };
+    }
     return { statusCode: 200, headers: { ...CORS_HEADERS, 'Content-Type': contentType }, body: fs.readFileSync(abs, 'utf-8') };
   } catch (e) {
     return { statusCode: 404, headers: { ...CORS_HEADERS }, body: 'not found: ' + urlPath };

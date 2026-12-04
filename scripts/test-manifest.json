@@ -266,7 +266,9 @@
     "web: home_probe_square → 代理 home-action + limit 钳制",
     "web: home_probe_modify_audit → 直查 count",
     "web: init_db → 代理 init-db + __init_db_action 透传",
-    "web: seed_* 12 action → SEED_MAP 全量映射代理 zz-seed-orders"
+    "web: seed_* 12 action → SEED_MAP 全量映射代理 zz-seed-orders",
+    "web: C-P3-6 GET /index.html → 200 text/html（文本路径不回归）",
+    "web: C-P3-6 GET 二进制 png → 415 拒绝"
   ],
   "cloudfunctions/_shared/blog-action.entry.test.js": [
     "blog publish: 正常账号 → 发布成功",
