@@ -245,7 +245,7 @@
     "content_detail: 返回正文 md；缺参/不存在 → 明确失败码"
   ],
   "cloudfunctions/_shared/admin-web.entry.test.js": [
-    "web: OPTIONS preflight → 204 + CORS 头",
+    "web: OPTIONS preflight → 204 + 白名单 Origin 反射(C-P3-4)",
     "web: GET /health → 200 ok(免鉴权)",
     "web: GET /api → 404 not_found",
     "web: POST /api 缺 action → 400 no_action",
@@ -254,8 +254,8 @@
     "web: bootstrap 时非建钥动作 → 401 key_not_initialized",
     "web: bootstrap 建钥动作 → 放行转发 init-db",
     "web: admin_login 免 key → 非 401",
-    "web: 有效 X-Admin-Token + body token 一致 → 放行转发 admin-action",
-    "web: C-P0-1 有效 token 省略 body token → 401 token_mismatch",
+    "web: 有效 X-Admin-Token → 放行转发 + 网关注入 __admin_token(C-P3-4)",
+    "web: C-P3-4 省略 body token → 放行且网关注入已校验 token(防提权)",
     "web: C-P0-2 R2 调 generate_admin_web_key → 403 role_forbidden",
     "web: 无效 token + 有效 key → 回退放行",
     "web: 已鉴权未知 action → 转发 admin-action",

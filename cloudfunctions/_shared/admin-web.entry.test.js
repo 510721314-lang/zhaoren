@@ -46,11 +46,20 @@ async function run(sdk, event) {
   return { statusCode: r.statusCode, body: JSON.parse(r.body || '{}'), headers: r.headers || {} };
 }
 
-// 1. CORS preflight
-test('web: OPTIONS preflight → 204 + CORS 头', async () => {
-  const { statusCode, headers } = await run(makeSdk({ openid: '' }), { requestContext: {}, path: '/api', httpMethod: 'OPTIONS', headers: {}, query: {} });
-  assert.strictEqual(statusCode, 204);
-  assert.strictEqual(headers['Access-Control-Allow-Origin'] || headers['access-control-allow-origin'], '*');
+// 1. CORS preflight (C-P3-4: Allow-Origin 从 '*' 收敛为白名单反射)
+test('web: OPTIONS preflight → 204 + 白名单 Origin 反射(C-P3-4)', async () => {
+  const { main } = loadIndex(makeSdk({ openid: '' }));
+  // 白名单内: localhost:5173 → 反射 Allow-Origin + Vary
+  const rIn = await main({ requestContext: {}, path: '/api', httpMethod: 'OPTIONS', headers: { origin: 'http://localhost:5173' }, query: {} }, {});
+  assert.strictEqual(rIn.statusCode, 204);
+  assert.strictEqual(rIn.headers['Access-Control-Allow-Origin'], 'http://localhost:5173');
+  assert.strictEqual(rIn.headers['Vary'], 'Origin');
+  // 白名单外 / 无 Origin: 不返回 Allow-Origin → 浏览器拦截跨域读
+  const rOut = await main({ requestContext: {}, path: '/api', httpMethod: 'OPTIONS', headers: { origin: 'https://evil.example' }, query: {} }, {});
+  assert.strictEqual(rOut.statusCode, 204);
+  assert.ok(!('Access-Control-Allow-Origin' in rOut.headers), '白名单外不得返回 Allow-Origin');
+  const rNone = await main({ requestContext: {}, path: '/api', httpMethod: 'OPTIONS', headers: {}, query: {} }, {});
+  assert.ok(!('Access-Control-Allow-Origin' in rNone.headers), '无 Origin 不得返回 Allow-Origin');
 });
 
 // 2. 健康检查免鉴权
@@ -120,26 +129,29 @@ test('web: admin_login 免 key → 非 401', async () => {
   assert.notStrictEqual(statusCode, 401);
 });
 
-// 10. 有效会话令牌 + body __admin_token 一致 → proxy 转发 admin-action（C-P0-1 后正常前端契约）
-test('web: 有效 X-Admin-Token + body token 一致 → 放行转发 admin-action', async () => {
+// 10. 有效会话令牌 → proxy 转发 admin-action; C-P3-4: body 不再传 token, 网关唯一注入 __admin_token
+test('web: 有效 X-Admin-Token → 放行转发 + 网关注入 __admin_token(C-P3-4)', async () => {
   const store = cfgWith(KEY, [ADMIN]);
   store.admin_web_sessions = { tok_ok: { expires_at: Date.now() + 60000, is_deleted: false, account: 'admin1' } };
   store.admin_accounts = { a1: { account: 'admin1', role: 'R1', is_deleted: false, status: 'active' } };
   const sdk = makeSdk({ openid: '', store });
-  const { statusCode, body } = await run(sdk, apiEvent({ action: 'list_orders', __admin_token: 'tok_ok' }, { 'x-admin-token': 'tok_ok' }));
+  // body 故意不传 __admin_token (前端 C-P3-4 后已移除), 验证网关仍注入
+  const { statusCode, body } = await run(sdk, apiEvent({ action: 'list_orders' }, { 'x-admin-token': 'tok_ok' }));
   assert.strictEqual(statusCode, 200);
   assert.strictEqual(body.__proxied, 'admin-action');
+  assert.strictEqual(body.__data.__admin_token, 'tok_ok', '网关应唯一注入已校验 token, 不依赖 body');
 });
 
-// 10b. C-P0-1 防提权: 有效会话但省略 body __admin_token → 401 token_mismatch（不让下游 admin-action 落默认 R1）
-test('web: C-P0-1 有效 token 省略 body token → 401 token_mismatch', async () => {
+// 10b. C-P3-4 防提权: 有效会话省略 body __admin_token → 放行, 网关注入已校验 token (下游解析真实角色 R2, 不落默认 R1)
+test('web: C-P3-4 省略 body token → 放行且网关注入已校验 token(防提权)', async () => {
   const store = cfgWith(KEY, [ADMIN]);
   store.admin_web_sessions = { tok_r2: { expires_at: Date.now() + 60000, is_deleted: false, account: 'r2user' } };
   store.admin_accounts = { a2: { account: 'r2user', role: 'R2', is_deleted: false, status: 'active' } };
   const sdk = makeSdk({ openid: '', store });
-  const { statusCode, body } = await run(sdk, apiEvent({ action: 'config_set' }, { 'x-admin-token': 'tok_r2' }));
-  assert.strictEqual(statusCode, 401);
-  assert.strictEqual(body.code, 'token_mismatch');
+  const { statusCode, body } = await run(sdk, apiEvent({ action: 'list_orders' }, { 'x-admin-token': 'tok_r2' }));
+  assert.strictEqual(statusCode, 200);
+  assert.strictEqual(body.__proxied, 'admin-action');
+  assert.strictEqual(body.__data.__admin_token, 'tok_r2', '网关注入已校验 token, 下游解析 R2 而非默认 R1');
 });
 
 // 10c. C-P0-2: R2 会话调网关本地高危分支 → 403 role_forbidden（绕过 admin-action RBAC 的本地分支收紧）

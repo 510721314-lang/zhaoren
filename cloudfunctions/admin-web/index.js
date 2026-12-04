@@ -15,11 +15,27 @@ const { admin_login: adminLoginShared, admin_logout: adminLogoutShared } = requi
 // (复核整改 2026-10-19) 审计镜像需要: 与 admin-action 同构, P2 级事件镜像写 audit_log
 const { writeAudit } = require('./audit');
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type,X-Admin-Key,X-Admin-Token',
-};
+// C-P3-4(2026-12-04): CORS Allow-Origin 从 '*' 收敛为白名单反射。
+// 生产前端与网关同域, 同源请求不受 CORS 影响; 白名单仅服务本地 dev / 远程调试等跨域源。
+// 自定义域名若绑定到本网关则同源, 无需在此登记; 仅非网关源的跨域调用方需加入。
+const { AsyncLocalStorage } = require('async_hooks');
+const _corsAls = new AsyncLocalStorage();
+const CORS_ALLOW_METHODS = 'GET,POST,OPTIONS';
+const CORS_ALLOW_HEADERS = 'Content-Type,X-Admin-Key,X-Admin-Token';
+const CORS_ALLOWED_ORIGINS = [
+  'https://cloud1-d9gkefwcp5c777088-1482004365.ap-shanghai.app.tcloudbase.com',
+  'http://localhost:5173',
+];
+// origin 由 main 入口经 AsyncLocalStorage 注入, 跨 await 不丢失、并发请求不串扰
+function corsHeaders() {
+  const origin = String(_corsAls.getStore() || '').trim();
+  const h = { 'Access-Control-Allow-Methods': CORS_ALLOW_METHODS, 'Access-Control-Allow-Headers': CORS_ALLOW_HEADERS };
+  if (origin && CORS_ALLOWED_ORIGINS.indexOf(origin) >= 0) {
+    h['Access-Control-Allow-Origin'] = origin;
+    h['Vary'] = 'Origin';
+  }
+  return h;
+}
 
 // [2026-11-24 W3 评审修复] 网关护栏 3000→15000: 函数超时实际 20s(实测 tcb fn detail), 原 2.5s 代理窗口在
 // admin-action 冷启动/慢查询下对浏览器误报 504——而请求已在后端跑完并落库(实证: config_history 4 条成功
@@ -84,22 +100,22 @@ function serveStatic(urlPath) {
   let abs = STATIC_MAP[norm];
   // SPA fallback: 非静态资源路径(无扩展名/目录)未命中 → 回退 index.html
   if (!abs && !hasExt) abs = STATIC_MAP['/index.html'];
-  if (!abs) return { statusCode: 404, headers: { ...CORS_HEADERS }, body: 'not found: ' + urlPath };
+  if (!abs) return { statusCode: 404, headers: { ...corsHeaders() }, body: 'not found: ' + urlPath };
   try {
-    if (!fs.statSync(abs).isFile()) return { statusCode: 404, headers: { ...CORS_HEADERS }, body: 'not found: ' + urlPath };
+    if (!fs.statSync(abs).isFile()) return { statusCode: 404, headers: { ...corsHeaders() }, body: 'not found: ' + urlPath };
     const ext = path.extname(abs).toLowerCase();
     const contentType = MIME[ext] || 'application/octet-stream';
     if (!TEXT_EXTS.has(ext)) {
-      return { statusCode: 415, headers: { ...CORS_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }, body: 'binary asset not supported via admin-web gateway: ' + ext };
+      return { statusCode: 415, headers: { ...corsHeaders(), 'Content-Type': 'text/plain; charset=utf-8' }, body: 'binary asset not supported via admin-web gateway: ' + ext };
     }
-    return { statusCode: 200, headers: { ...CORS_HEADERS, 'Content-Type': contentType }, body: fs.readFileSync(abs, 'utf-8') };
+    return { statusCode: 200, headers: { ...corsHeaders(), 'Content-Type': contentType }, body: fs.readFileSync(abs, 'utf-8') };
   } catch (e) {
-    return { statusCode: 404, headers: { ...CORS_HEADERS }, body: 'not found: ' + urlPath };
+    return { statusCode: 404, headers: { ...corsHeaders() }, body: 'not found: ' + urlPath };
   }
 }
 
 function makeJson(data, statusCode = 200) {
-  return { statusCode, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(data) };
+  return { statusCode, headers: { ...corsHeaders(), 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(data) };
 }
 
 // 2026-11-15 F6(评审修复): 502 兜底统一 —— 错误细节进云函数日志(console.error), 响应只回通用文案不泄内部实现
@@ -240,11 +256,14 @@ function clientIpOf(req) {
 // ── 主入口 ──
 exports.main = async (event, context) => {
   const req = event && event.requestContext ? event : { headers: {}, query: {} };
+  // C-P3-4: 把请求 Origin 存入 AsyncLocalStorage, 供 corsHeaders() 反射白名单; 跨 await 不串扰
+  const _origin = String((req.headers && req.headers.origin) || '').trim();
+  return _corsAls.run(_origin, async () => {
   const pathname = req.path || '/';
   const method = (req.httpMethod || 'GET').toUpperCase();
 
   // CORS preflight
-  if (method === 'OPTIONS') return { statusCode: 204, headers: CORS_HEADERS };
+  if (method === 'OPTIONS') return { statusCode: 204, headers: corsHeaders() };
 
   // 健康检查(无需鉴权)
   if (pathname === '/health') return makeJson({ ok: true, ts: Date.now(), timeout_ms: PROXY_TIMEOUT_MS });
@@ -271,6 +290,7 @@ exports.main = async (event, context) => {
   // 令牌有效 → 账号密码登录链路放行(无需每次携带长期 key); admin_login 本身免 key(由 admin_action 校验账号密码);
   // 其余回退静态 key(密钥模式 + 首次建钥 bootstrap)。三者皆不满足 → 401。
   let sessionRole = null; // C-P0-2: null=静态 key 模式(视为 R1); 非空=会话账号角色, 供本地高危分支 R1 守卫
+  let _proxyToken = ''; // C-P3-4: 已校验会话令牌, 由网关唯一注入下游 __admin_token (前端不再传 body token)
   {
     const token = (req.headers['x-admin-token'] || '').trim();
     const key = (req.headers['x-admin-key'] || '').trim(); // 评审F5: 移除 qs.key 回退(密钥禁走 URL, 防落网关日志/浏览器历史); 前端已确认仅用 header
@@ -278,6 +298,7 @@ exports.main = async (event, context) => {
     if (token) {
       const sess = await loadSession(token);
       authOk = sessionValid(sess);
+      if (authOk) _proxyToken = token; // C-P3-4: 会话有效即记录, 供 proxyData 注入下游
       // C-P0-2 修复(2026-12-03): 会话有效时解析账号角色, 供本地高危分支 R1 守卫; 查不到给 R3(守卫将拒)
       if (authOk && sess) {
         const accR = await db.collection('admin_accounts').where({ account: sess.account || '', is_deleted: _.neq(true) }).limit(1).get().catch(() => ({ data: [] }));
@@ -299,16 +320,9 @@ exports.main = async (event, context) => {
         return makeJson({ ok: false, code: 'key_not_initialized' }, 401);
       }
     }
-    // C-P0-1 修复(2026-12-03): 会话模式下强制 body.__admin_token 与 header X-Admin-Token 一致。
-    // 防低权账号持有效会话、省略 body token 让下游 admin-action 落默认 R1 提权。
-    // 前端正常注入(admin.js:60-62)二者一致, 不误伤; 静态 key 模式无 token 不进入; admin_login 排除。
-    if (authOk && token && action !== 'admin_login') {
-      const bodyToken = String((body && body.__admin_token) || '');
-      if (bodyToken !== token) {
-        if (!badKeyLimited(clientIpOf(req))) await recordGatewayBadKey('token_body_mismatch', req);
-        return makeJson({ ok: false, code: 'token_mismatch', msg: '令牌校验失败, 请重新登录' }, 401);
-      }
-    }
+    // C-P3-4(2026-12-04): 移除 C-P0-1 的 body/header token 一致性校验。
+    // 原校验依赖前端在 body 注入 __admin_token, 现改为网关唯一注入 proxyData.__admin_token (见下),
+    // body 即便被伪造也会被覆盖, 提权面消除; admin_login / 静态 key 模式注入空串, admin-action 落默认口径。
   }
 
   // 管理员身份(admin_openids[0]): 供本地直调登录的审计口径使用(与原 proxy 路径经 admin-action 解析的身份一致)
@@ -576,7 +590,8 @@ exports.main = async (event, context) => {
   }
 
   // proxy admin-action: 带 2.5s 超时保护 + 超时降级
-  const proxyData = { ...body, __admin_web_proxy: true, _admin_web_proxy_openid: adminOpenid, _admin_web_proxy_key: cfg.admin_web_key || '' };
+  // C-P3-4: 网关唯一注入 __admin_token (已校验), 置于 ...body 之后以覆盖客户端可能伪造的同名字段
+  const proxyData = { ...body, __admin_web_proxy: true, _admin_web_proxy_openid: adminOpenid, _admin_web_proxy_key: cfg.admin_web_key || '', __admin_token: _proxyToken };
   try {
     const r = await withTimeout(cloud.callFunction({ name: 'admin-action', data: proxyData }), PROXY_TIMEOUT_MS);
     return makeJson(r.result || { ok: false, code: 'no_result' });
@@ -590,4 +605,5 @@ exports.main = async (event, context) => {
     }
     return failJson('proxy_error', e);
   }
+  });
 };

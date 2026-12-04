@@ -57,10 +57,7 @@ http.interceptors.request.use((config) => {
   // 账号会话(批4.2): 若已登录账号, 注入 X-Admin-Token 供网关会话校验, 无需每次携带长期静态 key
   const token = localStorage.getItem('admin_token') || '';
   if (token) {
-    config.headers['X-Admin-Token'] = token;
-    if (config.data && typeof config.data === 'object') {
-      config.data.__admin_token = token; // 后端 RBAC 角色门控仍读 body 内 __admin_token
-    }
+    config.headers['X-Admin-Token'] = token; // C-P3-4: token 仅走 header, 网关校验后唯一注入下游, body 不再携带
   }
   // 只在 headers 里没显式传 X-Admin-Key 时才从 localStorage 读(密钥模式兜底)
   // 2026-10-25 修复: localStorage 里的 key 可能带行尾空格/换行/前缀(粘贴残留) → 统一走 normalizeKey
