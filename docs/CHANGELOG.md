@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-05 | **体验版上传 v1.6.36**（c3a66cd0）：含 P3 第三批+第四批 11 条修复；DevTools CLI upload ✔（TOTAL 893.7KB / 主包 681.9KB < 2MB）；已登记 deploy-log | 仅发布动作，无额外代码变更 | 上传前 verify:offline EXIT=0；待用户 mp 后台选为体验版 → iOS+Android 真机回归（P3-02/06/07/10/11/12/13/14/15/17） |
 | 2026-12-05 | **修复：P3 第四批 4 条（T-27.3）**：P3-06 chat onHide 清频控定时器 + onUnload/scrollBottom 跟踪 __scrollTimer；P3-10 workbench fetchNearby 补 catch（轮询容错）；P3-12 chat 引入 normalizeStatus，d.status/r.data.status 归一为下划线（云端点号格式经 enums.js:187 注释确认）；P3-13 safety startTimers 幂等，先清 elapsed/checkin 再建（不碰 sos/silent） | chat.js/workbench.js/safety.js；P3-12 涉聊天订单状态判断、P3-13 涉安全页计时需真机重点验 | verify:offline EXIT=0 |
 | 2026-12-05 | **修复：P3 第三批 7 条（T-27.2）**：P3-02 pay onShow 刷新收银台、P3-07 消息时间友好格式、P3-11 取消梯度 start_time=0 兜底（同步更新固化旧 buggy 行为的 `_shared/order-view.test.js` 期望 2→0）、P3-14 通知已读不递减、P3-15 提现余额上限、P3-17 服务 tab onShow 刷新；P3-19 依据后端 budget_text 恒下发免改 | pay.js/message.js/order-view.js/notices.js/wallet.js/service.js + 1 单测；P3-15 涉资金、P3-02 支付入口需真机重点验 | verify:offline EXIT=0（首轮因旧单测固化 P3-11 旧行为红，更新期望后绿）；IDE 冒烟 6 页可开，formatTime 单验通过 |
 | 2026-12-05 | **T-27.1 结案：P3 两批 9 条转「已验证」**：IDE 自动化复跑 verify-p3-1204-ui.js 7/7（P3-18 真实回显 qual=2/hon=2、P3-09 栈深1不崩、P3-08 初始 publishing=false）；P3-08 跳转全失败、P3-09 取消跳转、P3-18 pending={} 三个异常分支经用户代码签署（静态契约已过）。REGISTRY #252~#260 状态→已验证、验证日期→2026-12-05 | 仅 docs 台账，无代码变更 | IDE 7/7 PASS；三条异常分支代码签署；verify:offline 复跑绿 |
