@@ -147,12 +147,14 @@ Page({
     const h = pad(d.getHours());
     const mi = pad(d.getMinutes());
     const s = pad(d.getSeconds());
-    // 本地时区偏移 ±HH:MM
-    const offMin = -d.getTimezoneOffset(); // 东八区 = 480 -> +08:00
-    const sign = offMin >= 0 ? '+' : '-';
-    const offAbs = Math.abs(offMin);
-    const oz = `${sign}${pad(Math.floor(offAbs / 60))}:${pad(offAbs % 60)}`;
-    return `${y}-${mo}-${day}T${h}:${mi}:${s}${oz}`;
+    // P3-07: 改为友好展示(今天/昨天/本年/跨年), 不再输出完整 ISO 8601
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const tms = d.getTime();
+    if (tms >= todayStart) return `${h}:${mi}`;
+    if (tms >= todayStart - 86400000) return `昨天 ${h}:${mi}`;
+    if (now.getFullYear() === y) return `${mo}-${day} ${h}:${mi}`;
+    return `${y}-${mo}-${day} ${h}:${mi}`;
   },
 
   // M1 长按菜单已于 2026-10-28 移除入口并删除实现（删除仅改本地数组、刷新即回，属半实现，提审期不暴露）；

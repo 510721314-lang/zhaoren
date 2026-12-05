@@ -93,6 +93,8 @@ Page({
 
 
   onLoad(options) {
+    // P3-02: onLoad 已拉首屏, 首次 onShow 跳过避免双拉
+    this.__skipNextShow = true;
     this.fetchData(options);
   },
 
@@ -106,6 +108,9 @@ Page({
 
   onShow() {
     this.setData({ isRedline: redline.isInRedline() });
+    // P3-02: 从后台/其他页返回时刷新收银台, 避免订单已取消/超时仍显示可支付
+    if (this.__skipNextShow) { this.__skipNextShow = false; return; }
+    this.reload();
   },
 
   toggleAa() {

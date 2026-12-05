@@ -48,6 +48,8 @@ Page({
       this.getTabBar().setData({ selected: 2 });
     }
     if (this.__skipNextShow) { this.__skipNextShow = false; return; }
+    // P3-17: 返回页面时刷新列表(原死分支导致不刷新)
+    this.fetchList(this.data.activeChip);
   },
 
   onPullDownRefresh() {

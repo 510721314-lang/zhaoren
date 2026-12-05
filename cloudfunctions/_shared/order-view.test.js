@@ -132,7 +132,7 @@ test('buildOrderView 最小入参 → 恰好 12 键 + 老订单安全空值', ()
   assert.strictEqual(p.modifyUsedUp, false);
   assert.strictEqual(p.modifyDateMin, '2026-10-20');       // fmtDate(now)
   assert.strictEqual(p.timeMaxRange, '2026-10-23');        // now + CONFIG.MODIFY.maxSpanH(72h)
-  assert.strictEqual(p.currentCancelIdx, 2);               // start_time=0 → hoursLeft 大负 → 末档
+  assert.strictEqual(p.currentCancelIdx, 0);               // P3-11: start_time=0 不按1970算, 落最宽松首档
   assert.strictEqual(p.scene.name, '宠物陪伴');             // getScene 回退 SCENES 硬编码
   assert.strictEqual(p.statusInfo, ORDER_STATUS.S1);
   assert.strictEqual(p.nextStep.action.key, 'chat');       // computeNextStep 已接入

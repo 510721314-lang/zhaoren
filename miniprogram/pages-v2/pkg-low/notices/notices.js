@@ -131,7 +131,8 @@ Page({
     this.__localReadAt = Date.now();   // 2026-10-30: 10s 内轮询不回写未读, 防数字回弹
     this.setData({
       list: this.data.list.map((x) => x._id === n._id ? { ...x, read: true } : x),
-      unread: Math.max(0, this.data.unread - 1)
+      // P3-14: 已读通知再次点击不再递减未读数
+      unread: n.read ? this.data.unread : Math.max(0, this.data.unread - 1)
     });
     // 跳转
     // 2026-11-09: 状态直达优先 —— 通知带订单当前状态(每次进页/轮询实时联表)时按状态直达操作入口:

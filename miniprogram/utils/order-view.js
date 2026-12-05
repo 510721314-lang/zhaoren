@@ -405,7 +405,8 @@ function buildOrderView(d, now = Date.now()) {
   const modifyUsedUp = (d.modify_count || 0) >= CONFIG.MODIFY.maxTimes;
   // 取消档位: detail 返回 start_time, 按 CONFIG.CANCEL_LEAD_HOURS 计算
   const serviceStart = new Date(st);
-  const hoursLeft = (serviceStart - new Date(now)) / 3600000;
+  // P3-11: start_time 缺失/为 0 时不按 1970 计算, 落最宽松档(idx0)避免误判最低档
+  const hoursLeft = st ? (serviceStart - new Date(now)) / 3600000 : Infinity;
   let currentCancelIdx = 0;
   const [leadH1, leadH2] = CONFIG.CANCEL_LEAD_HOURS || [24, 2];
   if (hoursLeft > leadH1) currentCancelIdx = 0;

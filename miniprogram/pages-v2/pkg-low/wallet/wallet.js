@@ -269,6 +269,10 @@ Page({
     if (isFast && amt > CONFIG.WITHDRAW.fastPerOrderMax) {
       wx.showToast({ title: `极速提现单笔上限${CONFIG.WITHDRAW.fastPerOrderMax}元`, icon: 'none' }); return;
     }
+    // P3-15: 前端拦截超过可提现余额(后端最终校验为最后防线)
+    if (amt > (Number(this.data.balanceYuan) || 0)) {
+      wx.showToast({ title: '超出可提现余额', icon: 'none' }); return;
+    }
     this._withdrawing = true;
     // 云端提现:普通 withdraw(T+1 在途) / fast_withdraw(T+0 即时到账),金额一律转分
     callCloud('payment-mock', {
