@@ -122,11 +122,12 @@ async function tipIncomeListAction(ctx) {
   const { event, openid, clientIp, device, action, _, $, col } = ctx;
       const partnerOpenid = openid;
       if (!partnerOpenid) return { ok: false, code: 'pay_no_openid', msg: '未获取到登录身份' };
-      const limit = Math.min(event.limit || 20, 50);
-      const skip = event.skip || 0;
+      // 2026-12-06 修复: 入参加固(对齐 income_list), 负数/非数字 limit/skip 兜底, 时间戳仅接受有限数值
+      const limit = Math.max(1, Math.min(Number(event.limit) || 20, 50));
+      const skip = Math.max(0, Number(event.skip) || 0);
       const q = { type: 'tip', status: 'success', partner_openid: partnerOpenid, is_deleted: _.neq(true) };
-      if (event.start_ts) q.created_at = _.gte(event.start_ts);
-      if (event.end_ts) q.created_at = _.lte(event.end_ts);
+      if (event.start_ts && Number.isFinite(Number(event.start_ts))) q.created_at = _.gte(Number(event.start_ts));
+      if (event.end_ts && Number.isFinite(Number(event.end_ts))) q.created_at = _.lte(Number(event.end_ts));
       // 汇总(当前筛选范围): 笔数 + 金额合计
       const summaryR = await col('pay_transaction').aggregate().match(q)
         .group({ _id: null, count: $.sum(1), total: $.sum('$amount_fen') })

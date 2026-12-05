@@ -86,8 +86,9 @@ async function withdrawAction(ctx) {
 async function withdrawListAction(ctx) {
   const { event, openid, clientIp, device, action, col, settleDueWithdrawals } = ctx;
       await settleDueWithdrawals(openid);  // T+1 到账回写(mock)
-      const limit = Math.min(event.limit || 20, 50);
-      const skip = event.skip || 0;
+      // 2026-12-06 修复: 负数/非数字 limit/skip 兜底, 防 query 异常被 catch 吞成空列表
+      const limit = Math.max(1, Math.min(Number(event.limit) || 20, 50));
+      const skip = Math.max(0, Number(event.skip) || 0);
       // 集合尚未创建时返回空列表(不报错)
       const r = await col('withdraw_record').where({ openid, is_deleted: false })
         .orderBy('created_at', 'desc').skip(skip).limit(limit).get()
