@@ -328,6 +328,9 @@ Page({
         this.setData({ nearbyList: list });
         this.__notifyNearbyNew(list);
       }
+    } catch (e) {
+      // P3-10: 轮询失败静默, 避免未处理 Promise 拒绝(下个周期重试)
+      console.warn('[fetchNearby] fail:', e && e.message);
     } finally {
       this.__nearbyFetching = false;
     }

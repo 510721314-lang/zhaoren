@@ -4,7 +4,7 @@
 // 红线: 四确认完成前仅可发送系统模板消息(后端强制); 确认状态为双方8位模型, 双侧确认才算该项完成
 const redline = require('../../utils/redline.js');
 const CONFIG = require('../../config/index.js');
-const { TM_TEMPLATES, TM_FIELD } = require('../../config/enums.js');
+const { TM_TEMPLATES, TM_FIELD, normalizeStatus } = require('../../config/enums.js');
 const { getScene } = redline;
 
 const { callCloud } = require('../../utils/cloud.js');
@@ -110,8 +110,9 @@ Page({
     // 2026-11-10(提示滞后): 回前台立即补拉一次, 不再等首个 15s tick; 首次 onShow 由 onLoad.fetchData 覆盖, 跳过防双拉
     if (this.__resumed) this.pollOrderChat(); else this.__resumed = true;
   },
-  onHide() { this.stopPolling(); },
-  onUnload() { this.stopPolling(); this.clearRateTimer(); },
+  // P3-06: onHide 也清频控定时器(原仅 onUnload 清, 隐藏时仍在跑); onUnload 额外清 scroll 定时器
+  onHide() { this.stopPolling(); this.clearRateTimer(); },
+  onUnload() { this.stopPolling(); this.clearRateTimer(); if (this.__scrollTimer) { clearTimeout(this.__scrollTimer); this.__scrollTimer = null; } },
 
   // ───────── 数据加载 ─────────
   fetchData() {
@@ -140,7 +141,7 @@ Page({
         chatBlocked: !!d.chat_blocked,
         // 2026-11-09: 特别授权场景由 scene_list.batch_confirm 或 W9 兜底判定
         batchBlocked: !!((scene && (scene.code === 'W9' || scene.batchConfirm === false)) || d.scene === 'W9'),
-        orderStatus: d.status || '',
+        orderStatus: normalizeStatus(d.status) || '',   // P3-12: 云端点号状态归一为下划线
         loading: false
       }, () => {
         // 系统事件条(本地展示)
@@ -276,8 +277,9 @@ Page({
         if (r.ok) this.applyConfirmation(r.data);
         // 如果后端返回的 status 和当前不同但没触发 setData(比如 applyConfirmation 里 nextStatus 没变化),
         // 也强制检查一次 orderStatus 是否需要更新
-        if (r.ok && r.data && r.data.status && r.data.status !== this.data.orderStatus) {
-          this.setData({ orderStatus: r.data.status });
+        const ns = r.ok && r.data ? normalizeStatus(r.data.status) : '';
+        if (ns && ns !== this.data.orderStatus) {
+          this.setData({ orderStatus: ns });   // P3-12: 归一后再比较, 避免点号/下划线恒不等
         }
       }).catch(() => {});
   },
@@ -719,7 +721,9 @@ Page({
     return String(v || '') || '未填写';
   },
   scrollBottom() {
-    setTimeout(() => {
+    // P3-06: 跟踪 setTimeout, 卸载时清理, 避免对已卸载页面 setData
+    if (this.__scrollTimer) { clearTimeout(this.__scrollTimer); this.__scrollTimer = null; }
+    this.__scrollTimer = setTimeout(() => {
       const last = this.data.messages[this.data.messages.length - 1];
       this.setData({ scrollToView: last ? last._id : '' });
     }, 50);

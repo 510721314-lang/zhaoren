@@ -241,6 +241,10 @@ Page({
   },
 
   startTimers() {
+    // P3-13: 幂等——onLoad 与 onShow 可能连续调用, 先清 A1/A3 两个 1s 定时器防 2 倍速;
+    //   仅清 elapsed/checkin, 不动 sos/silent(由各自触发逻辑管理)
+    if (this._elapsedTimer) { clearInterval(this._elapsedTimer); this._elapsedTimer = null; }
+    if (this._checkinTimer) { clearInterval(this._checkinTimer); this._checkinTimer = null; }
     // A1 已报备时长
     this._elapsedTimer = setInterval(() => {
       const sec = Math.floor((Date.now() - this.data.checkinStartedAt) / 1000);
