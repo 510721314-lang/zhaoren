@@ -14,7 +14,7 @@
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **201 处**（C 类有意设计 191 / B 类 10 维持不修；2026-12-04 刷新：C-P2-5 层2 给 order-timer 补 audit.js 副本 +1，baseline generated_at=2026-12-04，原基线 200） |
 | 体验版 | **v1.6.36**（HEAD `c3a66cd0` 即上传前基线；代码基线 `c3a66cd0`；已推送 origin/master MATCH_OK，deploy-log 实证；包体 893.7KB / 主包 681.9KB < 2MB；2026-12-05 上传，含 P3 第三批（T-27.2 七条）+第四批（T-27.3 四条）共 11 条修复，待 iOS+Android 真机回归） |
-| 规则配额 | inject 18805B / 余量 651B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-11-29 同步 §48 新增后水位 + refresh baseline 修漂移） |
+| 规则配额 | inject 18867B / 余量 589B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-11-29 同步 §48 新增后水位 + refresh baseline 修漂移） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。
 
