@@ -400,7 +400,8 @@ async function takeReadinessAction(ctx) {
       const cfg = await getConfig();
       const scores = (profile && profile.exam_scores) || {};
       // 信用分与服务端 order-create/action_take.js:60 同源: 取 user_account.partner_credit_score
-      const credit = Number(u.partner_credit_score || 800);
+      // 0 是合法触底分, 不得被 || 800 当成缺省回退
+      const credit = Number(u.partner_credit_score == null ? 800 : u.partner_credit_score);
       const minCredit = Number(cfg.min_credit_take_order || 600);
 
       const realnameDone = !!u.is_realname_done;

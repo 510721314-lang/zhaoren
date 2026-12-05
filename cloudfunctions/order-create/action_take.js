@@ -79,7 +79,8 @@ async function createFromTakeAction(ctx) {
   }
 
   // ── 耍伴信用分 ──
-  if ((partnerUser.partner_credit_score || 800) < (config.min_credit_take_order || 600)) {
+  // 0 是合法触底分, 不得被 || 800 当成缺省回退
+  if ((partnerUser.partner_credit_score == null ? 800 : Number(partnerUser.partner_credit_score)) < (config.min_credit_take_order || 600)) {
     await logReject(openid, demand_id, 'partner_credit_low');
     return { ok: false, code: 'order_credit_low', msg: '信用分低于接单门槛' };
   }
@@ -343,7 +344,8 @@ async function createFromTakeAction(ctx) {
     await logReject(openid, demand_id, 'creator_closed');
     return { ok: false, code: 'order_creator_closed', msg: '对方账号已注销' };
   }
-  if ((creator.user_credit_score || 800) < (config.min_credit_place_order || 600)) {
+  // 0 是合法触底分, 不得被 || 800 当成缺省回退
+  if ((creator.user_credit_score == null ? 800 : Number(creator.user_credit_score)) < (config.min_credit_place_order || 600)) {
     await logReject(openid, demand_id, 'creator_credit_low');
     return { ok: false, code: 'order_creator_credit_low', msg: '对方信用分不足,暂不能接单' };
   }

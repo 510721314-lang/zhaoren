@@ -162,7 +162,8 @@ exports.main = async (event, context) => {
   if (!hasEC) {
     return { ok: false, code: 'apply_no_emergency', msg: '请先填写紧急联系人' };
   }
-  if ((user.user_credit_score || 800) < (config.min_credit_take_order || 600)) {
+  // 0 是合法触底分, 不得被 || 800 当成缺省回退
+  if ((user.user_credit_score == null ? 800 : Number(user.user_credit_score)) < (config.min_credit_take_order || 600)) {
     return { ok: false, code: 'apply_credit_low', msg: '信用分低于接单门槛,暂不能成为耍伴' };
   }
   if (user.status === 'frozen') {

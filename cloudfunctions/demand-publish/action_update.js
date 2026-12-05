@@ -41,7 +41,8 @@ async function update_action(ctx) {
       }
       // 评审修复(2026-11-19 R2-5): 补信用分下单门槛(与 action_publish.js:243-245 同口径) ——
       // 原仅 publish 有校验, 信用跌破 600 仍可编辑存量 matching 需求(含抬价), 红线半缺口
-      if ((user.user_credit_score || 800) < (config.min_credit_place_order || 600)) {
+      // 0 是合法触底分, 不得被 || 800 当成缺省回退
+      if ((user.user_credit_score == null ? 800 : Number(user.user_credit_score)) < (config.min_credit_place_order || 600)) {
         return { ok: false, code: 'update_credit_low', msg: '信用分低于下单门槛,暂不能编辑需求' };
       }
 

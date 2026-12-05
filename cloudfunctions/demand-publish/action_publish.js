@@ -247,7 +247,8 @@ async function publish_action(ctx) {
       }
 
       // ── 信用分 ──
-      if ((user.user_credit_score || 800) < (config.min_credit_place_order || 600)) {
+      // 0 是合法触底分, 不得被 || 800 当成缺省回退
+      if ((user.user_credit_score == null ? 800 : Number(user.user_credit_score)) < (config.min_credit_place_order || 600)) {
         return { ok: false, code: 'publish_credit_low', msg: '信用分低于下单门槛,暂不能发布需求' };
       }
 

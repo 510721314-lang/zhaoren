@@ -348,7 +348,8 @@ exports.main = async (event, context) => {
         return { ok: false, code: 'apply_realname_required', msg: '请先完成实名认证后再报名' };
       }
       const applyCfg = await getConfig();
-      if ((partnerUser.partner_credit_score || 800) < (applyCfg.min_credit_take_order || 600)) {
+      // 0 是合法触底分, 不得被 || 800 当成缺省回退(对齐 order-action/action_cancel.js 口径)
+      if ((partnerUser.partner_credit_score == null ? 800 : Number(partnerUser.partner_credit_score)) < (applyCfg.min_credit_take_order || 600)) {
         return { ok: false, code: 'apply_credit_low', msg: '信用分不足,暂不可报名' };
       }
       // 防重复报名(友好前置校验; 并发兜底由下面的 CAS 完成)
