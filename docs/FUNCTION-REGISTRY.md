@@ -279,3 +279,7 @@
 | 265 | P3-15 提现余额上限校验 | miniprogram/pages-v2/pkg-low/wallet/wallet.js（confirmWithdraw 加 amt≤balanceYuan） | ①超额提现→提示「超出可提现余额」②正常额度可提交 | 待验证（涉资金入口，必须真机） | 2026-12-05 | 来源 P3-15；T-27.2 第三批 |
 | 266 | P3-17 服务 tab onShow 刷新 | miniprogram/pages-v2/service/service.js（非首次 onShow fetchList(activeChip)） | ①服务页返回后列表刷新 ②首次进不重复拉 | 待验证（IDE 冒烟已过，待真机） | 2026-12-05 | 来源 P3-17；T-27.2 第三批 |
 | 267 | P3-19 需求卡金额单位核对 | 不改（后端 home-action:254-258 恒下发 budget_text 两位小数，含 money-format 单测） | ①需求卡显示 ¥xx.xx 不与分值混淆 | 已解决（后端已下发 budget_text） | 2026-12-05 | 来源 P3-19；T-27.2 第三批；前端 budget_text\|\|budget fallback 仅防御 |
+| 268 | P3-06 聊天页定时器清理 | miniprogram/pages-v2/chat/chat.js（onHide 加 clearRateTimer；onUnload/scrollBottom 跟踪并清理 __scrollTimer） | ①聊天页隐藏时频控定时器停止 ②卸载时 scroll 定时器清理, 不对已卸载页 setData | 待验证（门禁通过，待真机） | 2026-12-05 | 来源 P3-06；T-27.3 第四批 |
+| 269 | P3-10 工作台 fetchNearby 补 catch | miniprogram/pages-v2/workbench/workbench.js（try/finally 加 catch，轮询失败 console.warn 静默） | ①附近轮询异常不产生未处理 Promise 拒绝 ②下个周期自动重试 | 待验证（门禁通过，待真机） | 2026-12-05 | 来源 P3-10；T-27.3 第四批 |
+| 270 | P3-12 聊天订单状态归一 | miniprogram/pages-v2/chat/chat.js（引入 normalizeStatus，d.status/r.data.status 归一为下划线） | ①云端点号状态(S3.5)→下划线(S3_5) ②S1 判断与按钮显示正确 | 待验证（门禁通过，待真机） | 2026-12-05 | 来源 P3-12；云端点号格式经 enums.js L187 注释确认；T-27.3 第四批 |
+| 271 | P3-13 安全页计时器幂等 | miniprogram/pages-v2/pkg-low/safety/safety.js（startTimers 先清 elapsed/checkin 再建，不碰 sos/silent） | ①切后台回来计时不双倍速 ②sos/silent 计时不受影响 | 待验证（门禁通过，待真机） | 2026-12-05 | 来源 P3-13；T-27.3 第四批 |
