@@ -115,10 +115,11 @@ Page({
         const list = doReset ? rows : this.data.list.concat(rows);
         this.setData({
           list, page: nextPage, hasMore: !!(r.data && r.data.has_more),
-          loading: false, loadingMore: false, showEmpty: list.length === 0
+          loading: false, loadingMore: false, loadError: false, showEmpty: list.length === 0
         });
       } else {
-        this.setData({ loading: false, loadingMore: false, showEmpty: this.data.list.length === 0 });
+        // 2026-12-06 修复: 失败不置空态(避免误判"还没有动态"), 标记 loadError 供 wxml 展示错误/重试
+        this.setData({ loading: false, loadingMore: false, loadError: true, showEmpty: false });
         wx.showToast({ title: (r && r.msg) || '加载失败', icon: 'none' });
       }
     }).then(() => { if (typeof cb === 'function') cb(); });
@@ -126,6 +127,12 @@ Page({
 
   onLoadMore() {
     if (this.data.hasMore && !this.data.loadingMore) this.loadList(false);
+  },
+
+  // 2026-12-06: 错误态重试
+  onRetry() {
+    this.setData({ loadError: false });
+    this.loadList(true);
   },
 
   // WXML 只做属性访问: 时间、场景名、图片布局、点赞 class 全部在此预处理

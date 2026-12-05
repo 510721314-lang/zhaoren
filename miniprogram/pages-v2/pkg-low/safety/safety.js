@@ -257,6 +257,12 @@ Page({
       if (next > 0) next--;
       this.setData({ nextCheckinSec: next });
     }, 1000);
+
+    // 2026-12-06 修复: 静默求助倒计时进行中切后台, clearTimers 清掉了 _silentTimer 但计数未归零,
+    //   onShow 回来不重建会冻结、永不触发求助 → 此处恢复(复用 _runSilentCountdown)
+    if (this.data.silentCountdownSec > 0 && !this._silentTimer) {
+      this._runSilentCountdown();
+    }
   },
 
   // A3 手动打卡(云端落库 safety_report type=checkin; 定位失败不阻塞打卡)
@@ -377,10 +383,17 @@ Page({
     if (this.data.silentActive || this.data.silentCountdownSec > 0) return;
     const total = CONFIG.SAFETY.sosCountdownSec; // 10秒
     this.setData({ silentCountdownSec: total });
+    this._runSilentCountdown();
+  },
+
+  // 静默求助倒计时(抽取复用: 首次发起 + 切后台回来恢复)
+  _runSilentCountdown() {
+    if (this._silentTimer) { clearInterval(this._silentTimer); this._silentTimer = null; }
     this._silentTimer = setInterval(() => {
       let s = this.data.silentCountdownSec - 1;
       if (s <= 0) {
         clearInterval(this._silentTimer);
+        this._silentTimer = null;
         this.setData({ silentCountdownSec: 0 });
         this.triggerSos('silent');
         return;

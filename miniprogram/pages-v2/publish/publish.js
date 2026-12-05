@@ -991,7 +991,7 @@ Page({
             success: (loc) => {
               pub = { latitude: loc.latitude, longitude: loc.longitude, name: loc.name || '手动选点', address: loc.address || '' };
               this.setData({ publishLocation: pub });
-              this.__publishLock = false; this._doPublish(f, durationH, pub);
+              this.__publishLock = false; this.setData({ publishing: true }); this._doPublish(f, durationH, pub); // 2026-12-06: 补 publishing, 与主路径一致防连点
             },
             fail: () => { this.__publishLock = false; wx.showToast({ title: '未选择位置,无法发布', icon: 'none' }); }
           });

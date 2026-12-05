@@ -58,21 +58,28 @@ Page({
 
   fetchList(sceneCode) {
     this.setData({ loading: true });
+    // 2026-12-06 修复: 请求序号, 快速切分类/onShow 刷新并发时丢弃过期响应, 防旧分类覆盖新分类
+    const token = (this._fetchToken || 0) + 1;
+    this._fetchToken = token;
     const data = { action: 'service_list' };
     if (sceneCode && sceneCode !== 'all') data.scene_code = sceneCode;
     return callCloud('home-action', data)
       .then((r) => {
+        if (token !== this._fetchToken) return;
         if (r && r.ok && r.data) {
-          this.setData({ list: r.data.list || [] });
+          this.setData({ list: r.data.list || [], loadError: false });
         } else {
-          this.setData({ list: [] });
+          // 2026-12-06 修复: 失败不落空列表, 标记 loadError 供 wxml 区分"加载失败"与"暂无服务"
+          this.setData({ loadError: true });
           if (r && r.msg) wx.showToast({ title: r.msg, icon: 'none' });
         }
       })
       .catch(() => {
-        this.setData({ list: [] });
+        if (token !== this._fetchToken) return;
+        this.setData({ loadError: true });
       })
       .then(() => {
+        if (token !== this._fetchToken) return;
         this.setData({ loading: false });
       });
   },
@@ -82,6 +89,11 @@ Page({
     if (code === this.data.activeChip) return;
     this.setData({ activeChip: code });
     this.fetchList(code);
+  },
+
+  // 2026-12-06: 错误态重试
+  onRetry() {
+    this.fetchList(this.data.activeChip);
   },
 
   // 搜索：前端模糊过滤当前已加载 list（name/brief/scene_code），零后端改动

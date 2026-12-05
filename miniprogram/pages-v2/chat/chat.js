@@ -620,6 +620,7 @@ Page({
     if (!guardSwitch('im')) return;
     const text = this.data.inputText.trim();
     if (!text) return;
+    if (this._textSending) return; // 2026-12-06 修复: 在途锁, 防连点重复发送同一文本
     if (this.data.rateCooldown > 0) {
       wx.showToast({ title: `请稍候 ${this.data.rateCooldown} 秒再发送`, icon: 'none' });
       return;
@@ -628,6 +629,7 @@ Page({
       wx.showToast({ title: '四项确认完成前仅可发送模板消息', icon: 'none' });
       return;
     }
+    this._textSending = true;
     callCloud('im-send', {
       action: 'send_text', order_id: this.data.orderId, text
     }).then((r) => {
@@ -643,7 +645,7 @@ Page({
       this.setData({ messages }, () => this.scrollBottom());
     }).catch(() => {
       wx.showToast({ title: '网络异常,请重试', icon: 'none' });
-    });
+    }).then(() => { this._textSending = false; });
   },
 
   // ───────── 待支付横幅 ─────────

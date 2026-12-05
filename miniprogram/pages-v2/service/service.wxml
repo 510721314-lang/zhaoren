@@ -87,6 +87,7 @@ module.exports = { filterList: filterList, sceneIcon: sceneIcon };
         </view>
       </view>
     </block>
+    <empty-state wx:elif="{{loadError}}" icon="⚠️" title="加载失败" desc="网络异常，请重试" btnText="重试" bind:btntap="onRetry"></empty-state>
     <empty-state wx:else icon="🔍" title="{{searchKey ? '未找到相关服务' : '暂无服务项目'}}" desc="{{searchKey ? '换个关键词试试' : '该分类下还没有可预约的服务'}}"></empty-state>
   </view>
 

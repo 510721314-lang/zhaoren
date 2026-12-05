@@ -42,6 +42,16 @@
       <view class="bl__sk bl__sk--card"></view>
     </view>
 
+    <!-- 错误态 -->
+    <empty-state
+      wx:elif="{{loadError}}"
+      icon="⚠️"
+      title="加载失败"
+      desc="网络异常，请重试"
+      btnText="重试"
+      bind:btntap="onRetry"
+    />
+
     <!-- 空态 -->
     <empty-state
       wx:elif="{{showEmpty}}"
