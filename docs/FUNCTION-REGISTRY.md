@@ -284,3 +284,11 @@
 | 270 | P3-12 聊天订单状态归一 | miniprogram/pages-v2/chat/chat.js（引入 normalizeStatus，d.status/r.data.status 归一为下划线） | ①云端点号状态(S3.5)→下划线(S3_5) ②S1 判断与按钮显示正确 | 待验证（门禁通过，待真机） | 2026-12-05 | 来源 P3-12；云端点号格式经 enums.js L187 注释确认；T-27.3 第四批；逻辑层自动化已过 2026-12-05（normalizeStatus + 调用点静态），待真机体感 |
 | 271 | P3-13 安全页计时器幂等 | miniprogram/pages-v2/pkg-low/safety/safety.js（startTimers 先清 elapsed/checkin 再建，不碰 sos/silent） | ①切后台回来计时不双倍速 ②sos/silent 计时不受影响 | 待验证（门禁通过，待真机） | 2026-12-05 | 来源 P3-13；T-27.3 第四批；逻辑层自动化已过 2026-12-05（verify-p3-b34-1205.js），待真机体感 |
 | 272 | 信用分门槛 0 值防误判（全量深扫#1） | cloudfunctions/demand-publish/action_publish.js:250、action_update.js:44、partner-apply/index.js:165、demand-match/index.js:351、order-create/action_take.js:82/346、partner-action/action_config.js:403（(x_credit_score \|\| 800) → (x == null ? 800 : Number(x))，对齐 action_cancel.js:173） | ①信用分 0 用户下单/接单/报名/成为耍伴均被拦（<600）②信用分缺失/null 仍兜底 800 不影响正常用户 ③≥600 正常用户行为不变 | 已部署（2026-12-06：5 函数 DevTools CLI success，tcb 回读 Nodejs16.13 未变）；代码自证 verify:offline EXIT=0；行为待真机/云端回归①②③ | 2026-12-06 | 来源 2026-12-06 全量深扫第一批#1；commit 14ecc51a |
+| 273 | safety 静默求助倒计时切后台恢复（全量深扫第二批#1） | pkg-low/safety/safety.js（抽 _runSilentCountdown；startTimers 恢复） | 静默求助倒计时中切后台→回来倒计时继续递减、到0触发求助，不再冻结 | 待真机（紧急求助链路必须真机） | 2026-12-06 | 深扫第二批#1；commit 3517de8c |
+| 274 | service 错误态+请求序号（第二批#2/#4） | service/service.js、service.wxml | 断网显示"加载失败+重试"非"暂无"；切分类旧响应不覆盖新 | 待真机（断网） | 2026-12-06 | 第二批#2/#4；3517de8c |
+| 275 | chat 文本发送在途锁（第二批#3） | chat/chat.js（_textSending） | 连点只发一条 | 待真机 | 2026-12-06 | 第二批#3；3517de8c |
+| 276 | publish 手动选点补 publishing（第二批#5） | publish/publish.js:994 | 手动选点发布在途按钮禁用不重复提交 | 待真机 | 2026-12-06 | 第二批#5；3517de8c |
+| 277 | blog 错误态（第二批#6） | blog/blog.js、blog.wxml | 断网显示"加载失败+重试"非"还没有动态" | 待真机 | 2026-12-06 | 第二批#6；3517de8c |
+| 278 | tip_income_list 入参加固（云#3） | payment-mock/action_account.js:125-130 | limit=-5/对象型不异常；start_ts 非数字不进 where | 已部署（payment-mock success 2026-12-06）；代码自证 | 2026-12-06 | 云#3；commit 32dab39f |
+| 279 | withdraw_list 入参加固（云#4） | payment-mock/action_withdraw.js:89-92 | limit 负数钳制为1，不再吞成空列表 | 已部署；代码自证 | 2026-12-06 | 云#4；32dab39f |
+| 280 | init-db 管理面鉴权 fail-closed 加固（云#2·B方案） | init-db/index.js:263-277（读取失败时 count 探测，>0 则拒绝） | 集合有数据但 global 读失败→拒绝；集合空/不存在→保留首次部署自举 | 已部署；代码自证 | 2026-12-06 | 云#2 B方案；用户选B |

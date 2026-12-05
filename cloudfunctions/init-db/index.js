@@ -261,7 +261,17 @@ exports.main = async (event, context) => {
   const ADMIN_ACTIONS = ['lookup', 'quick_check', 'force_migrate_scenes', 'check_pp', 'purge_test_data'];
   if (ADMIN_ACTIONS.indexOf(action) >= 0) {
     let cfg = null;
-    try { cfg = (await db.collection('admin_config').doc('global').get()).data; } catch (e) {}
+    try {
+      cfg = (await db.collection('admin_config').doc('global').get()).data;
+    } catch (e) {
+      // 2026-12-06 加固(fail-closed): 读取失败时区分「集合不存在/空(首次部署,自举放行)」与「集合已有数据但读取异常(拒绝)」
+      let collTotal = -1;
+      try { collTotal = (await db.collection('admin_config').count()).total; } catch (_) { collTotal = -1; }
+      if (collTotal > 0) {
+        return { ok: false, code: 'idb_cfg_unavailable', msg: '配置读取异常,高风险操作已拒绝' };
+      }
+      // collTotal<=0: 集合为空/不存在(或探测失败), 保留首次部署自建能力(cfg 维持 null)
+    }
     const adminOpenids = (cfg && cfg.admin_openids) || [];
     const isAdmin = !!adminIdentity && adminOpenids.indexOf(adminIdentity) >= 0;
     // 2026-11-10 修复(安全): 原「admin_openids 为空即放行」使空白名单时任何人可匿名清测试单/覆写场景;
