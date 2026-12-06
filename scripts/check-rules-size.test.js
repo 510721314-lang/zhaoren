@@ -240,3 +240,19 @@ test('N20 [TARGET-CAP] targetBytes 超 20KB 上界即 FAIL', () => {
         assert.match(out, /FAIL \[TARGET-CAP\]/);
     });
 });
+
+test('N21 [ITEM-CAP] 摘要单条 >400B 即 FAIL（2026-12-06 准入规则）', () => {
+    const long = '- §35 ' + 'X'.repeat(400);
+    withFixture({ '.trae/rules/project-rules-core.md': t => t.replace('- §10–§34 摘要占位', '- §10–§34 摘要占位\n' + long) }, null, ({ code, out }) => {
+        assert.strictEqual(code, 1);
+        assert.match(out, /FAIL \[ITEM-CAP\]/);
+    });
+});
+
+test('N22 [ITEM-WARN] 摘要单条 300-400B 仅告警不阻断', () => {
+    const mid = '- §36 ' + 'Y'.repeat(350);
+    withFixture({ '.trae/rules/project-rules-core.md': t => t.replace('- §10–§34 摘要占位', '- §10–§34 摘要占位\n' + mid) }, null, ({ code, out }) => {
+        assert.strictEqual(code, 0, out);
+        assert.match(out, /\[ITEM-WARN\]/);
+    });
+});

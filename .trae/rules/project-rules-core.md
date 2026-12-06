@@ -100,6 +100,7 @@ alwaysApply: true
   3. 纯咨询/确认/评审类会话 → `docs/session-log/YYYYMMDD-<topic>.md`（首次使用时创建目录），固定六段：目标｜结论｜证据（命令与实测值）｜改动与提交｜未决项｜下次入口。
 - **平台记忆只作旁证不作凭据**：`C:\Users\DC\.trae-cn\memory\projects\-c-zhaoren--p2-f953b3c8ed7b028eaf39\YYYYMMDD\session_memory_*.jsonl` 当日存在，仅证明平台侧已写；缺失或内容被压缩时**以 docs + git 为准**，禁止向用户声称"已保存"而无 docs 凭据。
 - 存档提交沿用 §3/§9 纪律：单独 docs commit、不与代码混合、commit 与 push 分两步；一般会话不强制每次 push，收工日按备份六通道核对时一并 push。
+- **新规则准入（2026-12-06）**：新增 §N 摘要单条 ≤400B（>300B 告警），超限须下沉归档+技能、core 只留一句判决+指针（`[ITEM-CAP]` 拦）；默认「归档/技能优先」；下沉须登记 P3-45；附录A 新增红线须先声明能否并入现有条目（并入则不新增编号）；门禁改动守 §22-G1 三同步。
 
 ## 10–48. 实证型高危条款
 
@@ -117,12 +118,12 @@ alwaysApply: true
 - §40 入口可达性：写入口禁落孤儿页；「去XX」落点须真解该码；安全入口禁限单身份→miniprogram-entry-reachability。
 - §41 验证前置：外部通道先探针(未通禁验只登记)；后台任务以进程枚举为准；台账门禁分落笔前基线/落笔后复跑；待办改判与落点表同批。
 - §42 e2e测试：字段路径逐action核对解构位置；force_set_env前置purge_test_data；dry-run看stats.order_main；真OPENID时isMockCall=false(详见归档§42)。
-- §43 数据清理铁律(误删186单)：禁按标记位(如is_test)全量删，仅夹具前缀批量+ID点名；批量删须四件套(confirm+范围白名单+单次上限+dry-run预览)；test_openids禁混真实openid；恢复级联用备份静态集非云端缺失集。
+- §43 数据清理铁律：禁按标记位(如is_test)全量删，仅夹具前缀批量+ID点名；批量删须四件套(confirm+范围白名单+单次上限+dry-run预览)；test_openids禁混真实openid；恢复级联用备份静态集非云端缺失集。
 - §44 push判据：禁凭exit code/空输出判成功，须`git ls-remote origin master`同通道核对SHA==本地HEAD；声明已推送须附实证值（完整判据见归档§44 + 技能zhaoren-frequent-flows流程4）。
 - §45 通知：三段取证(im_message/im_conversation/system_notice)；writeNotice 4副本同批改；覆盖顺延created_at；提示音走alert-feedback。
 - §46 verify真值：宣称全链绿须实跑`npm run verify:offline`看EXIT，禁凭单段门禁绿或台账声明；verify红先查被gitignore忽略的临时残留，清理前禁改业务代码（详见归档§46）。
 - §47 Audits与automator诊断：①Wedata「体验分析」≠体验评分(Audits)，仅开发者工具GUI「工具→Audits」可跑；②原生automator.connect只认wsEndpoint（勿与MCP封装认的port混用）；③connect成功≠可调试，报Remote debug connection lost=调试通道未就绪，非代码问题，回退手工（详见归档§47 + 技能miniprogram-automation-test）。
-- §48 e2e/性能实测真值(2026-11-29)：①force_set_env 切回 prod 后禁凭脚本 PASS 判成功，须独立直读 init-db quick_check 核对 config_env/mock_gate_env=prod；②模拟器 wx.getPerformance 不填充 appLaunch(timeOrigin=undefined)，冷启/setData/内存/Audits 只能真机或 GUI(§47)取，取不到须标「未测」禁编造数字入报告；③e2e 页面 FAIL 先双侧核实(app.json 注册+目录存在)排除脚本清单漂移再判产品缺陷；④automator 边界(2026-12-06)：不能驱动 wx.showModal 原生弹窗、无网络 mock、不能真切后台、真机需扫码，此类项须标「真机必验」，禁以页面冒烟/逻辑绿伪称通过。详见归档§48。
+- §48 e2e 真值：①切回 prod 须直读 quick_check 核对 env，禁凭脚本 PASS；②冷启/setData/内存/Audits 只能真机或 GUI(§47)取，取不到标「未测」禁编造；③页面 FAIL 先核注册+目录再判缺陷；④automator 不能驱动 showModal/无网络 mock/不能真切后台，须标「真机必验」，禁伪称通过（详见归档§48）。
 
 ## 附录A · 不可变红线（`.trae/rules.md` §三）
 

@@ -1312,7 +1312,9 @@
     "N17 [RATE-ARCHIVE] 全量归档净增超速率门",
     "N18 [SUMMARY-GAP] §10+ 有归档正文但 core 摘要未覆盖",
     "N19 [L0-HEADROOM] 余量 <512B 出近限告警（EXIT 仍 0）",
-    "N20 [TARGET-CAP] targetBytes 超 20KB 上界即 FAIL"
+    "N20 [TARGET-CAP] targetBytes 超 20KB 上界即 FAIL",
+    "N21 [ITEM-CAP] 摘要单条 >400B 即 FAIL（2026-12-06 准入规则）",
+    "N22 [ITEM-WARN] 摘要单条 300-400B 仅告警不阻断"
   ],
   "scripts/check-secrets.test.js": [
     "干净夹具应 PASS",

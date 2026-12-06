@@ -123,6 +123,21 @@ for (let n = 10; n <= maxSection; n++) {
     }
 }
 
+// 2026-12-06：摘要单条长度门（防单条膨胀吃掉配额；历史事故 §47=573B、§48=708B）
+//   仅扫摘要区「- §N」单条行（区间合并行同样适用）；>400B FAIL，>300B WARN
+const ITEM_FAIL_BYTES = 400;
+const ITEM_WARN_BYTES = 300;
+for (const line of summaryBlock.split('\n')) {
+    if (!/^\s*-\s*§\d+/.test(line)) continue;
+    const b = Buffer.from(line.trimEnd(), 'utf8').length;
+    const sn = (line.match(/§\s*(\d+)/) || [])[1] || '?';
+    if (b > ITEM_FAIL_BYTES) {
+        fails.push(`[ITEM-CAP] 摘要单条 §${sn} ${b}B > ${ITEM_FAIL_BYTES}B：须下沉归档+技能，core 只留一句判决+指针`);
+    } else if (b > ITEM_WARN_BYTES) {
+        warns.push(`[ITEM-WARN] 摘要单条 §${sn} ${b}B > ${ITEM_WARN_BYTES}B（上限 ${ITEM_FAIL_BYTES}B）：考虑下沉归档`);
+    }
+}
+
 for (let n = 10; n <= maxSection; n++) {
     if (!core.includes(`## ${n}.`) && !index.includes(`| §${n} |`) && !coveredByInterval(n)) {
         fails.push(`[COVERAGE] §${n} 未出现在 project-rules-core.md，也未被 project_rules-20261013.md 的索引行或区间覆盖`);
