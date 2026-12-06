@@ -79,6 +79,12 @@ Page({
       if (!r || !r.ok) return;
       const latest = (r.data && r.data.list && r.data.list[0]) || null;
       const unread = Number((r.data && r.data.unread) || 0);
+      // #264(2026-12-06): 通知页本地标记已读后 10s 内不用云端回写值覆盖角标。
+      // 根因: notice_read 云端异步写未提交时返回本页, onShow 的 notice_list 仍读到旧未读数(如 945),
+      // 此后无再刷新入口, 只能切 tab 才归零。与通知页 __localReadAt 同款 10s 读窗一致。
+      const unreadNext = (this.__localReadAt && Date.now() - this.__localReadAt < 10000)
+        ? Number((this.data.entries && this.data.entries.system && this.data.entries.system.unread_count) || 0)
+        : unread;
       this.setData({
         entries: Object.assign({}, this.data.entries, {
           system: {
@@ -86,7 +92,7 @@ Page({
             counterpart: '系统通知',
             last_msg: latest ? (latest.title || latest.body || '') : '暂无新通知',
             last_msg_at: latest ? this.formatTime(latest.created_at) : '',
-            unread_count: unread
+            unread_count: unreadNext
           }
         })
       });

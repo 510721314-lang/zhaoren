@@ -119,6 +119,22 @@ Page({
     }
   },
 
+  // #264(2026-12-06): 乐观同步上一页(消息页)「系统通知」角标。
+  // 根因: notice_read 云端异步写未提交时返回消息页, 消息页 onShow 的 notice_list 读到旧未读数(如 945),
+  // 之后无再刷新入口只能切 tab。这里按本地已知读态即时下发, 并置 10s 本地读窗防云端旧值回写覆盖。
+  _syncPrevUnread(kind) {
+    const pages = getCurrentPages();
+    const prev = pages[pages.length - 2];
+    if (!prev || prev.route !== 'pages-v2/message/message' || !prev.data) return;
+    const entries = prev.data.entries || {};
+    const sys = entries.system || {};
+    const cur = Number(sys.unread_count || 0);
+    const next = kind === 'all' ? 0 : Math.max(0, cur - 1);
+    prev.__localReadAt = Date.now();
+    // 整对象合并而非路径写: entries.system 初始可能为 null, 路径写会失败
+    prev.setData({ entries: Object.assign({}, entries, { system: Object.assign({}, sys, { unread_count: next }) }) });
+  },
+
   // 点单条: 标记已读 + 根据 action_key 跳转
   async onTapItem(e) {
     const n = e.currentTarget.dataset.notice;
@@ -134,6 +150,8 @@ Page({
       // P3-14: 已读通知再次点击不再递减未读数
       unread: n.read ? this.data.unread : Math.max(0, this.data.unread - 1)
     });
+    // #264: 已读态同步到消息页角标(已读项不重复递减)
+    if (!n.read) this._syncPrevUnread('one');
     // 跳转
     // 2026-11-09: 状态直达优先 —— 通知带订单当前状态(每次进页/轮询实时联表)时按状态直达操作入口:
     // S0→收银台 / S1→四确认聊天页 / 其余→订单详情; 无 order_status(老数据/非订单通知)走原 action_key 分支
@@ -194,6 +212,8 @@ Page({
       list: this.data.list.map((x) => ({ ...x, read: true })),
       unread: 0
     });
+    // #264: 全部已读同步到消息页角标
+    this._syncPrevUnread('all');
     wx.showToast({ title: '已全部标记', icon: 'none' });
   }
 });
