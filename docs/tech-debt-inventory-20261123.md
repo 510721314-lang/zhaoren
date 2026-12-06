@@ -10,7 +10,7 @@
 
 | 项 | 值 |
 |---|---|
-| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1288 用例 0 fail / 110 known-evolution（2026-12-04 C-P2-9 +4 用例刷新） |
+| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1290 用例 0 fail / 110 known-evolution（2026-12-06 T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **201 处**（C 类有意设计 191 / B 类 10 维持不修；2026-12-04 刷新：C-P2-5 层2 给 order-timer 补 audit.js 副本 +1，baseline generated_at=2026-12-04，原基线 200） |
 | 体验版 | **v1.6.36**（HEAD `c3a66cd0` 即上传前基线；代码基线 `c3a66cd0`；已推送 origin/master MATCH_OK，deploy-log 实证；包体 893.7KB / 主包 681.9KB < 2MB；2026-12-05 上传，含 P3 第三批（T-27.2 七条）+第四批（T-27.3 四条）共 11 条修复，待 iOS+Android 真机回归） |
