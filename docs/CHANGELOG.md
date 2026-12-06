@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-06 | **PC 发布者端清零（#283/#261 通过，#241 代码核对）**：#283 取消成功后 0.9s 内点返回仅退一页（夹具 J）；#261 详情→收银台→外部置 S6→返回详情 onShow 刷新为「已取消」PASS，收银台停留点模拟支付被服务端拒绝「订单当前状态(S6)不可支付」且未产生支付、防连点 loading 生效（真机切后台 onShow 待验）；#241 核对 order-poll clearTimersOnly/clearTimers 分支与 order-modal 入口 `if(page._acting)return`，18s 轮询不改面板；表单展开不持锁（可并发开第二表单，非 P2-02 判据），长在途窗口需真机 | utils/order-submit.js、utils/order-poll.js、utils/order-modal.js、pages-v2/pay/pay.js（只读核对，无代码改动） | 台账已回填 REGISTRY #283/#261/#241；仅 docs 变更 |
 | 2026-12-06 | **新增 TRAE 提示词包**：`docs/prompt-pack/`（README 索引 + P1 云函数 / P2 小程序页面 / P3 部署回读 / P4 自动化回归 / P5 数据配置 / P6 提审审计，共 6 个可粘贴提示词）；硬约束只引用规则 §N 与技能名、不复制全文；维护纪律见 README | 无代码影响，仅新增文档 | 待 `verify:offline` 复核（doc-links 扫描） |
 | 2026-12-06 | **经验沉淀（automator 能力边界）**：core §48 补第④点（不能驱动原生 modal / 无网络 mock / 不能真切后台 / 真机需扫码 → 自动化回归须标「真机必验」，禁伪称通过）；归档 §48 补 R4 细则；`miniprogram-automation-test` 技能补「能力边界与如实标注」节；项目记忆同步发布授权与 COUNT-DRIFT 同批纪律 | 无代码影响，仅规则/技能/记忆 | `check-rules-size` EXIT=0（inject 19099B/19456B，余 357B，L0-HEADROOM 告警非 FAIL） |
 | 2026-12-06 | **A 组定向自动化（9 清单）**：①#285 三态文案 dev 造数 E2E PASS（S2_6「15分钟内未响应转争议」、S3_6「30分钟内未响应转争议」）；②P3 第三/四批逻辑层 `verify-p3-b34-1205.js` 6/6 PASS（#261/#266/#268/#270/#271 等）；③错误态逻辑 `verify-p3-1204-fault.js` 5/5 PASS；④#275 `_textSending` 在途锁代码自证（chat.js:623/632/648）；⑤#283/#281/#265 依赖 `wx.showModal` 原生确认弹窗，automator 无法驱动；#274/#277 需真实断网，模拟器无网络 mock 通道；#273 切后台计时、#265 提现资金必须真机——以上 6 项标真机必验，未伪造结论 | 覆盖 P3 逻辑层与三态文案；交互弹窗/断网/资金/切后台仍需真机 | 自动化可证项全 PASS；不可自动化项已列原因，待真机 |
