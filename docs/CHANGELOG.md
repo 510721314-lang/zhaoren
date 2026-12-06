@@ -5,6 +5,8 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-07 | **台账补登（#282/#285 真机 PASS）**：REGISTRY #282（v1.6.38 真机 s0=45 文案随动）与 #285（配置 120 时 S2.6/S3.6 显示 120 分钟）已有真机 PASS，CHANGELOG 当时缺行；本行补登，依据 commit `bb6a9c99` + REGISTRY #282/#285 | 仅 docs 台账，无运行时影响 | 证据载体已在 REGISTRY/commit 留痕；verify:offline EXIT=0 |
+| 2026-12-07 | **经验沉淀（交接稿流程 + 真机前置 + 跨页角标）**：①`zhaoren-handoff-prompt` 补 2026-12-07 四类失真（上一版头尾计数打架 / 台账订正改变工作区计数 / 真机结论缺 CHANGELOG 回填 / 生成前先跑 verify）；②`zhaoren-realdevice-adb-test` 补版本前置（mp 后台体验版 + `adb devices` 空即等）并订正 #264 已修；③项目记忆补「REGISTRY 真机 PASS 须同步 CHANGELOG」「跨页状态回写 10s 读窗模式」 | 无运行时代码影响，仅技能/记忆/台账 | verify:offline EXIT=0；skills 为规则外制品，不占 inject 配额 |
 | 2026-12-07 | **交接稿衔接（HANDOFF-20261207 / T-27.4）**：生成新会话投喂提示词（补丁模式继承 1206 全编号 147 个；本期变化：HEAD→`242e6a86`（距 1206 入库点 44 commit，多为真机清零指引/夹具/自动化 + #282 修复 + #264 修复 + 新增技能 `zhaoren-realdevice-adb-test`）、体验版 v1.6.39 待手机真机、新增 E-6.85~E-6.88）；同日订正 tech-debt 体验版行 v1.6.38→v1.6.39（消除 COUNT-DRIFT 两项红）；订正「唯一现行」指针（zhaoren-release-freeze.md 3 处 + docs/AGENTS.md L11） | 不影响运行时代码（纯 docs/规则指针，无逻辑变更） | verify:offline EXIT=0（SUMMARY 49/49；A/B 473；test-manifest 1297；rules inject 18672B/max§48）；check-handoff-coverage 147 编号 ALL OK |
 | 2026-12-06 | **修复 #264（消息页系统通知角标不刷新）**：notices.js 新增 `_syncPrevUnread`，单条/全部标记已读时即时同步上一页消息页 `entries.system.unread_count`；message.js `fetchSystemEntry` 增 10s 本地读窗（`__localReadAt`），防 notice_read 云端异步未提交时旧未读值（如 945）覆盖，返回消息页即归零、无需切 tab | 消息页/通知页未读角标与已读交互 | verify:offline EXIT=0（49/49 PASS + A/B 473 EQUIVALENT）；待真机回归 |
 | 2026-12-06 | **台本订正（#241 判据）**：`realdevice-zero-v1.6.37-script.md` #241 由「表单展开即禁用其他按钮」改为「确认弹窗/请求在途互斥（`_acting`）」，明确表单展开不持锁、判据以 REGISTRY #241 为准；避免后续误判为缺陷 | 仅测试台本，无运行时代码影响 | 与 REGISTRY #241 口径对齐；verify:offline EXIT=0 |
