@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-06 | **A 组模拟器回归（v1.6.37 / `705c8b76`）**：P0 页面冒烟 37/37 PASS；P1 链路冒烟 6/6 PASS；T-27.7 云端 `config_public` 实测下发 `start_apply_timeout_min=15` / `finish_confirm_timeout_min=30` / `interrupt_timeout_h=24`（模拟器内 wx.cloud 直调，免鉴权）；T-27.5 网关探针此前已由 `no_action` → `missing_key`；T-27.8 后台页面属 Web，需浏览器人工 | 覆盖页面可达性、链路冒烟与配置下发；**交互细节（取消返回/信用分弹窗/断网错误态）、资金链路、支付/定位/推送仍需 iOS+Android 真机** | 模拟器部分全绿；真机必验项见 HANDOFF T-27.9 |
 | 2026-12-06 | **台账收尾（待办登记 + §5 订正）**：HANDOFF §5 更新为 REGISTRY #286 / 体验版 v1.6.37 / AGENTS 已订正；§7 标记 T-27.5/27.7/27.8 已完成、T-27.9 更新 v1.6.37 真机清单、T-27.10 明确 2/3 维持（不建议生产模拟）、新增 T-28.0 继承未闭合认领；E-6.79 标注已修复 | 无代码影响，仅交接台账 | 待 `verify:offline` 复核 |
 | 2026-12-06 | **规则订正（发布授权）**：依据用户 2026-12-06 约定，commit/push 与体验版上传改为 AI 直接执行（push 仍守 §44 同通道复核、上传后照旧登记台账）；同步订正 `zhaoren-release-freeze.md` §3、`project_rules-20261013.md` 常驻要点、HANDOFF T-0.9；RULES-SIZE inject 18867→18889B（余 567B） | 无代码影响，仅规则/台账 | `check-rules-size` EXIT=0（18889B/19456B，max§48） |
 | 2026-12-06 | **体验版上传 v1.6.37**（705c8b76）：含遗留三项 T-27.5/27.7/27.8；DevTools CLI upload ✔（TOTAL 895.5 KB / 917022 B；main 683.5 KB / 699925 B < 2MB）；已登记 deploy-log 并同步 tech-debt 头部 | 仅发布动作，无额外代码变更 | 上传前 verify:offline EXIT=0；**需用户在 mp 后台选为体验版 → iOS+Android 真机回归**（网关 body/三态文案/财务页提示） |
