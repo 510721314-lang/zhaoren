@@ -10,11 +10,11 @@
 
 | 项 | 值 |
 |---|---|
-| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1295 用例 0 fail / 110 known-evolution（2026-12-06 P3-50 心跳判据 +5；T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
+| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1297 用例 0 fail / 110 known-evolution（2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **200 处**（2026-12-06 刷新 `check-silent-catch --write`，原基线 201；baseline generated_at=2026-12-06；本次 order-timer hasTime 修复新增的 catch 为非空，不计数） |
 | 体验版 | **v1.6.37**（HEAD `705c8b76` 即上传前基线；代码基线 `705c8b76`；已推送 origin/master MATCH_OK，deploy-log 实证；包体 895.5KB / 主包 683.5KB < 2MB；2026-12-06 上传，含遗留三项 T-27.5/27.7/27.8——网关 body 兼容、timeoutText 三态云化、财务页失败提示，待 iOS+Android 真机回归） |
-| 规则配额 | inject 18655B / 余量 801B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-12-06 双专家 2/2 确认压缩 §44/§46/§47 摘要并校正 §10–§48 后同步水位，L0-HEADROOM 告警解除，缩水 444B < 512 容差） |
+| 规则配额 | inject 18672B / 余量 784B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-12-06 双专家 2/2 压缩 §44/§46/§47 后，再落地 §9 新规则准入 + [ITEM-CAP] 单条 ≤400B 判据（§48 709→377B、§43 去叙事），净 +17B；L0-HEADROOM 已解除） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。
 
@@ -50,6 +50,7 @@
 | §44 push 判据 | core 保留一句判决 + 归档指针（原 331B 压缩） | archive `project-rules-full-20261029.md` §44 + 技能 `zhaoren-frequent-flows` 流程4 | 无专项（ls-remote 判据在技能内同文） | 2026-12-06 |
 | §46 verify 真值 | core 保留一句判决 + 归档指针（原 387B 压缩） | archive §46 | 无专项（verify 链自身即判据） | 2026-12-06 |
 | §47 Audits/automator 诊断 | core 保留一句判决 + 归档指针（原 573B 压缩） | archive §47 + 技能 `miniprogram-automation-test` L105-106 | 无专项 | 2026-12-06 |
+| §9 新规则准入（2026-12-06） | core 一条准入纪律（单条 ≤400B；归档/技能优先；附录A 并入声明；下沉登记本表） | 本表 + `check-rules-size.js` `[ITEM-CAP]`（>400B FAIL / >300B WARN）+ 用例 N21/N22 | `check-rules-size.js`（DEPLOY_CRITICAL 三向已挂） | 2026-12-06 |
 
 ---
 
