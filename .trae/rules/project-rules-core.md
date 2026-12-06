@@ -122,7 +122,7 @@ alwaysApply: true
 - §45 通知：三段取证(im_message/im_conversation/system_notice)；writeNotice 4副本同批改；覆盖顺延created_at；提示音走alert-feedback。
 - §46 verify真值判定(2026-11-26)：宣称全链绿必须实跑`npm run verify:offline`看EXIT，禁凭单段门禁绿或台账头部"EXIT=0"声明判定（门禁自身在链内无法自证全链绿，P3-47盲区见HANDOFF E-6.66）；verify红先查`.gitignore`忽略的临时残留（扫描类门禁不过滤gitignore），清理前禁跳过verify改业务代码（见E-6.67）。
 - §47 Audits入口与automator连接诊断(2026-11-27)：①Wedata「体验分析」(可视化日志/会话回放)≠体验评分(Audits)；Audits只能在开发者工具GUI「工具→Audits」跑，Web端无入口。②原生automator.connect只认wsEndpoint，传{port}报Failed connecting to undefined，正确connect({wsEndpoint:'ws://127.0.0.1:9420'})（MCP封装miniprogram_connect({port})认port，勿混）。③connect成功≠可调试：调API报Remote debug connection lost=DevTools调试通道未就绪，非代码问题，回退手工。详见归档§47。
-- §48 e2e/性能实测真值(2026-11-29)：①force_set_env 切回 prod 后禁凭脚本 PASS 判成功，须独立直读 init-db quick_check 核对 config_env/mock_gate_env=prod；②模拟器 wx.getPerformance 不填充 appLaunch(timeOrigin=undefined)，冷启/setData/内存/Audits 只能真机或 GUI(§47)取，取不到须标「未测」禁编造数字入报告；③e2e 页面 FAIL 先双侧核实(app.json 注册+目录存在)排除脚本清单漂移再判产品缺陷。详见归档§48。
+- §48 e2e/性能实测真值(2026-11-29)：①force_set_env 切回 prod 后禁凭脚本 PASS 判成功，须独立直读 init-db quick_check 核对 config_env/mock_gate_env=prod；②模拟器 wx.getPerformance 不填充 appLaunch(timeOrigin=undefined)，冷启/setData/内存/Audits 只能真机或 GUI(§47)取，取不到须标「未测」禁编造数字入报告；③e2e 页面 FAIL 先双侧核实(app.json 注册+目录存在)排除脚本清单漂移再判产品缺陷；④automator 边界(2026-12-06)：不能驱动 wx.showModal 原生弹窗、无网络 mock、不能真切后台、真机需扫码，此类项须标「真机必验」，禁以页面冒烟/逻辑绿伪称通过。详见归档§48。
 
 ## 附录A · 不可变红线（`.trae/rules.md` §三）
 
