@@ -5,6 +5,8 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-06 | **台账补登（T-27.6：12-06 云函数部署行）**：deploy-log 补 3 行——① 5 函数串行部署（`14ecc51a`：信用分门槛 0 值防误判，demand-match/partner-apply/order-create/demand-publish/partner-action，`tcb fn list` 回读 07:35~07:36 更新）② payment-mock（`32dab39f`，07:56 更新）③ init-db（`1c1298a2`，部署完成/Nodejs16.13/timeout20）；与 REGISTRY #272/#278~#280、云端回读三处对齐 | 仅 docs 台账，无运行时影响 | verify:offline 复跑 EXIT=0 |
+| 2026-12-06 | **交接稿衔接（HANDOFF-20261206 / T-27.4）**：生成新会话投喂提示词（补丁模式继承 1204 全编号 139 个；本期变化：HEAD→1d3da6ec、12-05 P3 第三/四批 11 条 + 体验版 v1.6.36、12-06 全量深扫三批 #272~#283、新增 E-6.76~E-6.82）；订正「唯一现行」指针（zhaoren-release-freeze.md 3 处 1204→1206 + docs/AGENTS.md 1125→1206，规则内零残留）；check-handoff-coverage 139 编号 ALL OK；deploy-log 缺 12-06 云部署行已登记 T-27.6 | 不影响运行时代码（纯 docs/规则指针，无逻辑变更） | verify:offline EXIT=0（A/B 473 / 1288 用例 0 fail）；纯文档，无代码回归 |
 | 2026-12-06 | **修复（全量深扫第三批批A·3项）**：take-order 拒码取 take_readiness 真实信用分/门槛；待支付"30分钟"四处（order-view/order-detail/chat-notice/chat 页）改取 CONFIG.ORDER.payTimeoutMin；取消延时 navigateBack 存句柄随 clearTimers 清理 | 低信用分接单弹窗不再显"0分"；后台改 S0 超时后文案随动；取消后提前返回不多退一页 | verify:offline EXIT=0；commit 31dd3e6e；前端待新体验版真机 |
 | 2026-12-06 | **修复（全量深扫第二批 6 项）**：safety 静默求助倒计时切后台恢复（startTimers 复跑 _runSilentCountdown）、service 错误态+请求序号、chat sendText 在途锁、publish 手动选点补 publishing、blog 错误态 | 安全求助不再冻结；断网不再误显"暂无/还没有"；聊天不重复发；发布不重复提交 | verify:offline EXIT=0；commit 3517de8c；前端需新体验版真机 |
 | 2026-12-06 | **修复（全量深扫云#3/#4）**：payment-mock tip_income_list/withdraw_list 入参 limit/skip 钳制+时间戳类型校验 | 负数/非数字入参不再致 query 异常被吞成空列表 | verify EXIT=0；commit 32dab39f；已部署 payment-mock |
