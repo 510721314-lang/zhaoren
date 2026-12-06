@@ -1,0 +1,141 @@
+---
+name: zhaoren-realdevice-adb-test
+description: 找人帮忙小程序真机联合测试（PC 发布者 + USB Android 耍伴，adb 驱动）. Use when 需要真机回归订单/提现/安全求助/配置文案、断网错误态、切后台倒计时、双端竞态，且手机已 USB 连接可调试. Do not use for iOS 真机（adb 不可达）、纯模拟器自动化（走 miniprogram-automation-test）或云函数入口契约测试（走 cloud-entry-contract-test）.
+---
+
+# 真机联合测试：PC + USB Android（adb）
+
+> 2026-12-06 首次实战沉淀：Android 16 / vivo V2241HA，完成 #262/#265/#274/#282/#285 真机验证与 #264/#273 缺陷定位。
+
+## 0. 触发与边界
+
+- 触发：用户授权「通过 USB 连接的 Android 手机」执行真机回归；或需要「PC 发布者 + 手机耍伴」双端竞态。
+- 边界：adb 只能驱动 Android；iOS 必须人工。模拟器自动化仍走 `miniprogram-automation-test`。
+- 安全：点「紧急求助」会真实写 `platform_event(P0 safety_sos)`，测前须向用户说明；拨打面板点「取消」，不要真拨。
+
+## 1. 前置：adb 与设备
+
+```powershell
+$adb='C:\Program Files (x86)\Tencent\微信web开发者工具\resources\app.asar.unpacked\bin\adb-win\adb.exe'
+& $adb start-server
+& $adb devices -l          # 期望 device，不是 unauthorized
+& $adb shell getprop ro.product.model
+& $adb shell getprop ro.build.version.release
+& $adb shell wm size       # 本机 1080x2400
+```
+
+- `adb` 不在 PATH：优先用开发者工具自带路径（上）。不要花时间全盘搜索。
+- `unauthorized`：让用户在手机上允许 USB 调试（勾「一律允许」）；必要时开发者选项里撤销授权后重插。
+
+## 2. 账号与夹具绑定（最容易踩的坑）
+
+- PC 端自动调试 = 发布者账号（本地代码）；手机 = 耍伴账号（体验版）。
+- **夹具的 `partner_openid` 必须是手机真号**，不能用 `test_partner_001`，否则手机「我接的单」看不到。
+- 手机 openid 查询（只读）：
+
+```js
+// .tmp-find-partner.js + node 跑，跑完即删
+const { execTcbCommands } = require('./scripts/tcb-exec');
+find user_account：projection {openid,nickname,partner_credit_score}，
+按 updated_at desc limit 30，取 partner_credit_score 匹配的那条
+```
+
+- 把夹具 `order_main.partner_openid` 批量改成手机 openid，再让手机下拉/重进列表。
+- 时效：S2_6=15 分钟、S3_6=30 分钟、S0=30 分钟；order-timer 每 5 分钟扫描，很容易过期。
+  - UI 验证前临时拉长：`start_apply_timeout_min=120`、`finish_confirm_timeout_min=120`、`s0_timeout_min=45`；
+  - **验毕必须回改** `15 / 30 / 30 / interrupt=24` 并回读。
+
+## 3. 截图（唯一可靠的可视通道）
+
+```powershell
+& $adb shell screencap -p /sdcard/_zr.png
+& $adb pull /sdcard/_zr.png c:\zhaoren\.tmp-phone.png
+& $adb shell rm /sdcard/_zr.png
+```
+
+- **禁止** PowerShell `>` 重定向二进制（会损坏 PNG）。
+- 截图显示 460×1024，实际 1080×2400，换算比例 ≈2.347：`实际x=显示x*2.347`。
+- 列表会滚动/回弹，**每次点击前先截图重新定位**，不要复用旧坐标。
+
+## 4. 交互命令
+
+| 动作 | 命令 |
+|---|---|
+| 点击 | `adb shell input tap <x> <y>` |
+| 滑动/滚动 | `adb shell input swipe x1 y1 x2 y2 400` |
+| 输入 | `adb shell input text 20000`（仅 ASCII/数字） |
+| 删除 | `adb shell input keyevent 67`（可循环） |
+| 光标到末尾 | `adb shell input keyevent 123` |
+| 隐藏键盘 | `adb shell input keyevent 4` |
+| 返回 | `adb shell input keyevent 4`（键盘弹出时第一次只收键盘） |
+| HOME | `adb shell input keyevent 3` |
+| 任务切换器 | `adb shell input keyevent 187` |
+
+- 数字输入：输入后先 `keyevent 4` 收键盘，再点「确认」，否则会点到键盘。
+- Toast 抓取：点击后 **600–800ms** 内截图，晚了就消失。
+- `wx.showModal` 是系统弹窗，adb 可直接点（与 automator 不同）。
+
+## 5. 断网（#274/#277/#244 类）
+
+```powershell
+& $adb shell cmd connectivity airplane-mode enable
+& $adb shell svc wifi disable
+& $adb shell svc data disable
+& $adb shell settings get global airplane_mode_on   # 应为 1
+& $adb shell ping -c 1 -W 2 www.baidu.com           # 必须失败
+```
+
+- **只开飞行模式不够**：实测仍能 ping 通（Wi-Fi 保持连接）；必须再关 Wi-Fi + 移动数据，并用 ping 验证。
+- 恢复：`cmd connectivity airplane-mode disable` + `svc wifi enable` + `svc data enable`，等 3–4 秒。
+- 页面已缓存时切分类不会发请求；**必须「⋯ → 重新进入小程序」冷启**才会走失败分支。
+- 服务页错误态实测约 **35 秒**才出现（「加载失败/网络异常，请重试」），不要 10 秒就判失败。
+
+## 6. 切后台与恢复（#273/#250 类）
+
+- 切后台：`input keyevent 3`（HOME）。
+- 恢复小程序（实测最稳）：
+  1. `input keyevent 187` 打开任务切换器；
+  2. 点「找个人帮忙」小程序卡片；
+  3. 若落在体验版启动页，点「前往体验版」。
+- `monkey -p com.tencent.mm 1` 只会回微信聊天列表，不能直接回小程序；微信「发现→小程序→最近使用」也可能被广告/其他小程序干扰。优先用任务切换器。
+- 体验版启动页会显示 **版本号/提交时间/描述**，这是确认手机是否真的在跑新版本的可靠证据。
+
+## 7. 配置随动验证（#282/#285 类）
+
+- 改配置：`scripts/tcb-exec.js` 更新 `admin_config(_id=global)`，必须回读。
+- 客户端 `config_public` 只在 **小程序启动（bootstrap）** 拉取；改完必须「⋯ → 重新进入小程序」。
+- `enums` 里的静态 `timeoutText` 不会自动跟随：S2_5/S2_6/S3_6/S3_5/S0 需在 `bootstrap.syncStatusText()` 重算（#282 已补 S0）。
+- 验证顺序：改配置 → 重启小程序 → 打开目标页 → 截图对比 → 回改默认 → 再回读。
+
+## 8. 证据回读（DB 侧）
+
+```js
+// scripts/tcb-exec.js
+platform_event: { order_id/created_at } → 期望 type=safety_sos, level=P0
+withdraw_record: { openid } sort created_at desc → 期望 status=processing
+system_notice count: { to_openid: P, is_read: false } → 期望 0
+```
+
+- `system_notice` 已读字段名是 `read`（布尔），不是 `is_read`；count 用 `{ to_openid, is_read:false }` 会得到 0 的假象，先 `find` 一条看真实字段。
+- 事件/记录查不到时，先放宽为「最近 20 分钟全表」再核对类型，不要立刻判失败。
+
+## 9. 已知坑清单
+
+1. adb 路径：用开发者工具自带；`unauthorized` 先让用户点允许。
+2. PowerShell 会把 adb stderr（daemon starting）当错误显示，退出码仍可能是 0。
+3. 截图坐标换算 460→1080（×2.347）；页面滚动后必须重新定位。
+4. 提现输入：先 `keyevent 123` + 多次 `67` 清空，再 `input text`。
+5. 飞行模式不等于断网（见 §5）。
+6. 体验版是否更新，看启动页版本号，不看后台「上传成功」。
+7. 夹具 15 分钟会过期；先拉长配置再测，验后回改。
+8. 手机真号 openid ≠ `test_partner_001`；夹具要改 `partner_openid`。
+9. 消息页未读角标可能 stale：数据层已 0 但角标不变（#264），切 tab 才刷新 → 记缺陷。
+10. 即时 SOS 会真实落 P0；静默求助倒计时需切后台 ≥10 秒再回。
+
+## 10. 收尾清单
+
+- 回改配置：`s0_timeout_min=30`、`start_apply_timeout_min=15`、`finish_confirm_timeout_min=30`、`interrupt_timeout_h=24`，回读确认。
+- 回改信用分（若临时调低）。
+- `node scripts/test-order-tool.js cleanup` → 回读 `remaining=0`。
+- REGISTRY 回填状态（已验证/未通过/部分验证）+ 证据 + 日期；CHANGELOG 追加；docs commit。
+- 删除工作区 `.tmp-phone.png` 与 `.tmp-*.js`。
