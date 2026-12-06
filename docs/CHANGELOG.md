@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-06 | **修复（全量深扫第三批批A·3项）**：take-order 拒码取 take_readiness 真实信用分/门槛；待支付"30分钟"四处（order-view/order-detail/chat-notice/chat 页）改取 CONFIG.ORDER.payTimeoutMin；取消延时 navigateBack 存句柄随 clearTimers 清理 | 低信用分接单弹窗不再显"0分"；后台改 S0 超时后文案随动；取消后提前返回不多退一页 | verify:offline EXIT=0；commit 31dd3e6e；前端待新体验版真机 |
 | 2026-12-06 | **修复（全量深扫第二批 6 项）**：safety 静默求助倒计时切后台恢复（startTimers 复跑 _runSilentCountdown）、service 错误态+请求序号、chat sendText 在途锁、publish 手动选点补 publishing、blog 错误态 | 安全求助不再冻结；断网不再误显"暂无/还没有"；聊天不重复发；发布不重复提交 | verify:offline EXIT=0；commit 3517de8c；前端需新体验版真机 |
 | 2026-12-06 | **修复（全量深扫云#3/#4）**：payment-mock tip_income_list/withdraw_list 入参 limit/skip 钳制+时间戳类型校验 | 负数/非数字入参不再致 query 异常被吞成空列表 | verify EXIT=0；commit 32dab39f；已部署 payment-mock |
 | 2026-12-06 | **加固（全量深扫云#2）**：init-db 管理面鉴权读取失败时 count 探测，集合有数据却读失败则 fail-closed 拒绝，保留首次部署自举 | 缩小 cfg=null 误放行面，不破坏首次部署 | verify EXIT=0；已部署 init-db |

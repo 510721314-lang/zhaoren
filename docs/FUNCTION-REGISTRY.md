@@ -292,3 +292,6 @@
 | 278 | tip_income_list 入参加固（云#3） | payment-mock/action_account.js:125-130 | limit=-5/对象型不异常；start_ts 非数字不进 where | 已部署（payment-mock success 2026-12-06）；代码自证 | 2026-12-06 | 云#3；commit 32dab39f |
 | 279 | withdraw_list 入参加固（云#4） | payment-mock/action_withdraw.js:89-92 | limit 负数钳制为1，不再吞成空列表 | 已部署；代码自证 | 2026-12-06 | 云#4；32dab39f |
 | 280 | init-db 管理面鉴权 fail-closed 加固（云#2·B方案） | init-db/index.js:263-277（读取失败时 count 探测，>0 则拒绝） | 集合有数据但 global 读失败→拒绝；集合空/不存在→保留首次部署自举 | 已部署；代码自证 | 2026-12-06 | 云#2 B方案；用户选B |
+| 281 | take-order 拒码取真实信用分（深扫第三批#3） | utils/take-order.js:152 | 低信用分接单弹窗显示真实 credit_score/min_credit（取 take_readiness 探针），非固定 0/600 | 待真机 | 2026-12-06 | 第三批#3；commit 31dd3e6e |
+| 282 | 待支付时限跟随配置（第三批#2） | utils/order-view.js:76、pages-v2/order-detail/order-detail.js:1367、utils/chat-notice.js:134、pages-v2/chat/chat.js:95+wxml:21/27 | s0_timeout_min 改动后详情/聊天待支付文案随动，默认 30 兜底 | 待真机 | 2026-12-06 | 第三批#2；31dd3e6e |
+| 283 | 取消延时返回句柄清理（第三批#4） | utils/order-submit.js:210、utils/order-poll.js:16 | 取消后 1.5s 内手动返回不多退一页；句柄随 clearTimers 清理 | 待真机 | 2026-12-06 | 第三批#4；31dd3e6e |
