@@ -31,7 +31,11 @@ for (const f of files) {
     const hasBom = b.length >= 3 && b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF;
     if (hasBom) continue;
     const hasNonAscii = b.some(x => x > 0x7F);
+    // P3-48（2026-12-06）：_shared/sync-*.ps1 属生成型脚本，统一强制 BOM，
+    //   即使当前纯 ASCII 也拦——防后续补中文注释时静默触发 PS5 ParserError
+    const isSharedSync = /^cloudfunctions\/_shared\/sync-.*\.ps1$/i.test(rel);
     if (hasNonAscii) fails.push(`[BOM-MISSING] ${rel} 含非 ASCII 字符但缺 UTF-8 BOM（PS5 会 ParserError）`);
+    else if (isSharedSync) fails.push(`[BOM-MISSING] ${rel} 为 _shared 生成型脚本，按 P3-48 统一要求 UTF-8 BOM（防后续加中文即炸；修补用 node scripts/fix-ps1-bom.js）`);
     else pureAsciiNoBom++;
 }
 

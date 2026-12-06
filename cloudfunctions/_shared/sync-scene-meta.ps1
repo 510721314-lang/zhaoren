@@ -1,4 +1,4 @@
-# Sync scene_meta.js (canonical) -> local copies in each cloud function that renders scene names
+﻿# Sync scene_meta.js (canonical) -> local copies in each cloud function that renders scene names
 # Usage: powershell -File cloudfunctions/_shared/sync-scene-meta.ps1
 # Canonical source: _shared/scene_meta.js ; run this script after ANY edit to it.
 $ErrorActionPreference = 'Stop'

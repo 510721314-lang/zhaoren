@@ -1,4 +1,4 @@
-# Sync config_cache.js (canonical) -> local copies
+﻿# Sync config_cache.js (canonical) -> local copies
 # Usage: powershell -File cloudfunctions/_shared/sync-config-cache.ps1
 # Canonical source: _shared/config_cache.js ; run this script after ANY edit to it.
 $ErrorActionPreference = 'Stop'

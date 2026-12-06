@@ -1,4 +1,4 @@
-# Sync eval_reward_grant.js (canonical) -> local copies in evaluation-submit, order-timer
+﻿# Sync eval_reward_grant.js (canonical) -> local copies in evaluation-submit, order-timer
 # Usage: powershell -File cloudfunctions/_shared/sync-eval-reward-grant.ps1
 # Canonical source: _shared/eval_reward_grant.js ; run this script after ANY edit to it.
 $ErrorActionPreference = 'Stop'

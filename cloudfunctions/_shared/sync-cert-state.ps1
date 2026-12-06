@@ -1,4 +1,4 @@
-# Sync cert_state.js (canonical) -> local copies in partner-apply, order-create, partner-action
+﻿# Sync cert_state.js (canonical) -> local copies in partner-apply, order-create, partner-action
 # Usage: powershell -File cloudfunctions/_shared/sync-cert-state.ps1
 # Canonical source: _shared/cert_state.js ; run this script after ANY edit to it.
 # S5 adds exam-action to the destination list when that function is created.

@@ -1,4 +1,4 @@
-# Sync urge_rules.js (canonical) -> local copies in order-timer, order-action
+﻿# Sync urge_rules.js (canonical) -> local copies in order-timer, order-action
 # Usage: powershell -File cloudfunctions/_shared/sync-urge-rules.ps1
 # Canonical source: _shared/urge_rules.js ; run this script after ANY edit to it.
 $ErrorActionPreference = 'Stop'

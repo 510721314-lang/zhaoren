@@ -1,4 +1,4 @@
-# Sync logger.js (canonical) -> local copies in 16 cloud functions
+﻿# Sync logger.js (canonical) -> local copies in 16 cloud functions
 # Usage: powershell -File cloudfunctions/_shared/sync-logger.ps1
 # Canonical source: _shared/logger.js ; run this script after ANY edit to it.
 $ErrorActionPreference = 'Stop'

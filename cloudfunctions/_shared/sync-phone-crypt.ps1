@@ -1,4 +1,4 @@
-# Sync phone_crypt.js (canonical) -> local copies in user-login, demand-publish, admin-action, safety-report
+﻿# Sync phone_crypt.js (canonical) -> local copies in user-login, demand-publish, admin-action, safety-report
 # Usage: powershell -File cloudfunctions/_shared/sync-phone-crypt.ps1
 # Canonical source: _shared/phone_crypt.js ; run this script after ANY edit to it.
 $ErrorActionPreference = 'Stop'

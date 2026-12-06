@@ -1,4 +1,4 @@
-# Sync test_data.js (canonical) -> local copies in demand-publish, order-create, admin-action, init-db
+﻿# Sync test_data.js (canonical) -> local copies in demand-publish, order-create, admin-action, init-db
 # Usage: powershell -File cloudfunctions/_shared/sync-test-data.ps1
 # Canonical source: _shared/test_data.js ; run this script after ANY edit to it.
 $ErrorActionPreference = 'Stop'

@@ -1,4 +1,4 @@
-# check-heartbeat.ps1 - order-timer watchdog observability (D7 fix, tech-review P1)
+﻿# check-heartbeat.ps1 - order-timer watchdog observability (D7 fix, tech-review P1)
 # Reads admin_config.error_scan_heartbeat_at via admin gateway config_get and reports age.
 #   fresh (<30min)        -> exit 0  [heartbeat] OK
 #   stale / never beaten  -> exit 1  [heartbeat] FAIL (orderTimer trigger down? see docs/runbooks/ops-runbook.md)

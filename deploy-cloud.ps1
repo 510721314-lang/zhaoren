@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 # zhaoren - Batch cloud function deploy (thin wrapper)
 #
 # Delegates EVERY deploy to .trae/predeploy.ps1 so there is ONE gate:

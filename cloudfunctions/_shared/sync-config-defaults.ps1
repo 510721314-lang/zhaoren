@@ -1,4 +1,4 @@
-# Sync config_defaults.js + config_defaults.json (canonical) -> local copies
+﻿# Sync config_defaults.js + config_defaults.json (canonical) -> local copies
 # Usage: powershell -File cloudfunctions/_shared/sync-config-defaults.ps1
 # Canonical: _shared/config_defaults.js + _shared/config_defaults.json ; run after ANY edit.
 $ErrorActionPreference = 'Stop'

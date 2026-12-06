@@ -1,4 +1,4 @@
-# Sync take_rules.js (canonical) -> local copies in order-create, demand-publish, order-action, home-action, partner-apply, partner-action
+﻿# Sync take_rules.js (canonical) -> local copies in order-create, demand-publish, order-action, home-action, partner-apply, partner-action
 # Usage: powershell -File cloudfunctions/_shared/sync-take-rules.ps1
 # Canonical source: _shared/take_rules.js ; run this script after ANY edit to it.
 $ErrorActionPreference = 'Stop'

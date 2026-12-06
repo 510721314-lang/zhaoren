@@ -1,4 +1,4 @@
-# Sync sub_msg.js (canonical) -> local copies
+﻿# Sync sub_msg.js (canonical) -> local copies
 # Usage: powershell -File cloudfunctions/_shared/sync-sub-msg.ps1
 # Canonical source: _shared/sub_msg.js ; run this script after ANY edit to it.
 $ErrorActionPreference = 'Stop'

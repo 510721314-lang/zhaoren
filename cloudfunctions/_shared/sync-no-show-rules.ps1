@@ -1,4 +1,4 @@
-# Sync no_show_rules.js (canonical) -> local copies in order-action, admin-action
+﻿# Sync no_show_rules.js (canonical) -> local copies in order-action, admin-action
 # Usage: powershell -File cloudfunctions/_shared/sync-no-show-rules.ps1
 # Canonical source: _shared/no_show_rules.js ; run this script after ANY edit to it.
 $ErrorActionPreference = 'Stop'

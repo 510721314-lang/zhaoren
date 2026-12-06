@@ -1,4 +1,4 @@
-# Sync order_state.js (canonical) -> local copies in order-action, order-timer
+﻿# Sync order_state.js (canonical) -> local copies in order-action, order-timer
 # Usage: powershell -File cloudfunctions/_shared/sync-order-state.ps1
 # Canonical source: _shared/order_state.js ; run this script after ANY edit to it.
 $ErrorActionPreference = 'Stop'

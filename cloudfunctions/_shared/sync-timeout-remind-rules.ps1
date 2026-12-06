@@ -1,4 +1,4 @@
-# Sync timeout_remind_rules.js (canonical) -> local copies in order-timer
+﻿# Sync timeout_remind_rules.js (canonical) -> local copies in order-timer
 # Usage: powershell -File cloudfunctions/_shared/sync-timeout-remind-rules.ps1
 # Canonical source: _shared/timeout_remind_rules.js ; run this script after ANY edit to it.
 $ErrorActionPreference = 'Stop'
