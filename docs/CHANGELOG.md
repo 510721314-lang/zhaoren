@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-06 | **新增 TRAE 提示词包**：`docs/prompt-pack/`（README 索引 + P1 云函数 / P2 小程序页面 / P3 部署回读 / P4 自动化回归 / P5 数据配置 / P6 提审审计，共 6 个可粘贴提示词）；硬约束只引用规则 §N 与技能名、不复制全文；维护纪律见 README | 无代码影响，仅新增文档 | 待 `verify:offline` 复核（doc-links 扫描） |
 | 2026-12-06 | **经验沉淀（automator 能力边界）**：core §48 补第④点（不能驱动原生 modal / 无网络 mock / 不能真切后台 / 真机需扫码 → 自动化回归须标「真机必验」，禁伪称通过）；归档 §48 补 R4 细则；`miniprogram-automation-test` 技能补「能力边界与如实标注」节；项目记忆同步发布授权与 COUNT-DRIFT 同批纪律 | 无代码影响，仅规则/技能/记忆 | `check-rules-size` EXIT=0（inject 19099B/19456B，余 357B，L0-HEADROOM 告警非 FAIL） |
 | 2026-12-06 | **A 组定向自动化（9 清单）**：①#285 三态文案 dev 造数 E2E PASS（S2_6「15分钟内未响应转争议」、S3_6「30分钟内未响应转争议」）；②P3 第三/四批逻辑层 `verify-p3-b34-1205.js` 6/6 PASS（#261/#266/#268/#270/#271 等）；③错误态逻辑 `verify-p3-1204-fault.js` 5/5 PASS；④#275 `_textSending` 在途锁代码自证（chat.js:623/632/648）；⑤#283/#281/#265 依赖 `wx.showModal` 原生确认弹窗，automator 无法驱动；#274/#277 需真实断网，模拟器无网络 mock 通道；#273 切后台计时、#265 提现资金必须真机——以上 6 项标真机必验，未伪造结论 | 覆盖 P3 逻辑层与三态文案；交互弹窗/断网/资金/切后台仍需真机 | 自动化可证项全 PASS；不可自动化项已列原因，待真机 |
 | 2026-12-06 | **A 组补充：L3 全链路 e2e（模拟器）**：发布→接单→四确认→mock_pay(S2)→start_apply(S2.6)→start_confirm(S3)→3 里程碑→finish_apply(S3.6)→finish_confirm(S5) 全 PASS；评价(S8)步骤因 automator 通信超时中断（非业务失败，本轮改动不涉评价链路）；中断后独立回读 `config.env=prod` / `mock_gate.env=prod` / `BLOCK` / `scene_count=10`，残留订单按 `_id` 点名清理（detail → `oa_not_found`） | 订单状态机主链路（S1→S5）与 mock 支付；S8 评价未覆盖 | e2e S1→S5 全 PASS；S8 超时未完成；环境已确认回 prod |
