@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-06 | **A 组补充：L3 全链路 e2e（模拟器）**：发布→接单→四确认→mock_pay(S2)→start_apply(S2.6)→start_confirm(S3)→3 里程碑→finish_apply(S3.6)→finish_confirm(S5) 全 PASS；评价(S8)步骤因 automator 通信超时中断（非业务失败，本轮改动不涉评价链路）；中断后独立回读 `config.env=prod` / `mock_gate.env=prod` / `BLOCK` / `scene_count=10`，残留订单按 `_id` 点名清理（detail → `oa_not_found`） | 订单状态机主链路（S1→S5）与 mock 支付；S8 评价未覆盖 | e2e S1→S5 全 PASS；S8 超时未完成；环境已确认回 prod |
 | 2026-12-06 | **A 组模拟器回归（v1.6.37 / `705c8b76`）**：P0 页面冒烟 37/37 PASS；P1 链路冒烟 6/6 PASS；T-27.7 云端 `config_public` 实测下发 `start_apply_timeout_min=15` / `finish_confirm_timeout_min=30` / `interrupt_timeout_h=24`（模拟器内 wx.cloud 直调，免鉴权）；T-27.5 网关探针此前已由 `no_action` → `missing_key`；T-27.8 后台页面属 Web，需浏览器人工 | 覆盖页面可达性、链路冒烟与配置下发；**交互细节（取消返回/信用分弹窗/断网错误态）、资金链路、支付/定位/推送仍需 iOS+Android 真机** | 模拟器部分全绿；真机必验项见 HANDOFF T-27.9 |
 | 2026-12-06 | **台账收尾（待办登记 + §5 订正）**：HANDOFF §5 更新为 REGISTRY #286 / 体验版 v1.6.37 / AGENTS 已订正；§7 标记 T-27.5/27.7/27.8 已完成、T-27.9 更新 v1.6.37 真机清单、T-27.10 明确 2/3 维持（不建议生产模拟）、新增 T-28.0 继承未闭合认领；E-6.79 标注已修复 | 无代码影响，仅交接台账 | 待 `verify:offline` 复核 |
 | 2026-12-06 | **规则订正（发布授权）**：依据用户 2026-12-06 约定，commit/push 与体验版上传改为 AI 直接执行（push 仍守 §44 同通道复核、上传后照旧登记台账）；同步订正 `zhaoren-release-freeze.md` §3、`project_rules-20261013.md` 常驻要点、HANDOFF T-0.9；RULES-SIZE inject 18867→18889B（余 567B） | 无代码影响，仅规则/台账 | `check-rules-size` EXIT=0（18889B/19456B，max§48） |
