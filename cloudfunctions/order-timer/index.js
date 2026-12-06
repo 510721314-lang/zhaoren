@@ -570,9 +570,17 @@ exports.main = async (event, context) => {
   // 防「哪轮哪些扫描段被闸掉」对调用方与排障不可见(评审代理A高置信, 2/2 确认; 原两分支表达式逐字未动)
   let deadlineLogged = false;
   const hasTime = () => {
-    const ok = (context && typeof context.getRemainingTimeInMillis === 'function')
-      ? context.getRemainingTimeInMillis() >= 5000
-      : (Date.now() - t0) < 55000;
+    // 2026-12-06 修复: 部分 SCF 调用路径 context.getRemainingTimeInMillis 内部抛
+    //   "client.ms_elapsed is not a function", 致 order-timer 每轮崩溃(心跳停更 21 天);
+    //   异常时回退本地计时, 阈值与留痕语义不变
+    let ok = false;
+    try {
+      ok = (context && typeof context.getRemainingTimeInMillis === 'function')
+        ? context.getRemainingTimeInMillis() >= 5000
+        : (Date.now() - t0) < 55000;
+    } catch (e) {
+      ok = (Date.now() - t0) < 55000;
+    }
     if (!ok && !deadlineLogged) {
       deadlineLogged = true;
       log.w('deadline: time budget exhausted, skip remaining scan sections');
