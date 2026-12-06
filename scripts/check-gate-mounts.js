@@ -45,6 +45,7 @@ const VERIFY_ONLY = new Set([
     'check-sub-msg-consistency.js',      // 订阅发送唯一入口（2026-11-02 方案A）
     'check-no-desktop-injection.js',     // 桌面注入禁用（2026-11-02 §37）
     'check-silent-catch.js',             // 空 catch 增量门（2026-11-11 代码卫生 A1）
+    'check-timer-heartbeat.js',          // 定时器心跳存活（P3-50，2026-12-06；offline 模式宽容不阻断）
 ]);
 // ⚠️ 上述三个集合（DEPLOY_CRITICAL / VERIFY_ONLY / TOOL）任一改动，都须同步 check-gate-mounts.test.js 的对应基线数组——mkFixture 按 test 数组创建 scripts/ stub，漏同步→基线夹具缺 stub→报 [STALE] 致 verify:offline 假红（2026-11-25 TOOL 实证 + 2026-11-26 P3-47/P3-48 VERIFY_ONLY 实证）
 const TOOL = new Set([

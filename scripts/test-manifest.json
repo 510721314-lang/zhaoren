@@ -1372,6 +1372,13 @@
     "新增用例未登记 → TEST-UNREGISTERED",
     "测试文件被整体删除 → TEST-FILE-LOST"
   ],
+  "scripts/check-timer-heartbeat.test.js": [
+    "judge: 心跳 5 分钟内 → OK",
+    "judge: 心跳 45 分钟前 → 超阈值 stale",
+    "judge: 缺心跳（0/空）→ missing",
+    "judge: 恰好等于阈值 → 视为 OK（边界含等号）",
+    "judge: 自定义阈值生效"
+  ],
   "scripts/pages-chat.test.js": [
     "C1 聊天页载入云调用契约",
     "C2 confirmList 角色镜像与计数",
