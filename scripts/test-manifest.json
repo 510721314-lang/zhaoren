@@ -249,6 +249,8 @@
     "web: GET /health → 200 ok(免鉴权)",
     "web: GET /api → 404 not_found",
     "web: POST /api 缺 action → 400 no_action",
+    "web: Buffer body → 正常解析并转发(不再 no_action)",
+    "web: base64 body(isBase64Encoded) → 正常解析并转发",
     "web: 缺 key → 401 missing_key + gateway_bad_key 留痕",
     "web: bad key → 401 bad_key + 事件不含 key 本体",
     "web: bootstrap 时非建钥动作 → 401 key_not_initialized",

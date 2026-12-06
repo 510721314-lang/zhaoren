@@ -30,6 +30,10 @@ const CLOUD_MAP = {
   // 改映射独立键 partial_judge_days(天, 默认 7)
   'timeouts.partial_judge_days': 'ORDER.partialJudgeDays',
   'timeouts.eval_window_h': 'ORDER.evalWindowH',
+  // 2026-12-06(T-27.7): 三态超时文案云化，配合 syncStatusText 重算 S2_6/S3_6/S3_5
+  'timeouts.interrupt_timeout_h': 'SAFETY.s35TimeoutH',
+  'timeouts.start_apply_timeout_min': 'FULFILL.applyTimeoutMin',
+  'timeouts.finish_confirm_timeout_min': 'FULFILL.finishConfirmTimeoutMin',
   'credits.credit_freeze_line': 'CREDIT.freeze',
   'rate_range.rate_min_fen': 'PARTNER_ACCEPT.rateMinFen',
   'rate_range.rate_max_fen': 'PARTNER_ACCEPT.rateMaxFen',
@@ -141,8 +145,19 @@ function flatten(obj, prefix) {
 function syncStatusText() {
   try {
     const { ORDER_STATUS } = require('../config/enums');
-    if (ORDER_STATUS && ORDER_STATUS.S2_5) {
+    if (!ORDER_STATUS) return;
+    if (ORDER_STATUS.S2_5) {
       ORDER_STATUS.S2_5.timeoutText = `对方需${CONFIG.MODIFY.confirmMinutes}分钟内确认，超时自动拒绝`;
+    }
+    // 2026-12-06(T-27.7): 云端配置刷新后同步重算以下三态，避免后台改时长后文案仍显示加载期默认值
+    if (ORDER_STATUS.S2_6) {
+      ORDER_STATUS.S2_6.timeoutText = `等待需求方确认, ${CONFIG.FULFILL.applyTimeoutMin}分钟内未响应转争议`;
+    }
+    if (ORDER_STATUS.S3_6) {
+      ORDER_STATUS.S3_6.timeoutText = `等待需求方确认, ${CONFIG.FULFILL.finishConfirmTimeoutMin}分钟内未响应转争议`;
+    }
+    if (ORDER_STATUS.S3_5) {
+      ORDER_STATUS.S3_5.timeoutText = `${CONFIG.SAFETY.s35TimeoutH}小时未处理自动转部分完成`;
     }
   } catch (e) {}
 }

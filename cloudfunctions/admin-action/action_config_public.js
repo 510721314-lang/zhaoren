@@ -46,6 +46,9 @@ function config_public(ctx) {
       s0_timeout_min: cfgRaw.s0_timeout_min,
       s1_timeout_min: cfgRaw.s1_timeout_min,
       interrupt_timeout_h: cfgRaw.interrupt_timeout_h,
+      // 2026-12-06(T-27.7): S2.6/S3.6 超时分钟数下发，供前端 timeoutText 云化（默认值与 config_schema def 对齐）
+      start_apply_timeout_min: cfgRaw.start_apply_timeout_min !== undefined ? cfgRaw.start_apply_timeout_min : 15,
+      finish_confirm_timeout_min: cfgRaw.finish_confirm_timeout_min !== undefined ? cfgRaw.finish_confirm_timeout_min : 30,
       // 2026-11-10 修复: S4 裁定期(天)单独下发; 前端原把 interrupt_timeout_h(小时) 当日渲染成「24天」
       partial_judge_days: cfgRaw.partial_judge_days !== undefined ? cfgRaw.partial_judge_days : 7,
       eval_window_h: cfgRaw.eval_window_h,

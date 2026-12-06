@@ -173,6 +173,7 @@ async function loadTx() {
   const r = await call('finance_list', params);
   txLoading.value = false;
   if (r.ok) { txList.value = r.data.list; txTotal.value = r.data.total; }
+  else ElMessage.error(r.msg || r.code || '交易流水加载失败'); // T-27.8: 失败不再静默
 }
 
 async function loadWd() {
@@ -182,6 +183,7 @@ async function loadWd() {
   const r = await call('withdraw_list', params);
   wdLoading.value = false;
   if (r.ok) { wdList.value = r.data.list; wdTotal.value = r.data.total; }
+  else ElMessage.error(r.msg || r.code || '提现记录加载失败'); // T-27.8: 失败不再静默
 }
 
 // 提现审批(PRD §5.1 职责分离): 账号体系下第一人提交后需另一账号复核; key 链路单步

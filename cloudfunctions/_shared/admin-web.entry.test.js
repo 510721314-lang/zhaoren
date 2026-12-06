@@ -83,6 +83,27 @@ test('web: POST /api 缺 action → 400 no_action', async () => {
   assert.strictEqual(body.code, 'no_action');
 });
 
+// 4b. T-27.5: TCB 网关以 Buffer 形态传 body → 仍能解析 action 并转发（原实现恒 no_action）
+test('web: Buffer body → 正常解析并转发(不再 no_action)', async () => {
+  const sdk = makeSdk({ openid: '', store: cfgWith(KEY, [ADMIN]) });
+  const ev = apiEvent({ action: 'list_orders' }, { 'x-admin-key': KEY });
+  ev.body = Buffer.from(JSON.stringify({ action: 'list_orders' }), 'utf8'); // 模拟网关 Buffer 形态
+  const { statusCode, body } = await run(sdk, ev);
+  assert.strictEqual(statusCode, 200);
+  assert.strictEqual(body.__proxied, 'admin-action');
+});
+
+// 4c. T-27.5: TCB 网关以 base64 字符串 + isBase64Encoded=true 传 body → 先解码再解析转发
+test('web: base64 body(isBase64Encoded) → 正常解析并转发', async () => {
+  const sdk = makeSdk({ openid: '', store: cfgWith(KEY, [ADMIN]) });
+  const ev = apiEvent({ action: 'list_orders' }, { 'x-admin-key': KEY });
+  ev.body = Buffer.from(JSON.stringify({ action: 'list_orders' }), 'utf8').toString('base64');
+  ev.isBase64Encoded = true;
+  const { statusCode, body } = await run(sdk, ev);
+  assert.strictEqual(statusCode, 200);
+  assert.strictEqual(body.__proxied, 'admin-action');
+});
+
 // 5. 缺 key → 401 missing_key + gateway_bad_key(missing_key) 留痕
 test('web: 缺 key → 401 missing_key + gateway_bad_key 留痕', async () => {
   const sdk = makeSdk({ openid: '', store: cfgWith(KEY, [ADMIN]) });

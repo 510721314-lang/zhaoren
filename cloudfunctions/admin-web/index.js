@@ -280,7 +280,17 @@ exports.main = async (event, context) => {
   }
 
   const cfg = await loadConfig();
-  const reqBodyStr = typeof req.body === 'string' ? req.body : '';
+  // T-27.5: TCB HTTP 网关可能以 Buffer / base64(isBase64Encoded=true) 形态传 body，
+  // 非字符串时需先解码再解析，否则 req.body.action 取不到 → 恒 no_action
+  let reqBodyStr = '';
+  if (typeof req.body === 'string') {
+    reqBodyStr = req.body;
+    if (req.isBase64Encoded) {
+      try { reqBodyStr = Buffer.from(reqBodyStr, 'base64').toString('utf8'); } catch (e) { reqBodyStr = ''; }
+    }
+  } else if (Buffer.isBuffer(req.body)) {
+    reqBodyStr = req.body.toString('utf8');
+  }
   let body = {};
   try { body = reqBodyStr ? JSON.parse(reqBodyStr) : (req.body || {}); } catch(e) {}
 
