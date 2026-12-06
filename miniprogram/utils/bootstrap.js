@@ -149,6 +149,11 @@ function syncStatusText() {
     if (ORDER_STATUS.S2_5) {
       ORDER_STATUS.S2_5.timeoutText = `对方需${CONFIG.MODIFY.confirmMinutes}分钟内确认，超时自动拒绝`;
     }
+    // 2026-12-06(#282 真机 FAIL 修复): S0 待支付文案同样按云端配置重算
+    // enums 的 S0.timeoutText 是加载期静态串，不随 config_public 刷新；此处与 S2_6/S3_6 同口径重算
+    if (ORDER_STATUS.S0) {
+      ORDER_STATUS.S0.timeoutText = `${CONFIG.ORDER.payTimeoutMin}分钟内未支付自动取消`;
+    }
     // 2026-12-06(T-27.7): 云端配置刷新后同步重算以下三态，避免后台改时长后文案仍显示加载期默认值
     if (ORDER_STATUS.S2_6) {
       ORDER_STATUS.S2_6.timeoutText = `等待需求方确认, ${CONFIG.FULFILL.applyTimeoutMin}分钟内未响应转争议`;
