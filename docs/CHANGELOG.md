@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-06 | **体验版上传 v1.6.37**（705c8b76）：含遗留三项 T-27.5/27.7/27.8；DevTools CLI upload ✔（TOTAL 895.5 KB / 917022 B；main 683.5 KB / 699925 B < 2MB）；已登记 deploy-log 并同步 tech-debt 头部 | 仅发布动作，无额外代码变更 | 上传前 verify:offline EXIT=0；**需用户在 mp 后台选为体验版 → iOS+Android 真机回归**（网关 body/三态文案/财务页提示） |
 | 2026-12-06 | **修复（遗留三项 T-27.5/27.7/27.8）**：①admin-web 网关 body 增 Buffer 解析（index.js:283-284）；②timeoutText 三态云化——bootstrap CLOUD_MAP 增 3 映射 + syncStatusText 重算 S2_6/S3_6/S3_5，云端 config_public 增发 start_apply_timeout_min(默认15)/finish_confirm_timeout_min(默认30)；③财务页 loadTx/loadWd 失败补 ElMessage.error | 网关全部 proxy 分支；订单详情/聊天三态超时文案；后台财务页错误提示 | verify:offline EXIT=0；单测 29/29（新增 Buffer 用例）；需部署 admin-web + admin-action，并构建发布 admin-web 前端 |
 | 2026-12-06 | **云端代验（init-db 加固 / T-27.10）**：管理员代理身份 `quick_check` → `ok:true` / `env=prod` / `scene_count=10` / `mock_gate=BLOCK`；无身份 `quick_check` → `idb_forbidden`；`idb_cfg_unavailable` 需 DB 故障注入，未验；另网关 `/api` 以 `application/json` 与 `text/plain` 调 `init_db` 均返回 `no_action`（T-27.5 复现） | 无业务数据写入（只读 + 一次被拒调用）；REGISTRY #280 状态更新为云端回归通过 | 云端代验通过（2/3 分支）；verify:offline 复跑 EXIT=0 |
 | 2026-12-06 | **台账补登（T-27.6：12-06 云函数部署行）**：deploy-log 补 3 行——① 5 函数串行部署（`14ecc51a`：信用分门槛 0 值防误判，demand-match/partner-apply/order-create/demand-publish/partner-action，`tcb fn list` 回读 07:35~07:36 更新）② payment-mock（`32dab39f`，07:56 更新）③ init-db（`1c1298a2`，部署完成/Nodejs16.13/timeout20）；与 REGISTRY #272/#278~#280、云端回读三处对齐 | 仅 docs 台账，无运行时影响 | verify:offline 复跑 EXIT=0 |
