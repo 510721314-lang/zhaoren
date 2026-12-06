@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-06 | **修复 #264（消息页系统通知角标不刷新）**：notices.js 新增 `_syncPrevUnread`，单条/全部标记已读时即时同步上一页消息页 `entries.system.unread_count`；message.js `fetchSystemEntry` 增 10s 本地读窗（`__localReadAt`），防 notice_read 云端异步未提交时旧未读值（如 945）覆盖，返回消息页即归零、无需切 tab | 消息页/通知页未读角标与已读交互 | verify:offline EXIT=0（49/49 PASS + A/B 473 EQUIVALENT）；待真机回归 |
 | 2026-12-06 | **台本订正（#241 判据）**：`realdevice-zero-v1.6.37-script.md` #241 由「表单展开即禁用其他按钮」改为「确认弹窗/请求在途互斥（`_acting`）」，明确表单展开不持锁、判据以 REGISTRY #241 为准；避免后续误判为缺陷 | 仅测试台本，无运行时代码影响 | 与 REGISTRY #241 口径对齐；verify:offline EXIT=0 |
 | 2026-12-06 | **PC 发布者端清零（#283/#261 通过，#241 代码核对）**：#283 取消成功后 0.9s 内点返回仅退一页（夹具 J）；#261 详情→收银台→外部置 S6→返回详情 onShow 刷新为「已取消」PASS，收银台停留点模拟支付被服务端拒绝「订单当前状态(S6)不可支付」且未产生支付、防连点 loading 生效（真机切后台 onShow 待验）；#241 核对 order-poll clearTimersOnly/clearTimers 分支与 order-modal 入口 `if(page._acting)return`，18s 轮询不改面板；表单展开不持锁（可并发开第二表单，非 P2-02 判据），长在途窗口需真机 | utils/order-submit.js、utils/order-poll.js、utils/order-modal.js、pages-v2/pay/pay.js（只读核对，无代码改动） | 台账已回填 REGISTRY #283/#261/#241；仅 docs 变更 |
 | 2026-12-06 | **新增 TRAE 提示词包**：`docs/prompt-pack/`（README 索引 + P1 云函数 / P2 小程序页面 / P3 部署回读 / P4 自动化回归 / P5 数据配置 / P6 提审审计，共 6 个可粘贴提示词）；硬约束只引用规则 §N 与技能名、不复制全文；维护纪律见 README | 无代码影响，仅新增文档 | 待 `verify:offline` 复核（doc-links 扫描） |
