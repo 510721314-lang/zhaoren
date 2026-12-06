@@ -5,7 +5,7 @@ alwaysApply: true
 # 找人帮忙 · 常驻核心规则
 
 本文件为常驻规则（alwaysApply: true），§0–§9 逐字保留。
-§10–§41 实证型高危条款摘要（带 § 区间）。
+§10–§48 实证型高危条款摘要（带 § 区间）。
 完整条款见 `.trae/documents/project-rules-full-20261029.md`（按 §N 检索）。
 
 ## 0. 开工前必读（不可跳过）
@@ -118,10 +118,10 @@ alwaysApply: true
 - §41 验证前置：外部通道先探针(未通禁验只登记)；后台任务以进程枚举为准；台账门禁分落笔前基线/落笔后复跑；待办改判与落点表同批。
 - §42 e2e测试：字段路径逐action核对解构位置；force_set_env前置purge_test_data；dry-run看stats.order_main；真OPENID时isMockCall=false(详见归档§42)。
 - §43 数据清理铁律(误删186单)：禁按标记位(如is_test)全量删，仅夹具前缀批量+ID点名；批量删须四件套(confirm+范围白名单+单次上限+dry-run预览)；test_openids禁混真实openid；恢复级联用备份静态集非云端缺失集。
-- §44 push判据(2026-11-19)：禁凭exit code/空输出判成功，须`git ls-remote origin master`直连核对SHA==本地HEAD；ls-remote须带与push相同代理覆盖(防失效代理Connection reset假失败)；本地origin/master仅旁证不作准；声明已推送须附ls-remote实证值→zhaoren-frequent-flows流程4。
+- §44 push判据：禁凭exit code/空输出判成功，须`git ls-remote origin master`同通道核对SHA==本地HEAD；声明已推送须附实证值（完整判据见归档§44 + 技能zhaoren-frequent-flows流程4）。
 - §45 通知：三段取证(im_message/im_conversation/system_notice)；writeNotice 4副本同批改；覆盖顺延created_at；提示音走alert-feedback。
-- §46 verify真值判定(2026-11-26)：宣称全链绿必须实跑`npm run verify:offline`看EXIT，禁凭单段门禁绿或台账头部"EXIT=0"声明判定（门禁自身在链内无法自证全链绿，P3-47盲区见HANDOFF E-6.66）；verify红先查`.gitignore`忽略的临时残留（扫描类门禁不过滤gitignore），清理前禁跳过verify改业务代码（见E-6.67）。
-- §47 Audits入口与automator连接诊断(2026-11-27)：①Wedata「体验分析」(可视化日志/会话回放)≠体验评分(Audits)；Audits只能在开发者工具GUI「工具→Audits」跑，Web端无入口。②原生automator.connect只认wsEndpoint，传{port}报Failed connecting to undefined，正确connect({wsEndpoint:'ws://127.0.0.1:9420'})（MCP封装miniprogram_connect({port})认port，勿混）。③connect成功≠可调试：调API报Remote debug connection lost=DevTools调试通道未就绪，非代码问题，回退手工。详见归档§47。
+- §46 verify真值：宣称全链绿须实跑`npm run verify:offline`看EXIT，禁凭单段门禁绿或台账声明；verify红先查被gitignore忽略的临时残留，清理前禁改业务代码（详见归档§46）。
+- §47 Audits与automator诊断：①Wedata「体验分析」≠体验评分(Audits)，仅开发者工具GUI「工具→Audits」可跑；②原生automator.connect只认wsEndpoint（勿与MCP封装认的port混用）；③connect成功≠可调试，报Remote debug connection lost=调试通道未就绪，非代码问题，回退手工（详见归档§47 + 技能miniprogram-automation-test）。
 - §48 e2e/性能实测真值(2026-11-29)：①force_set_env 切回 prod 后禁凭脚本 PASS 判成功，须独立直读 init-db quick_check 核对 config_env/mock_gate_env=prod；②模拟器 wx.getPerformance 不填充 appLaunch(timeOrigin=undefined)，冷启/setData/内存/Audits 只能真机或 GUI(§47)取，取不到须标「未测」禁编造数字入报告；③e2e 页面 FAIL 先双侧核实(app.json 注册+目录存在)排除脚本清单漂移再判产品缺陷；④automator 边界(2026-12-06)：不能驱动 wx.showModal 原生弹窗、无网络 mock、不能真切后台、真机需扫码，此类项须标「真机必验」，禁以页面冒烟/逻辑绿伪称通过。详见归档§48。
 
 ## 附录A · 不可变红线（`.trae/rules.md` §三）
