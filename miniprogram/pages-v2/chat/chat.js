@@ -92,7 +92,7 @@ Page({
     this.__refreshS2Text();
     try {
       const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-      this.setData({ statusBarHeight: info.statusBarHeight || 20 });
+      this.setData({ statusBarHeight: info.statusBarHeight || 20, payTimeoutMin: CONFIG.ORDER.payTimeoutMin || 30 }); // 2026-12-06: 待支付时限跟随配置
     } catch (e) {}
     this.__orderId = (options && options.orderId) || '';
     // 2026-11-10(用户反馈): 详情页「申请变更(地点/内容)」带 s2 参数跳转, 数据就绪后直达改地点

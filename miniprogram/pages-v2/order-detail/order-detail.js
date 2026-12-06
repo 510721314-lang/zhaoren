@@ -1364,7 +1364,7 @@ Page({
     const amt = this.data.amountYuan || '0.00';
     wx.showModal({
       title: '💳 订单支付',
-      content: `订单金额：¥${amt}\n请在 30 分钟内完成支付，超时订单将自动取消`,
+      content: `订单金额：¥${amt}\n请在 ${CONFIG.ORDER.payTimeoutMin || 30} 分钟内完成支付，超时订单将自动取消`,
       confirmText: '确认支付',
       cancelText: '放弃支付',
       confirmColor: '#07C160',

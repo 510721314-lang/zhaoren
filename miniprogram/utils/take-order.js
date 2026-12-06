@@ -150,7 +150,12 @@ function _guideByServerCode(r2, demand) {
     return;
   }
   if (code === 'order_credit_low') {
-    _guideTakeMissing({ missing: ['credit_low'], credit_score: 0, min_credit: 600 }, demand);
+    // 2026-12-06 修复: 拒码不带分值, 改取 take_readiness 真实 credit_score/min_credit; 探针失败才回落 0/600
+    fetchTakeReadiness(demand && demand.scene_code, true).then((rd) => {
+      _guideTakeMissing((rd && rd.can_take === false) ? rd : { missing: ['credit_low'], credit_score: 0, min_credit: 600 }, demand);
+    }).catch(() => {
+      _guideTakeMissing({ missing: ['credit_low'], credit_score: 0, min_credit: 600 }, demand);
+    });
     return;
   }
   if (code === 'order_scene_not_accepted' || code === 'order_slot_not_covered' ||

@@ -207,7 +207,7 @@ function onCancel(page) {
           return;
         }
         wx.showToast({ title: tier ? `已取消·退款${tier.label}` : '已取消', icon: 'none', duration: 2000 });
-        setTimeout(() => wx.navigateBack({ fail: () => {} }), 1500);
+        that._cancelNavTimer = setTimeout(() => wx.navigateBack({ fail: () => {} }), 1500); // 2026-12-06: 存句柄随 clearTimers 清理, 防提前返回多退一页
       }).catch(() => {
         wx.hideLoading();
         wx.showToast({ title: '网络异常', icon: 'none' });

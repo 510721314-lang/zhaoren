@@ -73,7 +73,7 @@ function computeNextStep(order, now = Date.now()) {
   switch (status) {
     case 'S0':
       return role === 'user'
-        ? { icon: '💳', title: '请立即支付', subtitle: '30 分钟内未支付订单自动取消', tone: 'warn', action: { key: 'pay', text: '去支付' } }
+        ? { icon: '💳', title: '请立即支付', subtitle: `${CONFIG.ORDER.payTimeoutMin || 30} 分钟内未支付订单自动取消`, tone: 'warn', action: { key: 'pay', text: '去支付' } }
         : { icon: '⏳', title: '等待发单人支付', subtitle: '支付后订单自动进入待履约', tone: 'mute' };
 
     case 'S1':

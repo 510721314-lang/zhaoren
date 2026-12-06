@@ -131,7 +131,7 @@ function runConfirmationPopups(page, d, nextStatus, view) {
     mark('user_S0');
     wx.showModal({
       title: '💳 订单支付',
-      content: `${page.__orderSummary(d)}\n四项确认已全部完成,订单进入待支付\n请在 30 分钟内完成支付,超时订单将自动取消`,
+      content: `${page.__orderSummary(d)}\n四项确认已全部完成,订单进入待支付\n请在 ${(page.data && page.data.payTimeoutMin) || 30} 分钟内完成支付,超时订单将自动取消`,
       confirmText: '支付',
       cancelText: '放弃支付',
       confirmColor: '#07C160',
