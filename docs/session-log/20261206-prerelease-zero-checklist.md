@@ -92,7 +92,23 @@ FUNCTION-REGISTRY 前缀「待验证」= 36 项（HANDOFF T-0.4 序号全集）
 3. `docs/runbooks/release-zero-checklist.md` 仍停留在 **v1.6.95 / 规则 16383B** 基线，已过时；建议下次按本清单刷新（本次未改，避免与存档双写）。
 4. 云开发用量仍需控制台人工核对（CLI 不可读）。
 
-## 六、下次入口
+## 六、真机夹具清单（2026-12-06 造，测完 cleanup）
+
+| 后缀 | 订单号 | _id | 状态 | 用途 |
+|---|---|---|---|---|
+| A | TEST840710820A | d40de48fa5b7b7cfb91c3aab90b52627 | S2 | #229 四确认 / #241 写操作互斥 |
+| B | TEST840710820B | 04e65e7737c6f7a03f468233a715a45a | S2_6 | #285 开始履约三态文案 |
+| C | TEST840710820C | 9ee126d8fa6062967ea396dc062e5f6b | S3_6 | #285 完毕确认三态文案 |
+| D | TEST840710820D | ac4206bccaa8d815c3abf316a0aa56e9 | S3.5 | #285 中断 24 小时文案 |
+| E | TEST840710820E | 4e38f32a44a37c6aee208a37e807e67c | S3 | #242 完毕确认乐观态 |
+| F | TEST840710820F | a29749e793a20b6f5bee260afa33b98f | S0 | #261 收银台 / #282 待支付文案 |
+
+- 参与方：发布者 `oLDJ73Yz_Yy_6yN5MrxhVlFDTw9c`，耍伴 `test_partner_001`（双端均可测）。
+- 低信用分：`user_account` openid=`test_partner_001` 的 `partner_credit_score` 由 **814 → 500**（用于 #281）；**验毕必须改回 814**。
+- S1 有 15 分钟活性窗口，不在预造范围，真机现场用 `--from-order <S2_id>` 现造。
+- 收尾：`node scripts/test-order-tool.js cleanup`；回读 `remaining=0`。
+
+## 七、下次入口
 
 - 你完成 A1/A2 后台动作后 → 按 §3「先说后做」评估 A3（实名 wx 切换）。
 - 真机回归 T-27.9 → 逐项回填 REGISTRY 状态与 `// @VERIFIED`，同步 CHANGELOG。
