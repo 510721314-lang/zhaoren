@@ -1,11 +1,11 @@
 {
   "note": "空 catch 增量门基线（只增不追溯）。刷新：node scripts/check-silent-catch.js --write",
-  "generated_at": "2026-12-04",
+  "generated_at": "2026-12-06",
   "patterns": [
     "catch (e) {}",
     ".catch(() => {})"
   ],
-  "total": 201,
+  "total": 200,
   "files": {
     "cloudfunctions/_shared/ab_equivalence.js": 1,
     "cloudfunctions/_shared/audit.js": 1,
@@ -36,7 +36,7 @@
     "cloudfunctions/im-send/index.js": 1,
     "cloudfunctions/init-db/action_seed.js": 1,
     "cloudfunctions/init-db/audit.js": 1,
-    "cloudfunctions/init-db/index.js": 3,
+    "cloudfunctions/init-db/index.js": 2,
     "cloudfunctions/order-action/audit.js": 1,
     "cloudfunctions/order-action/index.js": 1,
     "cloudfunctions/order-create/action_take.js": 2,
