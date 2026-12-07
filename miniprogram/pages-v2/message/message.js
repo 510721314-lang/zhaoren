@@ -74,6 +74,7 @@ Page({
 
   // M2 系统通知入口(2026-10-10): 复用 order-action notice_list 取未读数与最近一条通知,
   // 使「需求发布成功 / 抢单提醒 / 评价提醒」等站内通知在消息页有入口与红点(此前 entries.system 恒为 null 不显示)
+  // @VERIFIED 2026-12-07 已真机验证：#264 通知已读后本页系统通知角标即时同步（v1.6.39）
   fetchSystemEntry() {
     callCloud('order-action', { action: 'notice_list', limit: 1 }, { timeout: 12000 }).then((r) => {
       if (!r || !r.ok) return;
