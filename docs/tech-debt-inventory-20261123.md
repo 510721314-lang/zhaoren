@@ -10,7 +10,7 @@
 
 | 项 | 值 |
 |---|---|
-| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1303 用例 0 fail / 110 known-evolution（2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
+| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1303 用例 0 fail / 113 known-evolution（2026-12-07 T-31.0 update_item 入口下线 +3（显式 2 + 自动 1）；2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **200 处**（2026-12-06 刷新 `check-silent-catch --write`，原基线 201；baseline generated_at=2026-12-06；本次 order-timer hasTime 修复新增的 catch 为非空，不计数） |
 | 体验版 | **v1.6.39**（HEAD `eed55c29` 即上传时台账基线；承载代码 commit `6355ced9`（message.js + notices.js，#264）；包体 896.1KB / 主包 683.7KB < 2MB；2026-12-06 上传，含 #264 修复——通知已读后消息页系统通知角标即时同步；上一版 v1.6.38 含 #282 修复） |
