@@ -3,7 +3,7 @@
 - 日期：2026-12-07
 - 类型：台账刷新（无业务代码改动；A-5 为只读排查）
 - 触发：用户要求「清零清单升版」并执行 A-2/A-1/A-5/A-3
-- 真值基线：HEAD `ca5d50b0`；体验版 **v1.6.39**（`eed55c29` 上传基线 / 承载代码 `6355ced9`，2026-12-06 上传，TOTAL 896.1KB / 917,648B；main 683.7KB / 700,153B）；`verify:offline` **EXIT=0**（SUMMARY 49/49；A/B 473；test-manifest **1301**〔A-3 新增 4 例后〕；rules inject 18672B/max§48）；REGISTRY 最新 **#286**；待验证前缀 **31 项**（严格 `| 待验证 |`=0）
+- 真值基线：HEAD `ca5d50b0`；体验版 **v1.6.39**（`eed55c29` 上传基线 / 承载代码 `6355ced9`，2026-12-06 上传，TOTAL 896.1KB / 917,648B；main 683.7KB / 700,153B）；`verify:offline` **EXIT=0**（SUMMARY 49/49；A/B 473；test-manifest **1303**〔A-3 +4、C7-b +2 后〕；rules inject 18672B/max§48）；REGISTRY 最新 **#286**；待验证前缀 **31 项**（严格 `| 待验证 |`=0）
 - 继承说明：本稿按 2026-12-06 版（`docs/session-log/20261206-prerelease-zero-checklist.md`）刷新；未变化的口径不重抄。
 
 ## 一、四级清单
@@ -40,7 +40,7 @@
 | C5 | #10 购险功能验证 | 延后（若提审即上线前须补） |
 | C6 | 通知时效系统化（批1/2/3） | 延后，依赖配额套餐 |
 | C7-a | 网关直查/直写 action 测试缺口 | **本次 A-3 已补 4 例**（admin_logout 成功路径 + fn_probe_error/home_probe_error/fn_migrate_error 失败路径） |
-| C7-b | 后台登录 IP 级限流缺失 | 未修；需你批准方案后改 `admin-web` 并部署 |
+| C7-b | 后台登录 IP 级限流缺失 | ✅ 已实现并部署（2026-12-07）：10 次/10min·IP → 429 `login_ip_locked`，成功清零；REGISTRY #287 |
 | C8 | 云开发用量核对 | CLI 不可读，控制台人工 |
 | C9 | 规则配额余量 784B | 监控项 |
 

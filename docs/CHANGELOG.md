@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-07 | **安全加固（C7-b）：admin-web 登录 IP 级失败限流**：`admin_login` 分支新增来源 IP 失败闸（10 次/10min，命中 429 `login_ip_locked`；仅计 `login_bad/login_locked`，成功清零，不同 IP 隔离）；不改 `_shared/admin-login.js`；新增 2 例入口契约测试（阈值触发/按 IP 隔离），用例 1303 | 后台登录链路；正常错误仍 `login_bad`，超阈值才 429 | `verify:offline` EXIT=0；入口单测 36/36；已部署 admin-web（`tcb fn detail` 部署完成/Nodejs16.13）；云端冒烟 1 次错误登录 → 200 `login_bad` |
 | 2026-12-07 | **提审前清零清单刷新（A-1/A-2）+ 身份错位排查（A-5）**：新增 `docs/session-log/20261207-prerelease-zero-checklist.md`（四级清单刷新至 v1.6.39；待验证 31 项；#264 移入已清零）；`docs/runbooks/release-zero-checklist.md` 头部基线 v1.6.95→v1.6.39、新增 B-5 现行可提审包行；A-5 结论：手机云写入归属与 UI 展示分属主微信/分身微信两个小程序实例，小程序端不注入 mock_openid、`openid.js` prod 恒用真实 OPENID，判定**非产品缺陷**，测试须锁定单一实例 | 仅 docs 台账，无运行时影响 | `verify:offline` 复核 |
 | 2026-12-07 | **测试基建：admin-web 网关补 4 例入口契约（A-3）**：`admin-web.entry.test.js` 增 admin_logout 成功路径、fn_probe_tip_list/home_probe_square 下游抛错、fn_migrate_tip_partner DB 失败路径；用例 30→34，manifest 1297→1301；零运行时改动 | 仅测试文件，无业务代码影响 | 单文件 34/34 PASS；`verify:offline` 复核 |
 | 2026-12-07 | **真机回归 #264（v1.6.39）PASS**：①通知页点一条未读→返回消息页，系统通知角标 440→439 即时 −1（未切 tab）；②点已读→仍 439；③全部标记已读→返回立即 0；④>10s 切 tab 重进仍 0，云端 `system_notice` 回读未读=0；⑤首页铃铛随全部已读 140→0，与云端一致。两文件补 `@VERIFIED 2026-12-07` 标记（message.js `fetchSystemEntry`、notices.js `_syncPrevUnread`）。口径注：本机实测云写入归属 `oLDJ73Yz…`（发布者测试账号），与台账「手机耍伴」口径存在偏差，#264 行为与角色无关 | 消息页系统通知角标 / 通知页已读交互 | 真机 PASS（Android vivo V2241HA，体验版 v1.6.39）；云端回读未读=0；`verify:offline` 复核 |
