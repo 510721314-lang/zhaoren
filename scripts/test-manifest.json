@@ -274,7 +274,11 @@
     "web: init_db → 代理 init-db + __init_db_action 透传",
     "web: seed_* 12 action → SEED_MAP 全量映射代理 zz-seed-orders",
     "web: C-P3-6 GET /index.html → 200 text/html（文本路径不回归）",
-    "web: C-P3-6 GET 二进制 png → 415 拒绝"
+    "web: C-P3-6 GET 二进制 png → 415 拒绝",
+    "web: admin_logout → 200 ok(catch 分支失败不阻断)",
+    "web: fn_probe_tip_list 下游抛错 → 502 fn_probe_error",
+    "web: home_probe_square 下游抛错 → 502 home_probe_error",
+    "web: fn_migrate_tip_partner DB 失败 → 502 fn_migrate_error"
   ],
   "cloudfunctions/_shared/blog-action.entry.test.js": [
     "blog publish: 正常账号 → 发布成功",

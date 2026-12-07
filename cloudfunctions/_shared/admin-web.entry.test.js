@@ -391,3 +391,60 @@ test('web: C-P3-6 GET 二进制 png → 415 拒绝', async () => {
     if (fs.existsSync(bin)) fs.unlinkSync(bin);
   }
 });
+
+// 25. admin_logout 本地直调（原覆盖缺口）: key 鉴权放行 → 200 ok + 会话语义置删
+test('web: admin_logout → 200 ok(catch 分支失败不阻断)', async () => {
+  const store = cfgWith(KEY, [ADMIN]);
+  store.admin_web_sessions = { tk_1: { _id: 'tk_1', is_deleted: false } };
+  const sdk = makeSdk({ openid: '', store });
+  const { statusCode, body } = await run(sdk, apiEvent({ action: 'admin_logout', __admin_token: 'tk_1' }, { 'x-admin-key': KEY }));
+  assert.strictEqual(statusCode, 200);
+  assert.strictEqual(body.ok, true);
+  const w = (sdk.writes.admin_web_sessions || []).map((x) => x.data || {});
+  assert.ok(w.some((d) => d.is_deleted === true), '应写 is_deleted=true 置删会话');
+});
+
+// 26. fn_probe_tip_list 失败路径（原未测）: 下游 payment-mock 抛错 → 502 fn_probe_error
+test('web: fn_probe_tip_list 下游抛错 → 502 fn_probe_error', async () => {
+  const sdk = makeSdk({ openid: '', store: cfgWith(KEY, [ADMIN]) });
+  const { main } = loadIndex(sdk);
+  sdk.callFunction = async () => { throw new Error('cf_down'); };
+  const r = await main(apiEvent({ action: 'fn_probe_tip_list', order_id: 'a'.repeat(32), mock_openid: 'o_user_1' }, { 'x-admin-key': KEY }), {});
+  assert.strictEqual(r.statusCode, 502);
+  assert.strictEqual(JSON.parse(r.body).code, 'fn_probe_error');
+});
+
+// 27. home_probe_square 失败路径（原未测）: 下游 home-action 抛错 → 502 home_probe_error
+test('web: home_probe_square 下游抛错 → 502 home_probe_error', async () => {
+  const sdk = makeSdk({ openid: '', store: cfgWith(KEY, [ADMIN]) });
+  const { main } = loadIndex(sdk);
+  sdk.callFunction = async () => { throw new Error('cf_down'); };
+  const r = await main(apiEvent({ action: 'home_probe_square' }, { 'x-admin-key': KEY }), {});
+  assert.strictEqual(r.statusCode, 502);
+  assert.strictEqual(JSON.parse(r.body).code, 'home_probe_error');
+});
+
+// 28. fn_migrate_tip_partner 失败路径（原未测）: DB 查询抛错 → 502 fn_migrate_error
+test('web: fn_migrate_tip_partner DB 失败 → 502 fn_migrate_error', async () => {
+  const sdk = makeSdk({ openid: '', store: cfgWith(KEY, [ADMIN]) });
+  const origDatabase = sdk.database.bind(sdk);
+  sdk.database = () => {
+    const d = origDatabase();
+    const origCollection = d.collection.bind(d);
+    d.collection = (name) => {
+      if (name === 'pay_transaction') {
+        return {
+          where() {
+            return { limit() { return { async get() { throw new Error('db_down'); } }; } };
+          }
+        };
+      }
+      return origCollection(name);
+    };
+    return d;
+  };
+  const { main } = loadIndex(sdk);
+  const r = await main(apiEvent({ action: 'fn_migrate_tip_partner' }, { 'x-admin-key': KEY }), {});
+  assert.strictEqual(r.statusCode, 502);
+  assert.strictEqual(JSON.parse(r.body).code, 'fn_migrate_error');
+});
