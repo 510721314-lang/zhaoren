@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-07 | **真机回归 #276 PASS（v1.6.39 / 手机耍伴 B）**：关闭系统定位服务后走「发布→定位不可用→手动选点→地图选 POI→确认」路径，发布按钮在途变灰+loading 禁用；对发布按钮连点两次（cloud 在途窗口内），`demand` 回读仅新增 1 条（`DR20261207bc3a0646a5ea1de6`，COUNT=1），无第二个 AA 弹窗；手动选点后 `publishing=true` 前置生效（publish.js:994）。测试需求已按 `_id` 软删（§43），手机 `location_mode` 已恢复为 3 | 发布页手动选点发布链路 | 真机 PASS；REGISTRY #276 已转已验证（2026-12-07） |
 | 2026-12-07 | **真机回归批次（手机=耍伴 B / v1.6.39）**：#275 聊天双击发送仅 +1 条（im_message 5→6）；#243 快捷模板双击仅 +1 张卡（1→2）；#277 断网下拉刷新显示「加载失败/网络异常+重试」而非空态，恢复网络点重试列表恢复。期间滑动误触自由求助，已按 `free_sos_resolve` 官方字段解除（P0→resolved + 补 P1 事件，回读无重复）；发现客户端 free-sos 状态缓存滞后于云端 | 聊天页 / 动态页 / 紧急求助 | 三项 REGISTRY 已转已验证（2026-12-07） |
 | 2026-12-07 | **安全加固（C7-b）：admin-web 登录 IP 级失败限流**：`admin_login` 分支新增来源 IP 失败闸（10 次/10min，命中 429 `login_ip_locked`；仅计 `login_bad/login_locked`，成功清零，不同 IP 隔离）；不改 `_shared/admin-login.js`；新增 2 例入口契约测试（阈值触发/按 IP 隔离），用例 1303 | 后台登录链路；正常错误仍 `login_bad`，超阈值才 429 | `verify:offline` EXIT=0；入口单测 36/36；已部署 admin-web（`tcb fn detail` 部署完成/Nodejs16.13）；云端冒烟 1 次错误登录 → 200 `login_bad` |
 | 2026-12-07 | **提审前清零清单刷新（A-1/A-2）+ 身份错位排查（A-5）**：新增 `docs/session-log/20261207-prerelease-zero-checklist.md`（四级清单刷新至 v1.6.39；待验证 31 项；#264 移入已清零）；`docs/runbooks/release-zero-checklist.md` 头部基线 v1.6.95→v1.6.39、新增 B-5 现行可提审包行；A-5 结论：手机云写入归属与 UI 展示分属主微信/分身微信两个小程序实例，小程序端不注入 mock_openid、`openid.js` prod 恒用真实 OPENID，判定**非产品缺陷**，测试须锁定单一实例 | 仅 docs 台账，无运行时影响 | `verify:offline` 复核 |
