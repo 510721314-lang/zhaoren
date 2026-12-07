@@ -278,7 +278,9 @@
     "web: admin_logout → 200 ok(catch 分支失败不阻断)",
     "web: fn_probe_tip_list 下游抛错 → 502 fn_probe_error",
     "web: home_probe_square 下游抛错 → 502 home_probe_error",
-    "web: fn_migrate_tip_partner DB 失败 → 502 fn_migrate_error"
+    "web: fn_migrate_tip_partner DB 失败 → 502 fn_migrate_error",
+    "web: admin_login 同 IP 失败 10 次 → 第 11 次 429 login_ip_locked",
+    "web: admin_login IP 限流按来源隔离(换 IP 不连带)"
   ],
   "cloudfunctions/_shared/blog-action.entry.test.js": [
     "blog publish: 正常账号 → 发布成功",

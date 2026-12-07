@@ -448,3 +448,32 @@ test('web: fn_migrate_tip_partner DB 失败 → 502 fn_migrate_error', async () 
   assert.strictEqual(r.statusCode, 502);
   assert.strictEqual(JSON.parse(r.body).code, 'fn_migrate_error');
 });
+
+// 29. C7-b: 同 IP 连续登录失败 10 次 → 第 11 次 429 login_ip_locked
+test('web: admin_login 同 IP 失败 10 次 → 第 11 次 429 login_ip_locked', async () => {
+  const sdk = makeSdk({ openid: '', store: cfgWith(KEY, [ADMIN]) });
+  const { main } = loadIndex(sdk);
+  const ip = '203.0.113.10';
+  for (let i = 0; i < 10; i++) {
+    const r = await main(apiEvent({ action: 'admin_login', account: 'ghost', password: 'x' }, { 'x-real-ip': ip }), {});
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(JSON.parse(r.body).code, 'login_bad');
+  }
+  const r11 = await main(apiEvent({ action: 'admin_login', account: 'ghost', password: 'x' }, { 'x-real-ip': ip }), {});
+  assert.strictEqual(r11.statusCode, 429);
+  assert.strictEqual(JSON.parse(r11.body).code, 'login_ip_locked');
+});
+
+// 30. C7-b: IP 失败窗口按来源隔离 —— A 打满后, B 仍可正常尝试
+test('web: admin_login IP 限流按来源隔离(换 IP 不连带)', async () => {
+  const sdk = makeSdk({ openid: '', store: cfgWith(KEY, [ADMIN]) });
+  const { main } = loadIndex(sdk);
+  for (let i = 0; i < 10; i++) {
+    await main(apiEvent({ action: 'admin_login', account: 'ghost', password: 'x' }, { 'x-real-ip': '198.51.100.7' }), {});
+  }
+  const blocked = await main(apiEvent({ action: 'admin_login', account: 'ghost', password: 'x' }, { 'x-real-ip': '198.51.100.7' }), {});
+  assert.strictEqual(blocked.statusCode, 429, 'A IP 应被限流');
+  const other = await main(apiEvent({ action: 'admin_login', account: 'ghost', password: 'x' }, { 'x-real-ip': '198.51.100.8' }), {});
+  assert.strictEqual(other.statusCode, 200, 'B IP 不应被连带');
+  assert.strictEqual(JSON.parse(other.body).code, 'login_bad');
+});

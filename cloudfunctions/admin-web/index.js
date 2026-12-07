@@ -242,6 +242,26 @@ function makeRateLimiter(maxPerWindow, windowMs) {
 }
 const badKeyLimited = makeRateLimiter(5, 10 * 60 * 1000);     // bad-key 留痕: 5 条/10min·IP
 const loginFailLimited = makeRateLimiter(5, 10 * 60 * 1000); // admin_login_fail 留痕: 5 条/10min·IP(N1)
+// C7-b(2026-12-07): 登录 IP 级失败限流(内部安全债)——账号级锁之外再加一层来源 IP 闸,
+// 防同一 IP 轮换账号撞库。仅计失败(login_bad/login_locked), 登录成功清零; 10 次/10min·IP。
+// 内存计数为尽力而为(多实例/冷启动各自计数), 与上方留痕限频同口径。
+const LOGIN_IP_MAX_FAIL = 10;
+const LOGIN_IP_WINDOW_MS = 10 * 60 * 1000;
+const loginIpFails = new Map(); // ip -> [失败时间戳]
+function loginIpBlocked(ip) {
+  const now = Date.now();
+  const arr = (loginIpFails.get(ip) || []).filter((t) => now - t < LOGIN_IP_WINDOW_MS);
+  if (arr.length) loginIpFails.set(ip, arr); else loginIpFails.delete(ip);
+  return arr.length >= LOGIN_IP_MAX_FAIL;
+}
+function loginIpFail(ip) {
+  const now = Date.now();
+  const arr = (loginIpFails.get(ip) || []).filter((t) => now - t < LOGIN_IP_WINDOW_MS);
+  arr.push(now);
+  loginIpFails.set(ip, arr);
+  if (loginIpFails.size > 1000) loginIpFails.clear();
+}
+function loginIpPass(ip) { loginIpFails.delete(ip); }
 function clientIpOf(req) {
   const h = (req && req.headers) || {};
   // C-P3-5: CloudBase 网关统一从 X-Real-IP 读取客户端源 IP, 云开发接入下由网关链路写入,
@@ -353,6 +373,8 @@ exports.main = async (event, context) => {
     // N1(2026-11-19 同步专家审核): admin_login_fail 留痕限频门 —— 仅拦截 P1 admin_login_fail 事件写库,
     // 登录成功/其他事件留痕不受影响; 登录结果(响应码)不因限频变化, 爆破防护仍由 admin-login.js 锁定链承担
     const rip = clientIpOf(req);
+    // C7-b: 窗口内失败达阈值直接拒绝, 不再进入账号查询/验密, 降低撞库成本
+    if (loginIpBlocked(rip)) return makeJson({ ok: false, code: 'login_ip_locked', msg: '登录尝试过于频繁，请10分钟后再试' }, 429);
     const gatedLogEvent = (level, type, openid, payload) => {
       if (type === 'admin_login_fail' && loginFailLimited(rip)) return Promise.resolve();
       return logEvent(level, type, openid, payload);
@@ -363,6 +385,9 @@ exports.main = async (event, context) => {
         ensureAdminColls, col, _, hashAdminPassword, crypto, logEvent: gatedLogEvent,
         log: { w: console.warn, d: console.log }   // P3-1 批1 审核修正: 原空函数吞掉 admin-login 6 处留痕(2026-11-17)
       });
+      // C7-b: 仅失败计数; 成功即清零该 IP 的失败窗口
+      if (r && r.ok) loginIpPass(rip);
+      else if (r && (r.code === 'login_bad' || r.code === 'login_locked')) loginIpFail(rip);
       return makeJson(r);
     } catch (e) { return failJson('login_error', e); }
   }
