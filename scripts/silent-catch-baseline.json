@@ -1,11 +1,11 @@
 {
   "note": "空 catch 增量门基线（只增不追溯）。刷新：node scripts/check-silent-catch.js --write",
-  "generated_at": "2026-12-07",
+  "generated_at": "2026-12-08",
   "patterns": [
     "catch (e) {}",
     ".catch(() => {})"
   ],
-  "total": 195,
+  "total": 190,
   "files": {
     "cloudfunctions/_shared/ab_equivalence.js": 1,
     "cloudfunctions/_shared/audit.js": 1,
@@ -43,7 +43,6 @@
     "cloudfunctions/order-create/heal.js": 2,
     "cloudfunctions/order-timer/audit.js": 1,
     "cloudfunctions/partner-action/action_config.js": 1,
-    "cloudfunctions/partner-action/action_public.js": 3,
     "cloudfunctions/partner-action/audit.js": 1,
     "cloudfunctions/partner-action/heal.js": 2,
     "cloudfunctions/partner-action/index.js": 1,
@@ -65,14 +64,13 @@
     "miniprogram/app.js": 4,
     "miniprogram/components/mp-html/node/node.js": 1,
     "miniprogram/components/signature-canvas/index.js": 1,
-    "miniprogram/custom-tab-bar/index.js": 1,
     "miniprogram/pages-v2/chat/chat.js": 7,
     "miniprogram/pages-v2/demand-detail/demand-detail.js": 4,
     "miniprogram/pages-v2/index/index.js": 10,
     "miniprogram/pages-v2/login/login.js": 3,
     "miniprogram/pages-v2/message/message.js": 1,
     "miniprogram/pages-v2/order-detail/order-detail.js": 8,
-    "miniprogram/pages-v2/pkg-low/accept-config/accept-config.js": 5,
+    "miniprogram/pages-v2/pkg-low/accept-config/accept-config.js": 4,
     "miniprogram/pages-v2/pkg-low/exam/exam.js": 1,
     "miniprogram/pages-v2/pkg-low/notices/notices.js": 4,
     "miniprogram/pages-v2/pkg-low/partner-apply/partner-apply.js": 3,

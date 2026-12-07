@@ -531,7 +531,7 @@ Page({
         try {
           const res2 = await wx.requestSubscribeMessage({ tmplIds: [cfg.tmplId] });
           if (res2 && res2[cfg.tmplId] === 'accept') accepted = 2;
-        } catch (e2) {}
+        } catch (e2) { console.warn('[sub] second requestSubscribeMessage fail', e2 && e2.message); }
       }
       const r = await callCloud('partner-action', { action: 'sub_authorize', tmpl, authorized: true, count: accepted });
       this.setData({ [authKey]: r.ok ? true : this.data[authKey] });

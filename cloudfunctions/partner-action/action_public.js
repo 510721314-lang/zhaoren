@@ -2,7 +2,7 @@
 
     // 5. 耍伴详情（C端公开）
 async function detailAction(ctx) {
-  const { event, openid, clientIp, device, _, col, creditLevelOf, formatTimeAgo } = ctx;
+  const { event, openid, clientIp, device, _, col, log, creditLevelOf, formatTimeAgo } = ctx;
       const { partner_openid } = event;
       if (!partner_openid) return { ok: false, code: 'pa_no_target', msg: '缺少耍伴标识' };
 
@@ -20,7 +20,7 @@ async function detailAction(ctx) {
           const cs = Number(ua.data[0].partner_credit_score);
           if (Number.isFinite(cs) && cs > 0) creditScore = cs;
         }
-      } catch (e) {}
+      } catch (e) { log.w(`partner detail user_account fail: ${(e && e.message) || e}`); }
 
       // 订单统计
       let totalOrders = 0, completedOrders = 0;
@@ -29,7 +29,7 @@ async function detailAction(ctx) {
         totalOrders = tr.total || 0;
         const cr = await col('order_main').where({ partner_openid, status: _.in(['S5','S8','S9','S10']), is_deleted: false }).count();
         completedOrders = cr.total || 0;
-      } catch (e) {}
+      } catch (e) { log.w(`partner detail order stats fail: ${(e && e.message) || e}`); }
 
       // 最近 3 条评价
       let evaluations = [];
@@ -41,7 +41,7 @@ async function detailAction(ctx) {
           content: ev.content || '',
           at: formatTimeAgo(ev.created_at)
         }));
-      } catch (e) {}
+      } catch (e) { log.w(`partner detail evaluations fail: ${(e && e.message) || e}`); }
 
       return {
         ok: true,

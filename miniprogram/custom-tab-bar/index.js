@@ -29,7 +29,12 @@ Component({
       try {
         const { gateOnboard } = require('../utils/bootstrap.js');
         if (!gateOnboard('publish', '发布需求')) return;
-      } catch (e) {}
+      } catch (e) {
+        // 2026-12-08 P3-1: 守卫异常必须 fail-closed，禁止静默放行到发布页
+        console.warn('[tabbar] gateOnboard fail', e && e.message);
+        wx.showToast({ title: '请稍后重试', icon: 'none' });
+        return;
+      }
       // P06 发布页在批次2实现，先保留跳转契约
       wx.navigateTo({
         url: '/pages-v2/publish/publish',
