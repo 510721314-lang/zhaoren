@@ -340,7 +340,7 @@ async function t(name, fn) {
   });
 
   // ── 5. 上线清零清单 §3「可服务端自证」四项（2026-11-05 追加）──────────
-  // 5.1 3.12 #144 S1 四确认变更回归（action_confirm.js update_item）
+  // 5.1 3.12 #144 S1 四确认变更回归（update_item 已于 2026-12-07 T-31.0 下线，改走 change_apply）
   // 造 S1 单 + 确认单（4 项 × user/partner 全 false，version 1）
   function s1Store() {
     const order = baseOrder({ status: 'S1' });
@@ -358,29 +358,19 @@ async function t(name, fn) {
       }
     });
   }
-  await t('3.12 #144 S1 改「时间」→ 8 位全重置 + version 递增', async () => {
+  await t('3.12 #144 update_item 已下线（oa_legacy_retired，不再改值/重置确认位）', async () => {
     const sdk = makeSdk({ openid: USER, store: s1Store() });
     const main = loadIndex(sdk);
-    const newTs = Date.now() + 24 * H;
-    const r = await main({ action: 'update_item', order_id: OID, item: 'time', value: newTs });
-    assert.strictEqual(r.ok, true);
-    assert.strictEqual(r.data.reset, true);
-    assert.strictEqual(r.data.confirmed_count, 0);
-    const wc = (sdk.writes.order_confirmations || [])[0];
-    assert.ok(wc, '应写入确认单');
-    for (const f of ['time', 'location', 'content', 'fee']) {
-      assert.strictEqual(wc.data.items[f].user_ok, false, f + '.user_ok 应重置');
-      assert.strictEqual(wc.data.items[f].partner_ok, false, f + '.partner_ok 应重置');
-    }
-    assert.strictEqual(wc.data.version, 2, 'version 应从 1 递增到 2');
-    const wo = firstWrite(sdk, 'order_main', 'where');
-    assert.strictEqual(wo.data.start_time, newTs, 'S1 时间变更应同步订单服务时间');
+    const r = await main({ action: 'update_item', order_id: OID, item: 'time', value: Date.now() + 24 * H });
+    assert.strictEqual(r.code, 'oa_legacy_retired');
+    assert.ok(!firstWrite(sdk, 'order_confirmations', 'where'), '下线后不得写确认单');
+    assert.ok(!firstWrite(sdk, 'order_main', 'where'), '下线后不得改订单');
   });
-  await t('3.12 #144 确认项编辑入口仅 S1（S2 下拒绝）', async () => {
+  await t('3.12 #144 update_item 在 S2 下同样已下线', async () => {
     const sdk = makeSdk({ openid: USER, store: storeOf(baseOrder()) });
     const main = loadIndex(sdk);
     const r = await main({ action: 'update_item', order_id: OID, item: 'content', value: ['陪聊', '做饭'] });
-    assert.strictEqual(r.code, 'oa_not_editable');
+    assert.strictEqual(r.code, 'oa_legacy_retired');
   });
   await t('3.12 #144 S1 不出现 S2 变更入口（s2_change_apply 拒绝）', async () => {
     const sdk = makeSdk({ openid: USER, store: s1Store() });

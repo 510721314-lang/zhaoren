@@ -608,30 +608,31 @@ test('notice_list: error_scan 巡检通知不展示且不计未读', async () =>
   assert.strictEqual(c.query.type.args[0], 'error_scan');
 });
 
-// 27. update_item 成功路径(发单人改「时间」) + confirm_comm 已配模板且耍伴已授权 → 订阅消息真发 1 次(2026-10-17)
+// 27. change_apply 成功路径(发单人改「时间」) + confirm_comm 已配模板且耍伴已授权 → 订阅消息真发 1 次
 //     覆盖 §10「成功路径必须走通」: 断言返回值 + 副作用(订阅发送被调用), 不只覆盖错误码分支
-test('update_item: 发单人改时间 → 落库成功且向耍伴发 confirm_comm 订阅消息', async () => {
+//     2026-12-07 T-31.0: update_item 入口已下线, 本用例改由等价链路 change_apply 承接订阅消息覆盖
+test('change_apply: 发单人改时间 → 写入在途变更且向耍伴发 confirm_comm 订阅消息', async () => {
   const sdk = makeSdk({ openid: USER, store: commStore({
     sub_msg_templates: { confirm_comm: { tmpl_id: 'TMPL_CONFIRM_COMM', fields: { thing1: 'comm_item', time2: 'comm_time' } } }
   }) });
   let sent = 0; let sentTo = ''; let sentPage = '';
   sdk.openapi.subscribeMessage.send = async (o) => { sent++; sentTo = o.touser; sentPage = o.page; return { errMsg: 'send:ok' }; };
   const { main } = loadIndex(sdk);
-  const r = await main({ action: 'update_item', order_id: OID, item: 'time', value: Date.now() + 3600000, mock_openid: USER }, {});
+  const r = await main({ action: 'change_apply', order_id: OID, field: 'time', value: Date.now() + 3600000, reason: '临时调整服务时间', mock_openid: USER }, {});
   assert.strictEqual(r.ok, true);
-  assert.strictEqual(r.data.reset, true);
+  assert.ok(r.data && r.data.token, '应返回变更 token');
   assert.strictEqual(sent, 1, '应发出 1 条订阅消息');
   assert.strictEqual(sentTo, PARTNER, '收件人应为耍伴');
   assert.ok(String(sentPage).indexOf('chat') >= 0, '落地页应指向聊天页');
 });
 
-// 28. 未配 confirm_comm 模板 → 静默降级: 不阻断主流程、不发订阅(端内弹窗仍生效)
-test('update_item: 未配 confirm_comm → 静默降级不发订阅消息', async () => {
+// 28. change_apply 未配 confirm_comm 模板 → 静默降级: 不阻断主流程、不发订阅(端内弹窗仍生效)
+test('change_apply: 未配 confirm_comm → 静默降级不发订阅消息', async () => {
   const sdk = makeSdk({ openid: USER, store: commStore() });
   let sent = 0;
   sdk.openapi.subscribeMessage.send = async () => { sent++; return { errMsg: 'send:ok' }; };
   const { main } = loadIndex(sdk);
-  const r = await main({ action: 'update_item', order_id: OID, item: 'time', value: Date.now() + 3600000, mock_openid: USER }, {});
+  const r = await main({ action: 'change_apply', order_id: OID, field: 'time', value: Date.now() + 3600000, reason: '临时调整服务时间', mock_openid: USER }, {});
   assert.strictEqual(r.ok, true);
   assert.strictEqual(sent, 0, '未配模板不应调用订阅发送');
 });
@@ -845,11 +846,11 @@ test('change_respond: 超时分支 CAS 落空时返回冲突而非“已超时�
   assert.strictEqual(r.code, 'oa_conflict');
 });
 
-test('update_item / confirm_item / confirm_all: 有在途变更时一律暂停（oa_change_pending）', async () => {
+test('change_apply / confirm_item / confirm_all: 有在途变更时一律暂停（oa_change_pending）', async () => {
   const pending = { field: 'fee', by_openid: USER, by_role: 'user', token: 'tk', expire_at: Date.now() + 600000, new_value: 12000 };
   const sdk = makeSdk({ openid: USER, store: s1Store({ pending_change: pending }, confDoc()) });
   const { main } = loadIndex(sdk);
-  const a = await main({ action: 'update_item', order_id: OID, item: 'time', value: Date.now() + 7200000, mock_openid: USER }, {});
+  const a = await main({ action: 'change_apply', order_id: OID, field: 'time', value: Date.now() + 7200000, reason: '临时调整服务时间', mock_openid: USER }, {});
   assert.strictEqual(a.code, 'oa_change_pending');
   const b = await main({ action: 'confirm_item', order_id: OID, item: 'time', mock_openid: USER }, {});
   assert.strictEqual(b.code, 'oa_change_pending');
@@ -946,19 +947,15 @@ test('confirm_all: 确认单 version 已变 → oa_conflict 且 where 带 versio
   assert.strictEqual(cw.where.version, 1, 'where 须带 version 条件(回退去掉则本断言失败)');
 });
 
-// 2026-12-03 6c C-P2-3: update_item 只重置被改项, 其余三项确认位保持原状(附录A#4 / 2026-11-22 口径)
-test('update_item: 改 time 只重置 time 双方确认位, 其余三项保持', async () => {
+// 2026-12-07 T-31.0: update_item 入口下线(前端零调用), 修改确认项统一走 change_apply;
+// 「只改变更项、其余确认位保持」语义由下方 change_respond 用例守护
+test('update_item: 已下线 → oa_legacy_retired（改走 change_apply）', async () => {
   const sdk = makeSdk({ openid: USER, store: s1Store({}, confDoc()) });
   const { main } = loadIndex(sdk);
   const r = await main({ action: 'update_item', order_id: OID, item: 'time', value: Date.now() + 7200000, mock_openid: USER }, {});
-  assert.strictEqual(r.ok, true);
-  assert.strictEqual(r.data.confirmed_count, 6, '其余三项保持确认(3项×2=6), 不应返回 0');
-  const cw = (sdk.writes.order_confirmations || [])[0];
-  assert.ok(cw, '应写确认单');
-  assert.strictEqual(cw.data.items.time.user_ok, false, '被改项 user 重置');
-  assert.strictEqual(cw.data.items.time.partner_ok, false, '被改项 partner 重置');
-  assert.strictEqual(cw.data.items.location.user_ok, true, '未改项 location 保持');
-  assert.strictEqual(cw.data.items.fee.partner_ok, true, '未改项 fee 保持');
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, 'oa_legacy_retired');
+  assert.ok(!(sdk.writes.order_confirmations || [])[0], '下线后不得写确认单');
 });
 
 test('change_respond: 「其他」接受只记备注、不重置确认位（D1）', async () => {

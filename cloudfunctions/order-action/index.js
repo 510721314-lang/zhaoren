@@ -1,7 +1,7 @@
 // @VERIFIED 2026-10-13 已真机验证：order-action 投诉冻结位+S2协商取消链双出口+争议裁决超期升级(人工裁决,禁自动)+退款上限/回滚+CAS 乐观锁（依据：project_memory L41-52, L89, L182, L191）
 // 对应 PRD 章节：3.3 四确认机制 / 3.5 订单交易系统 / 附录G 状态机 / 8.3 超时规则 / 1.7.1 青少年保护
 // order-action 订单动作(四确认 + 取消 + 状态机扩展) · 身份取自 getWXContext().OPENID
-// 29 个 action: get_confirmation / chat_poll / update_item / confirm_item / confirm_all /
+// 29 个 action: get_confirmation / chat_poll / update_item(已下线,墓碑保留) / confirm_item / confirm_all /
 //              cancel / milestone_submit / milestone_confirm /
 //              modify / modify_confirm / modify_reject /
 //              extend / extend_confirm / extend_reject /
@@ -531,6 +531,12 @@ exports.main = async (event, context) => {
 
   const { action } = event;
   log.d(`order-action action=${action} openid=${openid}`);
+
+  // 2026-12-07 T-31.0: update_item 为历史遗留 action(小程序端零调用点)，入口下线；
+  // 修改确认项统一走 change_apply 协商链路。action_confirm.js 实现保留，便于回滚。
+  if (action === 'update_item') {
+    return { ok: false, code: 'oa_legacy_retired', msg: '该动作已停用，请通过变更协商修改' };
+  }
 
   // 需要订单 _id 的动作统一做格式预检(避免 doc(非法ID) 抛错被吞成"订单不存在")
   // 订单 ID 解析: 支持 32 位 hex _id 或 ORD 开头订单号(后者查 order_main 反查 _id)
