@@ -392,7 +392,7 @@ exports.main = async (event, context) => {
               payload: { order_id, scene: 'W11', redline_type: rtype, text: text.slice(0, 100) },
               created_at: Date.now(), updated_at: Date.now(), is_deleted: false
             }});
-          } catch (e) {}
+          } catch (e) { log.w(`W11 redline event write fail: ${(e && e.message) || e}`); }
           log.d(`W11 R3 hit: order=${order.order_no} by=${role} type=${rtype}`);
           return { ok: false, code: 'im_r3_blocked', msg: `消息触发W11红线(${rtype}),已记录并上报` };
         }

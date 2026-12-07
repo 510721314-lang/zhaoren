@@ -220,7 +220,7 @@ exports.main = async (event, context) => {
       log.d(`evaluation txn fail: ${e.message}; compensating order ${order_id} → S5`);
       await col('order_main').where({ _id: order_id, status: 'S8' }).update({
         data: { status: 'S5', evaluated_at: null, updated_at: Date.now() }
-      }).catch(() => {});
+      }).catch((e2) => { log.w(`evaluation compensate fail: ${(e2 && e2.message) || e2}`); });
       return { ok: false, code: 'ev_submit_fail', msg: '评价提交失败' };
     }
 

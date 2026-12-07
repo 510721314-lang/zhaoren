@@ -96,12 +96,12 @@ async function acquireWithdrawLock(openid) {
       data: { locked: true, locked_at: now, updated_at: now }
     });
     if (u.stats && u.stats.updated === 1) return true;
-  } catch (e) {}
+  } catch (e) { log.w(`withdraw lock acquire fail: ${(e && e.message) || e}`); }
   // 30s 内的活跃锁 → 拒绝并发
   try {
     const active = await lockCol.where({ _id: openid, locked: true, locked_at: _.gt(now - WD_LOCK_TTL_MS) }).count();
     if (active.total > 0) return false;
-  } catch (e) {}
+  } catch (e) { log.w(`withdraw lock count fail: ${(e && e.message) || e}`); }
   // 锁文档不存在(集合首次使用自愈) → 新增
   try {
     await addWithColl('withdraw_lock', { _id: openid, locked: true, locked_at: now, updated_at: now, is_deleted: false });
@@ -119,7 +119,7 @@ async function acquireWithdrawLock(openid) {
 async function releaseWithdrawLock(openid) {
   try {
     await col('withdraw_lock').doc(openid).update({ data: { locked: false, updated_at: Date.now() } });
-  } catch (e) {}
+  } catch (e) { log.w(`withdraw lock release fail: ${(e && e.message) || e}`); }
 }
 
 // 普通提现 T+1 惰性到账回写(mock): 到期(expect_arrive_at≤now)仍在途(processing)的记录置 success+arrived_at
