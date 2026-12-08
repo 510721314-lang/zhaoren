@@ -47,6 +47,17 @@
 - 残余：前端 2 处需下一次体验版上传后生效；真机烟测待设备。
 - 台账：P3-1 移入已闭环，未闭合仅 P3-46。
 
+### 2026-12-08 模拟器烟测（未上传体验版，直接测本地代码）
+
+- P0 页面冒烟：`npm run test:e2e` → **37/37 PASS, 0 FAIL**（含 `accept-config`、`partner-detail` 页面可打开）。
+- 定向烟测（`%TEMP%\smoke-p31-targeted.js`）→ **4/4 PASS**：
+  1. `partner-action detail` 返回 ok，含 partner/stats/evaluations（改动函数正常路径）；
+  2. 首页自定义 tabBar 可获取（`hasTabBar=true`）；
+  3. 发布守卫正常路径：`goPublish` 从 index → publish（无异常）；
+  4. `accept-config` 页面可打开并取到 data。
+- 边界：订阅授权原生弹窗、tabBar 守卫抛异常的 fail-closed 分支无法由 automator 驱动，标「真机必验 / 代码级」。
+- 环境备注：首次 `npm run test:e2e` 因 `.env` 的 `WX_SERVICE_PORT=28023` 与本机实际 IDE 端口 33306 不一致，出现 `0/37` 且 exit 0 的假通过；以 `WX_SERVICE_PORT=33306` 复跑后真实通过。建议后续修正 `devtools-launcher` 端口候选与 0 用例判败，已记作测试基建待办。
+
 ## 下次入口
 
 - 若继续清 P3-1 剩余 5 处：按「单文件小改 + verify」逐批处理；`custom-tab-bar` 属 UI 门禁，改动需模拟器 + 真机双验。
