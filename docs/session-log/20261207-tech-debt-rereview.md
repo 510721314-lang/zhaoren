@@ -101,7 +101,7 @@
 - **R1 自助全退（REF）✅**：DevTools 以 A 真实 OPENID 并行调 `payment-mock mock_refund` 两次 → 第 1 次成功 `REF20261208fe78a36374a3121b`（20000 分），第 2 次 `refund_status`「订单当前状态(S7)不可退款」；`pay_transaction` 仅 1 条 refund，`fund.refunded_fen=20000`，S2→S7 仅 1 条日志。
 - **R2 后台裁决退款（REF）✅**：admin-web「纠纷处理」页对 R2 点「退款」（处置人=A，备注「测试」）→ 订单 S10.5→S7，`refund_no=REF20261208ac016cd84d08455e`（20000 分，`refund_source=dispute`），仅 1 条 refund 流水。浏览器自动化因 Edge 翻译扩展开启导致可访问性树/截图异常，未能独立完成金额与说明输入，结果以云端回读为准；随后以同一服务端入口（`admin-action dispute_handle`，A 真实 OPENID）连调 2 次均返回 `dispute_bad_transition`，确认无第二笔。
 - **R3 取消协商退款（RF）✅**：真机 A 进 R3 详情 →「同意取消」→ 确认弹窗 → 页面显示「已退款 · T+1到账 · 退款 160 元原路返回」；回读 `pay_no=RFMXEBUHXZ881160`（16000 分，80% 档）、`cancel_request.status=agreed`、`confirmed_by=A`、S7、`fund.refunded_fen=16000`，仅 1 条 refund 流水。
-- 备注：三单当前保留（S7）供后台财务/纠纷页复核，待确认后按 `_id` 点名软删。
+- 备注：四条种子单（R1/R2/R3/R4）已按 `_id` 点名软删（2026-12-08 用户决定放弃后续测试），退款流水保留作对账记录。
 
 ### 2026-12-08 R2 后台链路 UI 复验（关闭 Edge 翻译后，✅PASS）
 
@@ -110,7 +110,7 @@
 - 实测：纠纷处理页「处理中」→ 对 R4 点「退款」→ 弹窗标题「裁决退款」、金额默认 200.00、说明填「自动化测试：争议裁决退款（R4）」→「确认」→ 顶部提示 **「已退款 ¥200.00 并通知双方」**，R4 行移出处理中。
 - 云端回读：`refund_no=REF202612089dc109e59a09fbaa`（20000 分，`refund_source=dispute`）、`admin_note` 与输入一致、`dispute_handled_by=A`、S10.5→S7 仅 1 条 `dispute_refund` 日志、`fund.refunded_fen=20000`；`pay_transaction` 仅 1 条 refund。
 - 证据：`%TEMP%\r4-before.png`（列表）、`r4-dialog.png`（弹窗与说明）、`r4-after.png`（成功提示「已退款 ¥200.00 并通知双方」+ R4 行消失）。
-- 收尾：测试用独立 Edge 配置已丢弃，已恢复正常 Edge 供使用；R4 与 R1/R2/R3 同为 S7 保留待复核。
+- 收尾：测试用独立 Edge 配置已丢弃，已恢复正常 Edge 供使用；R4 已与 R1/R2/R3 一并按 `_id` 软删（S7 状态保留在库，仅对列表隐藏）。
 
 ## 下次入口
 
