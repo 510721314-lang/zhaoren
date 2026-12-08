@@ -32,7 +32,9 @@ function runScript(scriptPath, label) {
   }
   // spawnSync 超时被杀时 result.status === null，stdout 无 SUMMARY 行会假通过（pass/fail 全 0 → exit 0），必须显式判败
   const timedOut = result.status === null;
-  if (timedOut) fail += 1;
+  const procFail = result.status !== 0;
+  if (procFail && fail === 0) fail = 1;          // 进程失败但无失败用例时，不得假通过
+  if (!summaryMatch && fail === 0) fail = 1;     // 无 SUMMARY 行同样判败
   return { label, pass, total, fail, failures, exitCode: result.status, timedOut };
 }
 

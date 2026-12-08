@@ -8,7 +8,10 @@ const PORT = devtools.autoPort || 9420;
 
 // IDE server 端口随 DevTools 版本变化（旧版 33306，本机新版 28023）。
 // 优先读 .env 的 WX_SERVICE_PORT；未配置时按候选列表探测，命中即用。
-const IDE_PORT_CANDIDATES = devtools.servicePort ? [devtools.servicePort] : [28023, 33306];
+const IDE_PORT_CANDIDATES = Array.from(new Set([
+  ...(devtools.servicePort ? [devtools.servicePort] : []),
+  28023, 33306,   // 2026-12-08: .env 配置可能与实际 IDE 端口不一致，保留实测候选，避免误判未启动
+]));
 
 function isListening(port) {
   try {

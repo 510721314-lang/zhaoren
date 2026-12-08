@@ -61,6 +61,7 @@ function withTimeout(promise, ms, label) {
 
 (async () => {
   let miniProgram;
+  let fatal = null;
   const results = [];
   try {
     // 自动启动 DevTools + 开自动化端口
@@ -103,6 +104,7 @@ function withTimeout(promise, ms, label) {
       }
     }
   } catch (e) {
+    fatal = e.message;
     console.error('FATAL:', e.message);
   } finally {
     if (miniProgram) { try { await miniProgram.disconnect(); } catch (_) {} }
@@ -115,6 +117,11 @@ function withTimeout(promise, ms, label) {
   if (fail > 0) {
     console.log('\nFailed pages:');
     results.filter(r => !r.ok).forEach(r => console.log(`  ${r.url} — ${r.reason}`));
+  }
+  // 2026-12-08: 启动/连接失败或 0 用例时不得按“0 FAIL”假通过
+  if (fatal || results.length === 0) {
+    console.error(`\nFAIL: 冒烟未完成（${fatal || '无有效用例'}）`);
+    process.exit(1);
   }
   process.exit(fail > 0 ? 1 : 0);
 })();
