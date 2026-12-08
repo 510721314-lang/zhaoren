@@ -51,22 +51,29 @@ async function startDevTools() {
     console.log(`DevTools 已在运行 (${idePort})`);
   }
   console.log('开启自动化端口 ...');
-  // cli auto 在「IDE 已在运行」或「已处于自动化模式」时常返回非 0，不代表失败。
-  // 策略：成功即返回；失败重试 1 次；仍失败则降级为「以 auto 端口是否监听为准」，
-  // 由后续 connect 结果裁决（与 scripts/auto-ui-pages.js:75-81 语义对齐，G4）。
-  const runCliAuto = () => new Promise((resolve, reject) => {
+  // 2026-12-08 冷启动实测：直接 `cli auto` 可能 40s 不开 9420；先 `cli open` 打开项目再 auto 可稳定起端口
+  const runCli = (args, label) => new Promise((resolve, reject) => {
     const cli = `"${devtools.cliPath}"`;
-    const p = spawn(cli, ['auto', '--project', devtools.projectPath, '--auto-port', String(PORT)],
-      { shell: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    const p = spawn(cli, args, { shell: true, stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '';
     p.stdout.on('data', d => { out += d.toString(); });
     p.stderr.on('data', d => { out += d.toString(); });
     p.on('error', reject);
     p.on('exit', code => {
-      if (code !== 0) reject(new Error(`cli auto 退出码 ${code}: ${out.slice(-300)}`));
-      else resolve();
+      if (code !== 0) reject(new Error(`${label} 退出码 ${code}: ${out.slice(-300)}`));
+      else resolve(out);
     });
   });
+  console.log('打开项目 ...');
+  try {
+    await runCli(['open', '--project', devtools.projectPath], 'cli open');
+  } catch (e) {
+    console.log(`  cli open 失败（${e.message.slice(0, 80)}），继续尝试 auto`);
+  }
+  await new Promise(r => setTimeout(r, 1500));
+  const runCliAuto = () => runCli(
+    ['auto', '--project', devtools.projectPath, '--auto-port', String(PORT)], 'cli auto'
+  );
   try {
     await runCliAuto();
   } catch (firstErr) {
@@ -78,8 +85,8 @@ async function startDevTools() {
       console.log('  cli auto 重试仍失败，降级：以 auto 端口是否监听为准');
     }
   }
-  if (!await waitForPort(PORT, 'auto port', 40)) {
-    throw new Error(`自动化端口 ${PORT} 未在 40s 内开启`);
+  if (!await waitForPort(PORT, 'auto port', 60)) {
+    throw new Error(`自动化端口 ${PORT} 未在 60s 内开启`);
   }
 }
 
