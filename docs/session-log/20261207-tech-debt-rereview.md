@@ -72,7 +72,7 @@
 
 - **A1 #273 静默求助倒计时（部分通过）**：夹具 `TEST840710820A` 临时置 S3；A 用户端订单详情→安全报备→静默求助，1.5s 时截图显示 **9s**；HOME 3s 后回前台弹窗已显示「求助已发出」。回读 `safety_report` = active/type=sos/sub_type=silent/reporter=A，`platform_event` = **P0 safety_sos**（order=A/role=user）。结论：倒计时未冻结、后台期间继续并触发；**未捕获返回瞬间的剩余秒数**（返回时已触发），严格逐秒递减截图缺失。
 - **A1 清理**：`safety_report` → cancelled，`order_main` A → S2/help_flag=false，补 P1 `safety_sos_cancelled`（DB 等价清理，UI 无触发后撤销入口）；已回读。
-- **A2 #229 OCC 补测（阻塞）**：创建 S1 夹具 `TEST840710820R` 并尝试 A 端双击；手机前台多次被其他 App（飞书/股票）抢占、小程序反复退出，无法稳定到达订单列表；DevTools automator 9420 可监听但 connect 报未启用自动化。夹具 R 已 `is_deleted=true` 软删。
+- **A2 #229 OCC 补测（接口级 PASS，2026-12-08 授权执行）**：夹具 `TEST840710820S`（S1），DevTools 模拟器身份 A（`peek_login` 实测 openid=A）。① 同项 `time` 并发两次：1 次成功 + 1 次 `idempotent=true`，`confirmed_count` 仍为 1，无双写；② 不同项 `location`/`content` 并发：1 次成功 + 1 次 `oa_conflict`（msg「确认信息刚被对方更新,请刷新后重试」），CAS 生效。夹具 R/S 均已 `is_deleted=true` 软删。手指级双击仍受手机前台抢占影响，未复测。
 - **A3–A6（未开始）**：依赖稳定双端/订阅入口定位；设备当前被其他 App 占用，暂停避免误操作。
 
 ## 下次入口
