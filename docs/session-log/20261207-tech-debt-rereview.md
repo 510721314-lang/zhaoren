@@ -68,6 +68,13 @@
 - 未覆盖：订阅授权原生弹窗未在本页出现（无订阅开关），仍按「真机必验」；tabBar 守卫抛异常的 fail-closed 分支仍为代码级。
 - 设备：`adb devices` = `10AD8K175D001Z0`（V2241HA）；未改配置/未造数据/未触发资金或求助链路。
 
+### 2026-12-08 A 组真机项执行（部分完成）
+
+- **A1 #273 静默求助倒计时（部分通过）**：夹具 `TEST840710820A` 临时置 S3；A 用户端订单详情→安全报备→静默求助，1.5s 时截图显示 **9s**；HOME 3s 后回前台弹窗已显示「求助已发出」。回读 `safety_report` = active/type=sos/sub_type=silent/reporter=A，`platform_event` = **P0 safety_sos**（order=A/role=user）。结论：倒计时未冻结、后台期间继续并触发；**未捕获返回瞬间的剩余秒数**（返回时已触发），严格逐秒递减截图缺失。
+- **A1 清理**：`safety_report` → cancelled，`order_main` A → S2/help_flag=false，补 P1 `safety_sos_cancelled`（DB 等价清理，UI 无触发后撤销入口）；已回读。
+- **A2 #229 OCC 补测（阻塞）**：创建 S1 夹具 `TEST840710820R` 并尝试 A 端双击；手机前台多次被其他 App（飞书/股票）抢占、小程序反复退出，无法稳定到达订单列表；DevTools automator 9420 可监听但 connect 报未启用自动化。夹具 R 已 `is_deleted=true` 软删。
+- **A3–A6（未开始）**：依赖稳定双端/订阅入口定位；设备当前被其他 App 占用，暂停避免误操作。
+
 ## 下次入口
 
 - 若继续清 P3-1 剩余 5 处：按「单文件小改 + verify」逐批处理；`custom-tab-bar` 属 UI 门禁，改动需模拟器 + 真机双验。
