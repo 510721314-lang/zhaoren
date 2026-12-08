@@ -88,6 +88,13 @@
 - **A4 #227 取消竞态（✅PASS / 接口级 + 真机主链路）**：① 真机主链路：A 发起取消（`cancel_request=pending`，仍 S2）→ A 撤回（`status=withdrawn`，回 S2）。② 冲突分支（接口级，用户批准方案 B）：`init-db force_set_env` 临时切 dev（写入 `dev_until`、P1 `platform_event` 审计），以 `mock_openid` 并发调 `cancel_withdraw`(A) 与 `cancel_reject`(B)——撤回成功回 S2，拒绝返回 `oa_cancel_no_pending`（「无进行中的取消申请」），订单仍 S2、未进 S10.5，目标分支命中；③ 正向分支：`cancel_request`(A) → `cancel_reject`(B) → S10.5（`cancel_request=rejected`、frozen=true、dispute=open），随后 DB 复位。④ 已切回 prod：读回 `env=prod / dev_until=0 / force_expire_at=null`。单机 UI 无法复现「B 持过期横幅点拒绝」——order-detail `onShow→fetchData` 必然刷新，故冲突断言以接口级为准。
 - **A 组夹具收尾（2026-12-08）**：`TEST840710820T`/`TEST840710820U` 已软删（`is_deleted=true`）；`TEST840710820A` 复位为 S2 / `cancel_request=withdrawn` / `frozen=false` / 冷却 0（其 `created_at` 曾临时置顶用于列表定位，未回滚，属测试单不影响业务）；U 单的 3 张完成照片仍留云端存储（测试资源，未删除）。
 
+### 2026-12-08 B 组批1 真机执行（B1/B2，✅PASS）
+
+- 环境：手机主微信 u0 = A（测试20260912-1，具备 user 角色），体验版 v1.6.40；夹具为克隆测试单（`TEST840710820V/X/W`，`is_test=true`）。支付链路为「订单详情 goPay 弹窗 → 支付确认页 → 模拟支付 → 确认下单弹窗」。
+- **B2 连点支付（✅PASS，两轮）**：① V 单顺序连点「确认支付」3 次（整段 5.6s）；② X 单在「确认下单」弹窗上 3 次并行 tap（`input tap ... & ... & wait`）。回读两单各 **1 条 `type='pay'` 流水**（`PAY20261208437bbff951e74a1f` / `PAY202612084019362b85d2d80d`，均 `PAY` 前缀）；`order_status_log` 各仅 1 条 `mock_pay`；订单各仅 S0→S2 一次。代码佐证：`pay.js#L120-L177` 入口 `paying` 重入锁 + `order.status!=='S0'` 守卫（非 S0 → toast「订单当前状态不可支付」）；支付后详情页 S2 已无「去支付」入口。未覆盖：退款 `REF` 前缀（本轮无退款单）；打赏 `TIP` 各单 1 条（T `TIP2026120889022b383cbf7faa` 2500 分、W `TIP202612087288c93577161156` 1200 分）。
+- **B1 评价奖励流水（✅PASS，补齐「配置开启」分支）**：首轮 T 单评价成功但无流水，根因 `admin_config` 四项 `eval_reward_*` 全 0 → `grantEvalRewards` fail-closed 返回 `disabled`（配置关闭，非代码缺陷）。补验：临时设 `eval_reward_user_fen=eval_reward_partner_fen=100`（信用分 0）→ W 单 5 星评价 → 回读 **2 条 `type='eval_reward'`**：user A `REW179671013291925dc3742217ccff7`、partner B `REW17967101329194be572d0ddb85432`，各 100 分、`is_mock=true`；`evaluation` star=5；`order_main` S8 且 `eval_reward_at=1796710132919`；页面 toast「评价激励已发放」+「现金 ¥1.00」。判定 `pay_no` = `REW`+13 位毫秒+16 位 hex，符合 #123。
+- **收尾**：`admin_config` 四项已恢复 0；V/X/W/T 四单按 `_id` 点名软删（`is_deleted=true`，复读确认）；`env` 回读仍 `prod`。后台财务页展示未登录复核（待人工），DB 侧流水已实证。
+
 ## 下次入口
 
 - 若继续清 P3-1 剩余 5 处：按「单文件小改 + verify」逐批处理；`custom-tab-bar` 属 UI 门禁，改动需模拟器 + 真机双验。
