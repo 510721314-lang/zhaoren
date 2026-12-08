@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-08 | **真机烟测 v1.6.40（Android vivo V2241HA）**：体验版启动页确认版本 1.6.40/08:39:24；发布入口→发布需求页 PASS；耍伴详情真实加载昵称/信用分/累计 18 单/完成 3 单/评价区 PASS；接单配置页完整渲染（开关/位置/考试/场景时薪/每周时段）PASS | 发布入口/耍伴详情/接单配置 | 真机 PASS；订阅原生弹窗未出现于本页、tabBar fail-closed 异常分支仍代码级；未改配置/未造数据 |
 | 2026-12-08 | **体验版上传 v1.6.40**（承载 `a4ec93ee`）：P3-1 收口——partner-action 3 处读取失败 log.w、custom-tab-bar 发布守卫 fail-closed、accept-config 二次订阅 console.warn；空 catch 基线 190 | 发布入口/订阅授权/耍伴详情 | CLI upload EXIT=0（TOTAL 896.3KB / 917,836B；main 683.9KB / 700,266B）；上传前 verify:offline EXIT=0；模拟器烟测 37/37 + 定向 4/4；待真机烟测 |
 | 2026-12-08 | **P3-1 剩余 B 类 5 处补痕（B 类清零）**：partner-action 耍伴详情资料/订单统计/评价读取失败补 log.w（3 处）；custom-tab-bar gateOnboard 异常改 fail-closed；accept-config 二次订阅失败补 console.warn；空 catch 基线 195→190 | 耍伴详情容错、tabBar 发布入口、订阅授权 | `verify:offline` EXIT=0（SUMMARY 49/49；A/B 473/113；1303；SILENT-CATCH 190）；partner-action 已部署回读 Active/Nodejs16.13/timeout8；前端 2 处待体验版；同日模拟器烟测 P0 37/37 + 定向 4/4 PASS（订阅弹窗/fail-closed 异常分支真机必验） |
 | 2026-12-07 | **技术债全量重审（P3-1/P3-14b/P3-38/P3-45/P3-46）**：P3-1 全量扫描 200 处空 catch → A 0/B 5/C 190，B 类 5 处补 log.w（payment-mock 提现锁 3、im-send W11 红线 1、evaluation-submit 补偿 1），基线 200→195；P3-14b 关闭（take 链已有 toast）；P3-38 维持不拆（566/545，未达 700）；P3-45 复核有效转常驻；P3-46 环境阻塞 | 提现锁/IM 红线留痕/评价补偿/技术债台账 | `verify:offline` EXIT=0（SUMMARY 49/49；A/B 473/113；1303 例；SILENT-CATCH 195）；3 函数已部署并回读；报告 `docs/session-log/20261207-tech-debt-rereview.md` |
