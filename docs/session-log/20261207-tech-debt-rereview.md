@@ -79,6 +79,14 @@
 - **A6 原生弹窗补验（✅抢单模拟器 + 催办真机均 PASS，2026-12-08）**：① 抢单提醒：DevTools 模拟器 reLaunch `accept-config`（`grabEnabled=true`）后 `onSubToggle(demand_grab,true)` 出现微信订阅面板，人工点「允许」，`subAuthorized` false→true，云端 granted_count 1→2、`updated_at`=12:14:02；② 催办提醒：真机同一页面关→开（12:14:59 OFF → 12:15:16 ON，间隔 17s），**弹窗出现**并点「允许」，云端 `demand_urge` authorized=true、`updated_at`=12:15:16。结论：**A6 全面 PASS**——原生弹窗 UI、允许、accept→落库全链路在真机（催办）与模拟器（抢单）双环境验证通过。
 - A6 环境备注：真机 adb 在 accept-config 页复现「滚动后点击失效」——页面顶部「接单开关」可点并弹 toast「有进行中订单,不可关闭接单」，但滚动到底部后开关/性别 chip 点击均无响应（返回与滚动正常）；叠加手机前台被股票/头条/通话反复抢占，故 A6 改由用户手指操作、以云端回读取证。
 
+### 2026-12-08 A 组续测（A5/A3/A4，真机 v1.6.40）
+
+- 账号与环境：主微信 u0=「测试20260912-1」（A，`oLDJ73Yz…`），分身微信 u999=「耍伴测试20260912-1」（B，`oLDJ73VEz…`）——**分身已绑定 B，双实例均可用**；两实例小程序任务独立，可通过桌面「微信 / Ⅱ·微信」图标切换（切换有几秒开屏动画）。
+- 夹具：`TEST840710820T`（S5，user=A，`service_completed_at=now-20h`）、`TEST840710820U`（S3，partner=A，后置 milestone.current=3），均 `is_test=true`；测后待清理（含 `TEST840710820A` 的 `created_at` 临时置顶）。
+- **A5 #250 评价倒计时（✅PASS）**：① 首次进评价页显示「评价窗口剩余：27时49分28秒」（按 `service_completed_at` 实算，非固定 47/48h）；② HOME 约 5 分钟后回前台重进显示 27时46分00秒；③ 连续重进 2 次为 27时43分43秒 / 27时43分14秒；④ 以手机 `date +%s` 配对核算，三次显示值与「完成时间+48h−当前时间」逐秒吻合（如 99,881s↔27:44:41）；⑤ 10 秒采样递减 11 秒（正常速率，无双倍）。代码佐证：`evaluate.js` `startCountdown` 先 `clearTimers` 再按 `service_completed_at` 重算，`onHide/onUnload` 清定时器。
+- **A3 #242 完毕确认乐观态（✅核心 PASS）**：点「发起履约完毕确认」→ 确认弹窗 →「继续」→ 拍照/相册 action sheet 期间，按钮已变「✓ 提交中…」置灰、加时申请按钮消失（乐观态生效）；选图上传后 `order_main.service_finish_evidence` 单条（photos=3、stage=finish、site=四川岷山饭店），`order_status_log` finish_apply 仅 1 条，状态 S3→S3_6，页面显示「履约完毕确认中／等待需求方确认」。未覆盖：上传期间下拉刷新+切后台 10s 未在窗口内执行（上传过快），标「代码级」。
+- **A4 #227 取消竞态（⚠部分完成 / USB 中断）**：A 发起取消申请（reason `test-cancel`）→ `cancel_request.status=pending`、订单仍 S2；A 撤回 → `status=withdrawn`、订单回 S2。**冲突分支未复现**：单机切换实例必然触发 order-detail `onShow`→`fetchData` 刷新，B 的过期横幅随之消失，无法构造「B 持过期横幅点拒绝」；需双机真并发或接口级 mock。第二次「A 申请→B 拒绝→进 S10.5」因 adb 设备掉线（USB 断开）未执行，待重连后续测。
+
 ## 下次入口
 
 - 若继续清 P3-1 剩余 5 处：按「单文件小改 + verify」逐批处理；`custom-tab-bar` 属 UI 门禁，改动需模拟器 + 真机双验。
