@@ -38,7 +38,16 @@
 1. **P3-1 剩余 5 处 B 类**：`custom-tab-bar/index.js:32`（gateOnboard 抛错时 fail-open）、`accept-config.js:534`（二次订阅失败静默）、`partner-action/action_public.js:23/32/44`（资料统计读取失败显示空）；均在触碰对应函数时顺带修。
 2. **P3-46**：待 iOS 测试设备补验锁屏通知与点击路由。
 
+## 续：2026-12-08 剩余 B 类收口
+
+- 修复 5 处：`partner-action/action_public.js` 3 处（耍伴详情资料/订单统计/评价读取失败补 `log.w`）、`custom-tab-bar/index.js`（`gateOnboard` 异常 fail-closed，toast + return）、`accept-config.js`（二次订阅失败补 `console.warn`）。
+- 基线：**190 处 / 78 文件**（`generated_at=2026-12-08`）。
+- 部署：`partner-action` DevTools CLI success（17 files / 43.2KB）；回读 Active / Nodejs16.13 / timeout 8。
+- 门禁：`verify:offline` **EXIT=0**（SUMMARY 49/49；A/B 473/113；1303；SILENT-CATCH 190）。
+- 残余：前端 2 处需下一次体验版上传后生效；真机烟测待设备。
+- 台账：P3-1 移入已闭环，未闭合仅 P3-46。
+
 ## 下次入口
 
 - 若继续清 P3-1 剩余 5 处：按「单文件小改 + verify」逐批处理；`custom-tab-bar` 属 UI 门禁，改动需模拟器 + 真机双验。
-- iOS 设备可用时优先做 P3-46，台本见 REGISTRY #171。
+- iOS 设备可用时优先做 P3-46，台本见 REGISTRY #171；P3-1 已于 2026-12-08 收口，后续新空 catch 由增量门守护。

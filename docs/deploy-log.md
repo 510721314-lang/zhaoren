@@ -572,3 +572,4 @@
 | 2026-12-07 | 云函数（im-send） | `4ef5cf7a`（部署前 HEAD） | `d5d29db5` | 未归档（回退=按上一版重新部署） | `4ef5cf7a` | **P3-1 重审：W11 红线 platform_event 写失败补 log.w**；DevTools CLI deploy success（7 files / 12.0KB）；回读 Active / Nodejs16.13 / timeout 20；无行为变更 |
 | 2026-12-07 | 云函数（evaluation-submit） | `4ef5cf7a`（部署前 HEAD） | `d5d29db5` | 未归档（回退=按上一版重新部署） | `4ef5cf7a` | **P3-1 重审：评价事务补偿回写失败补 log.w**；DevTools CLI deploy success（8 files / 13.7KB）；回读 Active / Nodejs16.13 / timeout 8；无行为变更 |
 | 2026-12-07 | 云函数（payment-mock） | `4ef5cf7a`（部署前 HEAD） | `d5d29db5` | 未归档（回退=按上一版重新部署） | `4ef5cf7a` | **P3-1 重审：提现锁 acquire/count/release 异常补 log.w**；DevTools CLI deploy success（14 files / 33.3KB）；回读 Active / Nodejs16.13 / timeout 10；仅日志，资金流程不变 |
+| 2026-12-08 | 云函数（partner-action） | `83387fd4`（部署前 HEAD） | `a4ec93ee` | 未归档（回退=按上一版重新部署） | `83387fd4` | **P3-1 剩余 B 类：耍伴详情 3 处读取失败补 log.w**；DevTools CLI deploy success（17 files / 43.2KB）；回读 Active / Nodejs16.13 / timeout 8；无行为变更 |
