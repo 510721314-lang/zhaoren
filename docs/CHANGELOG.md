@@ -5,7 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
-| 2026-12-08 | **测试基建：修复模拟器烟测假通过**：`devtools-launcher` IDE 端口候选并入 33306（避免 `.env` 28023 与实际不一致误判未启动）；`smoke-pages` 启动失败/0 用例 exit 1；`run-all` 进程失败或无 SUMMARY 判败 | 仅测试脚本，无运行时影响 | `node --check` 通过；`verify:offline` EXIT=0；端口探测实测命中 33306、未就绪 exit 1；2026-12-08 全量复跑 **37/37 PASS**（冷启动先 `cli open` 再 `cli auto`） |
+| 2026-12-08 | **测试基建：修复模拟器烟测假通过 + 冷启动时序**：`devtools-launcher` IDE 端口候选并入 33306；冷启动先 `cli open` 再 `cli auto`（此前冷启动 40s 不开 9420）；`smoke-pages` 启动失败/0 用例 exit 1；`run-all` 进程失败或无 SUMMARY 判败 | 仅测试脚本，无运行时影响 | `node --check` 通过；`verify:offline` EXIT=0；端口探测命中 33306、未就绪 exit 1；冷启动全量跑通（36/37，单页瞬时超时）→ 暖跑 **37/37 PASS** |
 | 2026-12-08 | **真机烟测 v1.6.40（Android vivo V2241HA）**：体验版启动页确认版本 1.6.40/08:39:24；发布入口→发布需求页 PASS；耍伴详情真实加载昵称/信用分/累计 18 单/完成 3 单/评价区 PASS；接单配置页完整渲染（开关/位置/考试/场景时薪/每周时段）PASS | 发布入口/耍伴详情/接单配置 | 真机 PASS；订阅原生弹窗未出现于本页、tabBar fail-closed 异常分支仍代码级；未改配置/未造数据 |
 | 2026-12-08 | **体验版上传 v1.6.40**（承载 `a4ec93ee`）：P3-1 收口——partner-action 3 处读取失败 log.w、custom-tab-bar 发布守卫 fail-closed、accept-config 二次订阅 console.warn；空 catch 基线 190 | 发布入口/订阅授权/耍伴详情 | CLI upload EXIT=0（TOTAL 896.3KB / 917,836B；main 683.9KB / 700,266B）；上传前 verify:offline EXIT=0；模拟器烟测 37/37 + 定向 4/4；待真机烟测 |
 | 2026-12-08 | **P3-1 剩余 B 类 5 处补痕（B 类清零）**：partner-action 耍伴详情资料/订单统计/评价读取失败补 log.w（3 处）；custom-tab-bar gateOnboard 异常改 fail-closed；accept-config 二次订阅失败补 console.warn；空 catch 基线 195→190 | 耍伴详情容错、tabBar 发布入口、订阅授权 | `verify:offline` EXIT=0（SUMMARY 49/49；A/B 473/113；1303；SILENT-CATCH 190）；partner-action 已部署回读 Active/Nodejs16.13/timeout8；前端 2 处待体验版；同日模拟器烟测 P0 37/37 + 定向 4/4 PASS（订阅弹窗/fail-closed 异常分支真机必验） |

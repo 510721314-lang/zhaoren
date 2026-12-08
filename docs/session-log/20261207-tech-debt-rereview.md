@@ -56,7 +56,7 @@
   3. 发布守卫正常路径：`goPublish` 从 index → publish（无异常）；
   4. `accept-config` 页面可打开并取到 data。
 - 边界：订阅授权原生弹窗、tabBar 守卫抛异常的 fail-closed 分支无法由 automator 驱动，标「真机必验 / 代码级」。
-- 环境备注：首次 `npm run test:e2e` 因 `.env` 的 `WX_SERVICE_PORT=28023` 与本机实际 IDE 端口 33306 不一致，出现 `0/37` 且 exit 0 的假通过；以 `WX_SERVICE_PORT=33306` 复跑后真实通过。**2026-12-08 已修**：`devtools-launcher` 端口候选并入 33306；`smoke-pages` 启动失败/0 用例 exit 1；`run-all` 进程失败或无 SUMMARY 判败。验证：端口探测日志命中 33306；未就绪时 exit 1（假通过消除）；**2026-12-08 全量复跑 37/37 PASS**（冷启动需先 `cli open` 再 `cli auto`，否则自动端口可能 40s 未就绪）。
+- 环境备注：首次 `npm run test:e2e` 因 `.env` 的 `WX_SERVICE_PORT=28023` 与本机实际 IDE 端口 33306 不一致，出现 `0/37` 且 exit 0 的假通过；以 `WX_SERVICE_PORT=33306` 复跑后真实通过。**2026-12-08 已修**：`devtools-launcher` 端口候选并入 33306；`smoke-pages` 启动失败/0 用例 exit 1；`run-all` 进程失败或无 SUMMARY 判败。验证：端口探测日志命中 33306；未就绪时 exit 1（假通过消除）；**2026-12-08 全量复跑 37/37 PASS**。冷启动问题已内置修复：launcher 在 `cli auto` 前先跑 `cli open`，并将端口等待放宽到 60s（冷启动实测可连接编译；单页 demand-detail 偶发瞬时超时，暖跑 37/37）。
 - 上传：2026-12-08 体验版 **v1.6.40** 已上传（TOTAL 896.3KB / main 683.9KB；承载 `a4ec93ee`；上传前 `verify:offline` EXIT=0；待真机烟测订阅弹窗/守卫异常分支）。
 
 ### 2026-12-08 真机烟测（Android vivo V2241HA / v1.6.40）
