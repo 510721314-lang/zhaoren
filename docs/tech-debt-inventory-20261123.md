@@ -13,7 +13,7 @@
 | `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1303 用例 0 fail / 113 known-evolution（2026-12-07 T-31.0 update_item 入口下线 +3（显式 2 + 自动 1）；2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
-| 体验版 | **v1.6.39**（HEAD `eed55c29` 即上传时台账基线；承载代码 commit `6355ced9`（message.js + notices.js，#264）；包体 896.1KB / 主包 683.7KB < 2MB；2026-12-06 上传，含 #264 修复——通知已读后消息页系统通知角标即时同步；上一版 v1.6.38 含 #282 修复） |
+| 体验版 | **v1.6.40**（上传时 HEAD `e8ffbcfd`；承载代码 commit `a4ec93ee`（P3-1 收口：partner-action 3 处 log.w + custom-tab-bar fail-closed + accept-config console.warn）；包体 896.3KB（917,836B）/ 主包 683.9KB（700,266B）< 2MB；2026-12-08 上传；上一版 v1.6.39 含 #264 修复） |
 | 规则配额 | inject 18672B / 余量 784B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-12-06 双专家 2/2 压缩 §44/§46/§47 后，再落地 §9 新规则准入 + [ITEM-CAP] 单条 ≤400B 判据（§48 709→377B、§43 去叙事），净 +17B；L0-HEADROOM 已解除） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。

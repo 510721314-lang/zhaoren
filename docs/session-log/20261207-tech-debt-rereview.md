@@ -57,6 +57,7 @@
   4. `accept-config` 页面可打开并取到 data。
 - 边界：订阅授权原生弹窗、tabBar 守卫抛异常的 fail-closed 分支无法由 automator 驱动，标「真机必验 / 代码级」。
 - 环境备注：首次 `npm run test:e2e` 因 `.env` 的 `WX_SERVICE_PORT=28023` 与本机实际 IDE 端口 33306 不一致，出现 `0/37` 且 exit 0 的假通过；以 `WX_SERVICE_PORT=33306` 复跑后真实通过。建议后续修正 `devtools-launcher` 端口候选与 0 用例判败，已记作测试基建待办。
+- 上传：2026-12-08 体验版 **v1.6.40** 已上传（TOTAL 896.3KB / main 683.9KB；承载 `a4ec93ee`；上传前 `verify:offline` EXIT=0；待真机烟测订阅弹窗/守卫异常分支）。
 
 ## 下次入口
 
