@@ -73,7 +73,8 @@
 - **A1 #273 静默求助倒计时（部分通过）**：夹具 `TEST840710820A` 临时置 S3；A 用户端订单详情→安全报备→静默求助，1.5s 时截图显示 **9s**；HOME 3s 后回前台弹窗已显示「求助已发出」。回读 `safety_report` = active/type=sos/sub_type=silent/reporter=A，`platform_event` = **P0 safety_sos**（order=A/role=user）。结论：倒计时未冻结、后台期间继续并触发；**未捕获返回瞬间的剩余秒数**（返回时已触发），严格逐秒递减截图缺失。
 - **A1 清理**：`safety_report` → cancelled，`order_main` A → S2/help_flag=false，补 P1 `safety_sos_cancelled`（DB 等价清理，UI 无触发后撤销入口）；已回读。
 - **A2 #229 OCC 补测（接口级 PASS，2026-12-08 授权执行）**：夹具 `TEST840710820S`（S1），DevTools 模拟器身份 A（`peek_login` 实测 openid=A）。① 同项 `time` 并发两次：1 次成功 + 1 次 `idempotent=true`，`confirmed_count` 仍为 1，无双写；② 不同项 `location`/`content` 并发：1 次成功 + 1 次 `oa_conflict`（msg「确认信息刚被对方更新,请刷新后重试」），CAS 生效。夹具 R/S 均已 `is_deleted=true` 软删。手指级双击仍受手机前台抢占影响，未复测。
-- **A3–A6（未开始）**：依赖稳定双端/订阅入口定位；设备当前被其他 App 占用，暂停避免误操作。
+- **A3–A5（未开始）**：依赖稳定双端协同。
+- **A6 订阅入口已定位（2026-12-08）**：我的→我是耍伴→接单配置，向下滚动至「抢单提醒」「催办提醒」（`accept-config.wxml#L189-L211`；`onSubToggle` 见 `accept-config.js#L497-L550`）。模拟器实测 `subMsgCfg.enabled=true`、`urgeSubMsgCfg.enabled=true`，两项当前均已授权；原生订阅弹窗需将开关关闭后再开启触发，automator 不能点原生弹窗，需真机确认。
 
 ## 下次入口
 
