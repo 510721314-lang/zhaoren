@@ -95,6 +95,14 @@
 - **B1 评价奖励流水（✅PASS，补齐「配置开启」分支）**：首轮 T 单评价成功但无流水，根因 `admin_config` 四项 `eval_reward_*` 全 0 → `grantEvalRewards` fail-closed 返回 `disabled`（配置关闭，非代码缺陷）。补验：临时设 `eval_reward_user_fen=eval_reward_partner_fen=100`（信用分 0）→ W 单 5 星评价 → 回读 **2 条 `type='eval_reward'`**：user A `REW179671013291925dc3742217ccff7`、partner B `REW17967101329194be572d0ddb85432`，各 100 分、`is_mock=true`；`evaluation` star=5；`order_main` S8 且 `eval_reward_at=1796710132919`；页面 toast「评价激励已发放」+「现金 ¥1.00」。判定 `pay_no` = `REW`+13 位毫秒+16 位 hex，符合 #123。
 - **收尾**：`admin_config` 四项已恢复 0；V/X/W/T 四单按 `_id` 点名软删（`is_deleted=true`，复读确认）；`env` 回读仍 `prod`。后台财务页展示未登录复核（待人工），DB 侧流水已实证。
 
+### 2026-12-08 退款三链路种子与实测（R1/R2/R3，✅PASS）
+
+- 种子单（均 `is_test=true`、`fund.paid_fen=20000`、各 1 条 `mock_pay` PAY 流水）：R1 `TEST840710820R1`（S2 未冻结）、R2 `TEST840710820R2`（S10.5 争议 open）、R3 `TEST840710820R3`（S2 + 耍伴发起的 pending 取消申请）。
+- **R1 自助全退（REF）✅**：DevTools 以 A 真实 OPENID 并行调 `payment-mock mock_refund` 两次 → 第 1 次成功 `REF20261208fe78a36374a3121b`（20000 分），第 2 次 `refund_status`「订单当前状态(S7)不可退款」；`pay_transaction` 仅 1 条 refund，`fund.refunded_fen=20000`，S2→S7 仅 1 条日志。
+- **R2 后台裁决退款（REF）✅**：admin-web「纠纷处理」页对 R2 点「退款」（处置人=A，备注「测试」）→ 订单 S10.5→S7，`refund_no=REF20261208ac016cd84d08455e`（20000 分，`refund_source=dispute`），仅 1 条 refund 流水。浏览器自动化因 Edge 翻译扩展开启导致可访问性树/截图异常，未能独立完成金额与说明输入，结果以云端回读为准；随后以同一服务端入口（`admin-action dispute_handle`，A 真实 OPENID）连调 2 次均返回 `dispute_bad_transition`，确认无第二笔。
+- **R3 取消协商退款（RF）✅**：真机 A 进 R3 详情 →「同意取消」→ 确认弹窗 → 页面显示「已退款 · T+1到账 · 退款 160 元原路返回」；回读 `pay_no=RFMXEBUHXZ881160`（16000 分，80% 档）、`cancel_request.status=agreed`、`confirmed_by=A`、S7、`fund.refunded_fen=16000`，仅 1 条 refund 流水。
+- 备注：三单当前保留（S7）供后台财务/纠纷页复核，待确认后按 `_id` 点名软删。
+
 ## 下次入口
 
 - 若继续清 P3-1 剩余 5 处：按「单文件小改 + verify」逐批处理；`custom-tab-bar` 属 UI 门禁，改动需模拟器 + 真机双验。
