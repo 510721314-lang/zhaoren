@@ -75,6 +75,9 @@ find user_account：projection {openid,nickname,partner_credit_score}，
 - 数字输入：输入后先 `keyevent 4` 收键盘，再点「确认」，否则会点到键盘。
 - Toast 抓取：点击后 **600–800ms** 内截图，晚了就消失。
 - `wx.showModal` 是系统弹窗，adb 可直接点（与 automator 不同）。
+- **连点测试必须真并行**：串行 `input tap` 每次约 1.8s，不算「<0.5s 连点」；用一条 shell 内并发：
+  `adb shell "input tap x y & input tap x y & input tap x y & wait"`。
+- **前台被抢**（股票/短视频/通话）时先用 `dumpsys window | grep mCurrentFocus` 判 `u0/u999`；恢复微信 = `am start -n com.tencent.mm/.ui.LauncherUI` → 双开选择器点「微信」(298,1973)；小程序入口用「发现→小程序→最近使用→体验版」。返回健用 `keyevent 4` 比点坐标稳。
 
 ## 5. 断网（#274/#277/#244 类）
 
@@ -120,6 +123,15 @@ system_notice count: { to_openid: P, is_read: false } → 期望 0
 - `system_notice` 已读字段名是 `read`（布尔），不是 `is_read`；count 用 `{ to_openid, is_read:false }` 会得到 0 的假象，先 `find` 一条看真实字段。
 - 事件/记录查不到时，先放宽为「最近 20 分钟全表」再核对类型，不要立刻判失败。
 
+## 8.5 支付 / 退款 / 评价激励回归（B1/B2 类，2026-12-08 实证）
+
+- **支付是两级确认**：订单详情 `goPay` 弹窗（确认支付）→ 支付确认页 →「模拟支付」→「确认下单」弹窗（真正扣款）。连点测试要打在最后一级「确认支付」；AA 场景先勾选「AA费用承诺书」，否则 toast「请先勾选AA承诺书」。
+- **B2 判据**：`pay_transaction` 仅 1 条 `type='pay'`（`PAY` 前缀）、`order_status_log` 仅 1 条 `mock_pay`、订单仅 S0→S2 一次；支付后详情页 S2 无「去支付」入口。
+- **评价激励 fail-closed**：`admin_config` 四个 `eval_reward_*` 全 0 时 `grantEvalRewards` 直接 `disabled`，不发流水（页面仍显示评价成功）。验证前临时设 `eval_reward_user_fen/eval_reward_partner_fen=100`（信用分置 0），验后恢复 0。
+- **流水前缀别混**：支付 `PAY`、评价奖励 `REW`、打赏 `TIP`、自助全退/后台争议裁决 `REF`、**取消协商 `cancel_confirm` 是 `RF` 不是 `REF`**。
+- **种子造数**：克隆订单必须换 `order_no` 与 `pay_no`（两者均有唯一索引）；云库 `update` 是单文档语义，多 `_id` 批量软删要写 per-id `updates`，`$in` 一条只会改第一条。
+- **取消协商时效**：`cancel_request.deadline = now + windowMin(默认 30 分钟)`；过期后 `cancel_confirm` 回 `oa_cancel_expired`，需先重设 `deadline` 再测。
+
 ## 9. 已知坑清单
 
 1. adb 路径：用开发者工具自带；`unauthorized` 先让用户点允许。
@@ -137,6 +149,8 @@ system_notice count: { to_openid: P, is_read: false } → 期望 0
 
 - 回改配置：`s0_timeout_min=30`、`start_apply_timeout_min=15`、`finish_confirm_timeout_min=30`、`interrupt_timeout_h=24`，回读确认。
 - 回改信用分（若临时调低）。
+- 回改评价激励（`eval_reward_user_fen/user_credit/partner_fen/partner_credit` 全部归 0），回读确认。
+- 夹具清理：按 `_id` 点名软删（每条 update 对应一个 `_id`），回读 `is_deleted=true`。
 - `node scripts/test-order-tool.js cleanup` → 回读 `remaining=0`。
 - REGISTRY 回填状态（已验证/未通过/部分验证）+ 证据 + 日期；CHANGELOG 追加；docs commit。
 - 删除工作区 `.tmp-phone.png` 与 `.tmp-*.js`。
