@@ -103,6 +103,15 @@
 - **R3 取消协商退款（RF）✅**：真机 A 进 R3 详情 →「同意取消」→ 确认弹窗 → 页面显示「已退款 · T+1到账 · 退款 160 元原路返回」；回读 `pay_no=RFMXEBUHXZ881160`（16000 分，80% 档）、`cancel_request.status=agreed`、`confirmed_by=A`、S7、`fund.refunded_fen=16000`，仅 1 条 refund 流水。
 - 备注：三单当前保留（S7）供后台财务/纠纷页复核，待确认后按 `_id` 点名软删。
 
+### 2026-12-08 R2 后台链路 UI 复验（关闭 Edge 翻译后，✅PASS）
+
+- 前置：按用户要求关闭 Edge 翻译（`edge://settings/languages` 的「让我选择翻译…」置 off，页面恢复正常中文）；新建争议种子单 `TEST840710820R4`（`bf06367ca82e95c3ad69ca0dad017c5f`，S10.5、用户=A、已付 20000 分）。
+- 环境障碍：原 Edge 窗口持续报 `WGC content size changed during capture`，截图与 UIA 深树均不可读（与翻译无关，为窗口捕获异常）；改为独立空配置 Edge + CDP 驱动（`--remote-debugging-port=9222`，注入 `admin_web_key` 登录态），人机同源页面操作。
+- 实测：纠纷处理页「处理中」→ 对 R4 点「退款」→ 弹窗标题「裁决退款」、金额默认 200.00、说明填「自动化测试：争议裁决退款（R4）」→「确认」→ 顶部提示 **「已退款 ¥200.00 并通知双方」**，R4 行移出处理中。
+- 云端回读：`refund_no=REF202612089dc109e59a09fbaa`（20000 分，`refund_source=dispute`）、`admin_note` 与输入一致、`dispute_handled_by=A`、S10.5→S7 仅 1 条 `dispute_refund` 日志、`fund.refunded_fen=20000`；`pay_transaction` 仅 1 条 refund。
+- 证据：`%TEMP%\r4-before.png`（列表）、`r4-dialog.png`（弹窗与说明）、`r4-after.png`（成功提示「已退款 ¥200.00 并通知双方」+ R4 行消失）。
+- 收尾：测试用独立 Edge 配置已丢弃，已恢复正常 Edge 供使用；R4 与 R1/R2/R3 同为 S7 保留待复核。
+
 ## 下次入口
 
 - 若继续清 P3-1 剩余 5 处：按「单文件小改 + verify」逐批处理；`custom-tab-bar` 属 UI 门禁，改动需模拟器 + 真机双验。
