@@ -11,6 +11,41 @@ async function getPartnerNickname(col, openid) {
   } catch (e) { return '耍伴'; }
 }
 
+// 2026-12-09 拍摄凭证: 水印快照入库(与前端 5 行水印同源); 时间展示统一北京时间(+8), 秒级
+function buildEvidenceWatermark(order, opts) {
+  const o = order || {};
+  const stage = opts.stage === 'finish' ? 'finish' : 'start';
+  const lat = Number(opts.latitude);
+  const lng = Number(opts.longitude);
+  const acc = Math.round(Number(opts.accuracy) || 0);
+  const address = String(opts.address || '').slice(0, 200);
+  const receivedAt = Number(opts.serverReceivedAt) || Date.now();
+  const at = Number(opts.at) || receivedAt;
+  const d = new Date(at + 8 * 3600 * 1000);
+  const p = (n) => String(n).padStart(2, '0');
+  const atText = `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`;
+  const roleText = stage === 'finish' ? '耍伴·完成' : '耍伴·到场';
+  return {
+    role: 'partner',
+    stage,
+    order_no: String(o.order_no || ''),
+    address,
+    latitude: isFinite(lat) ? lat : 0,
+    longitude: isFinite(lng) ? lng : 0,
+    accuracy: acc,
+    at,
+    at_text: atText,
+    server_received_at: receivedAt,
+    lines: [
+      roleText,
+      `订单 ${o.order_no || ''}`,
+      `地点 ${address}`,
+      `坐标 ${isFinite(lat) ? lat.toFixed(6) : ''}, ${isFinite(lng) ? lng.toFixed(6) : ''} (±${acc}m)`,
+      `时间 ${atText}`
+    ]
+  };
+}
+
 async function cancel(ctx) {
   const { event, order_id, openid, getOrder, roleOf, wxCtx, db, log, casStatus, getOrder: _g, logStatus, col, writeNotice, writeAudit, checkText } = ctx;
   const { reason } = event;
@@ -161,6 +196,16 @@ async function start_apply(ctx) {
   const seLng = Number(seLoc.longitude);
   const hasSeLoc = isFinite(seLat) && isFinite(seLng) && !!seLat && !!seLng;
 
+  // 2026-12-09 拍摄凭证: 水印快照(地点/坐标±精度/秒级时间/订单号)随证据入库, 双方可见
+  const watermark = buildEvidenceWatermark(order, {
+    stage: 'start',
+    latitude: hasSeLoc ? seLat : rawLat,
+    longitude: hasSeLoc ? seLng : rawLng,
+    accuracy: hasSeLoc ? Number(seLoc.accuracy) : rawAcc,
+    address: hasSeLoc ? seLoc.address : sl.address,
+    at: Number(seLoc.at) || 0,
+    serverReceivedAt: now
+  });
   // 存证先行(规范 §2.4 FULFILL_EVIDENCE_FIELDS 口径): 定位快照先落库, 再推消息
   const evidence = {
     order_id,
@@ -173,7 +218,8 @@ async function start_apply(ctx) {
     address: String(sl.address || '').slice(0, 200),
     server_time: now,
     photo_urls: sePhotos.map((p) => p.file_id), // 2026-10-15 需求变更: 照片随申请前置提交(原为空数组, 照片原在需求方同意后拍)
-    threshold_used: distMax    // 发起瞬间快照的实际阈值(后端可配; 后台改配不影响存量订单)
+    threshold_used: distMax,   // 发起瞬间快照的实际阈值(后端可配; 后台改配不影响存量订单)
+    watermark
   };
   const won = await casStatus(order_id, 'S2', {
     status: 'S2_6', start_apply_at: now, updated_at: now,
@@ -194,6 +240,8 @@ async function start_apply(ctx) {
         address: String((hasSeLoc ? seLoc.address : sl.address) || '').slice(0, 200),
         at: Number(seLoc.at) || now
       },
+      // 2026-12-09: 水印快照(与图片水印逐字同源), 双方可见/可审计
+      watermark,
       // 需求的最终用户履约地点: 服务端自取订单 location(下单时来自需求), 客户端不可伪造
       site_location: order.location ? {
         name: String(order.location.name || '').slice(0, 100),
@@ -586,6 +634,16 @@ async function start_photo(ctx) {
       latitude: Number(order.location.latitude) || 0,
       longitude: Number(order.location.longitude) || 0
     } : null,
+    // 2026-12-09 拍摄凭证: 水印快照(地点/坐标±精度/秒级时间/订单号)随留痕入库
+    watermark: buildEvidenceWatermark(order, {
+      stage: 'start',
+      latitude: lat,
+      longitude: lng,
+      accuracy: loc.accuracy,
+      address: loc.address,
+      at: Number(loc.at) || 0,
+      serverReceivedAt: now
+    }),
     submitted_by: openid,
     submitted_at: now
   };
@@ -687,6 +745,16 @@ async function finish_apply(ctx) {
       latitude: Number(order.location.latitude) || 0,
       longitude: Number(order.location.longitude) || 0
     } : null,
+    // 2026-12-09 拍摄凭证: 水印快照(地点/坐标±精度/秒级时间/订单号)随凭证入库
+    watermark: buildEvidenceWatermark(order, {
+      stage: 'finish',
+      latitude: lat,
+      longitude: lng,
+      accuracy: rawAcc,
+      address: loc.address,
+      at: Number(loc.at) || 0,
+      serverReceivedAt: now
+    }),
     stage: 'finish',
     submitted_by: openid,
     submitted_at: now
