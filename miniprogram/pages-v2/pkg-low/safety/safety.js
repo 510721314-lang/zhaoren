@@ -342,10 +342,25 @@ Page({
   },
 
   // A4 求助触发(kind: 'sos'=长按一键 / 'silent'=静默倒计时结束) → 云端写 active 求助记录
+  // 2026-12-09 P3-56: 递增序号保护 —— 撤销发生在 trigger 在途期间时, 回调只做云端补偿撤销, 不覆盖本地已撤销状态
   triggerSos(kind) {
     const action = kind === 'silent' ? 'silent_sos' : 'sos';
     const isSilent = kind === 'silent';
+    const mySeq = (this._sosSeq = (this._sosSeq || 0) + 1);
+    this._sosInFlight = true;
     callCloud('safety-report', { action, order_id: this.__orderId }).then((r) => {
+      this._sosInFlight = false;
+      if (mySeq !== this._sosSeq) {
+        // 在途期间已被撤销: 服务端若已建 active, 立即补偿撤销
+        if (r.ok && isSilent) {
+          callCloud('safety-report', { action: 'cancel_silent_sos', order_id: this.__orderId }).catch(() => { /* P3-56 补偿撤销失败: 不阻断用户已撤销的本地态 */ });
+        }
+        this.setData({
+          sosActive: false, sosLongPressing: false, sosProgress: 0,
+          silentActive: false, silentCountdownSec: 0
+        });
+        return;
+      }
       if (!r.ok) {
         this.setData({
           sosActive: false, sosLongPressing: false, sosProgress: 0,
@@ -370,6 +385,8 @@ Page({
         fail: () => wx.showToast({ title: '求助已发出，请拨打110/120', icon: 'none', duration: 2500 })
       });
     }).catch(() => {
+      this._sosInFlight = false;
+      if (mySeq !== this._sosSeq) return;
       this.setData({
         sosActive: false, sosLongPressing: false, sosProgress: 0,
         silentActive: false, silentCountdownSec: 0
@@ -404,25 +421,35 @@ Page({
 
   // 撤销静默求助(wx.showModal 原生二次确认, 真机稳定)
   onSilentCancel() {
+    // 2026-12-09 P3-57: 弹窗停留期间暂停倒计时, 防止停留到点自动触发求助
+    const wasCounting = !!this._silentTimer;
+    if (this._silentTimer) { clearInterval(this._silentTimer); this._silentTimer = null; }
+    const resume = () => {
+      if (wasCounting && this.data.silentCountdownSec > 0 && !this.data.silentActive) this._runSilentCountdown();
+    };
     wx.showModal({
       title: '确认撤销？',
       content: '紧急情况下请保持求助状态',
       confirmText: '撤销',
       confirmColor: '#fa5151',
-      fail: () => wx.showToast({ title: '弹窗调用失败', icon: 'none' }),
+      fail: () => { wx.showToast({ title: '弹窗调用失败', icon: 'none' }); resume(); },
       success: (res) => {
-        if (!res.confirm) return;
+        if (!res.confirm) { resume(); return; }
         this._doCancelSilent();
       }
     });
   },
 
   _doCancelSilent() {
+    // 2026-12-09 P3-56: 递增序号使在途 triggerSos 失效; 已发出或在途时必须走云端撤销
+    this._sosSeq = (this._sosSeq || 0) + 1;
     clearInterval(this._silentTimer);
-    // 已发出(静默求助已触发) → 云端撤销 active 求助记录
-    if (this.data.silentActive || this.data.sosActive) {
+    this._silentTimer = null;
+    // 已发出(静默求助已触发/在途) → 云端撤销 active 求助记录
+    if (this.data.silentActive || this.data.sosActive || this._sosInFlight) {
       callCloud('safety-report', { action: 'cancel_silent_sos', order_id: this.__orderId }).then((r) => {
-        if (r.ok) {
+        if (r.ok || this._sosInFlight) {
+          // 在途时服务端可能尚未建记录, trigger 回调会按失效序号补偿撤销
           this.setData({ silentCountdownSec: 0, silentActive: false, sosActive: false });
           wx.showToast({ title: '已撤销求助', icon: 'none' });
         } else {
