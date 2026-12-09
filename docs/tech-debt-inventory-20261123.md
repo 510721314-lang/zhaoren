@@ -14,7 +14,7 @@
 | verify 凭证（E-6.66） | `.verify-offline-status.json`（链尾生成、gitignored）；`npm run verify:attest` 链外校验 exitCode=0 / HEAD 一致 / 24h 内，不一致即 FAIL |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
-| 体验版 | **v1.6.44**（上传时 HEAD `f9f42e7c`；承载代码 commit `f9f42e7c`（编辑资料弹层：键盘弹起随键盘抬高，方案B）+ `fd8eafdb`（tabBar 遮挡修复）；包体 901.4KB（923,020B）/ 主包 688.9KB（705,450B）< 2MB；2026-12-09 上传；**mp 后台待人工设为体验版**；上一版 v1.6.43 已为体验版） |
+| 体验版 | **v1.6.44**（上传时 HEAD `f9f42e7c`；承载代码 commit `f9f42e7c`（编辑资料弹层：键盘弹起随键盘抬高，方案B）+ `fd8eafdb`（tabBar 遮挡修复）；包体 901.4KB（923,020B）/ 主包 688.9KB（705,450B）< 2MB；2026-12-09 上传；已为体验版（2026-12-09 23:03 手机简介页实证 1.6.44）；键盘修复体验版复验 PASS） |
 | 规则配额 | inject 19054B / 余量 402B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-12-09 §46 摘要补「宣称前跑 verify:attest」后余量 410→402B；2026-12-09 真机规则 §5 补 `mCurrentFocus` 严格校验写法（压缩后）；L0-HEADROOM 阈值 512B 未达，新增规则前须先下沉旧条） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。
@@ -32,7 +32,7 @@
 | **P3-55** | free-sos 客户端状态缓存滞后于云端 | 状态一致性 | `utils/free-sos.js`；H-T-7.5③ | 云端已解除但客户端仍显示求助中 | 待复现定位 | 自由求助状态切换后 |
 | **P3-56** | 静默求助「撤销」与 `silent_sos` 在途竞态 | 竞态 | `safety.js` L406-439（`_doCancelSilent` 与 `triggerSos` 并发，无请求序列保护） | 低概率「已撤销仍发出」 | 待修 | 倒计时归零瞬间点撤销 |
 | **P3-57** | 撤销确认弹窗停留期间倒计时继续走 | 交互缺陷 | `safety.js` L406-418（`wx.showModal` 期间不暂停 `_silentTimer`）＋ L392-402（到 0 直接 `triggerSos('silent')`） | 弹窗停留满 10s 仍触发求助，且弹窗叠加 | 待修 | 弹窗停留 ≥ 剩余秒数 |
-| **P3-59** | order-timer 代码注释的触发器频率与云端实际不一致 | 文档注释漂移 | `cloudfunctions/order-timer/index.js` L2 注释「2026-10-28 16:45 起每30分钟」；2026-12-09 `tcb fn detail order-timer` 回读触发器 `orderTimer: {"cron":"0 */5 * * * * *"}`（每 5 分钟） | 维护者按注释误判自动流转最大延迟（30 分钟 vs 实际 5 分钟） | 待修（仅改注释） | 读代码/评估超时链路时 |
+| **P3-59** | order-timer 代码注释的触发器频率与云端实际不一致 | 文档注释漂移 | `cloudfunctions/order-timer/index.js` L2 注释「2026-10-28 16:45 起每30分钟」；2026-12-09 `tcb fn detail order-timer` 回读触发器 `orderTimer: {"cron":"0 */5 * * * * *"}`（每 5 分钟） | 维护者按注释误判自动流转最大延迟（30 分钟 vs 实际 5 分钟） | 已修（2026-12-09 按云端 cron 更正注释） | 读代码/评估超时链路时 |
 
 ## 已闭环（保留索引，禁重开，2026-12-06 台账清理）
 
