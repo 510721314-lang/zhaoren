@@ -148,6 +148,10 @@ system_notice count: { to_openid: P, is_read: false } → 期望 0
 8. 手机真号 openid ≠ `test_partner_001`；夹具要改 `partner_openid`。
 9. 消息页未读角标：#264 已修（`6355ced9`，v1.6.39 起）——通知页标记已读返回后角标应即时 −1/归零；若仍 stale（需切 tab）按回归缺陷登记。
 10. 即时 SOS 会真实落 P0；静默求助倒计时需切后台 ≥10 秒再回。
+11. **造数必须显式指定 32 位字符串 `_id`**：`{ insert }` 不带 `_id` 会生成 ObjectId，而全链路按字符串 `_id` 查（`_id: {$in:[hex]}`），详情页会报「网络异常」且上架列表点进去空白。用 `crypto.randomBytes(16).toString('hex')`；`order_no`/`pay_no` 有唯一索引，克隆必换。
+12. **评价页滚动会误提交**：底部「提交评价」占满屏宽，`input swipe` 起点落在按钮上会被吞成点击（真机实测误提交 5 星）。滚动一律从页面中部（y≈1200）起手，且提交后立即回读 `evaluation`/订单状态确认。
+13. **`am start` 冷启动丢页面栈**：体验版经 `am start AppBrandUI00` + 双开选择器进入会回到首页，不能用于验证 onShow 恢复；任务切换器恢复才是保栈路径，但第三方 App（证券/头条直播）会抢前台，需先 `am force-stop` 再抢时间窗。
+14. **chooseMedia 上传窗口 <2s**：完毕确认的「上传中」乐观态只在系统选择器弹出到返回小程序之间，截帧难命中；用「提交后按钮消失 + `finish_apply` 流水唯一」等价证明，并在台账标注瞬时态未直采。
 11. **静默求助测试是真实触发而非纯 UI**（2026-12-09 实证）：倒计时归零会自动写 `platform_event(P0 safety_sos, sub_type=silent)` + `safety_report(status=active)` + 订单 S3→S3.5 + `help_flag=true`。测前向用户说明；测后清理：业务接口 `safety-report resolve` 只允许**发起人本人**（发起人≠当前 OPENID 时返回 `sr_resolve_not_reporter`），此时按测试清理直改库——订单复位 S3、清 `help_flag`/`interrupted_*`，P0 事件与 safety_report 按 `_id` 点名软删，回读 `status=active` 应为 0。
 12. **第三方 App 抢前台**（今日头条直播/银河/工行）：`am force-stop <包名>` 逐个清，清完立即复查 `mCurrentFocus`，可能连续多个 App 接力抢前台。
 13. `platform_event` 的 `order_id` 在**顶层不存在**（在 `payload.order_id` 里），按顶层 `order_id` 过滤会得到空数组——查事件用 `type` + 时间窗，或查 `payload.order_id`。
