@@ -3,7 +3,7 @@
 > 适用场景：把本项目源码分批投喂给外部大模型（OpenAI / GPT 等），做一次**只读、证据驱动**的全量缺陷扫描。
 > 用法：先整段粘贴「提示词正文」，再按第 11 节分批粘贴源码；每批结束让模型输出该批结论。
 > 维护纪律：本文件只写可复用的投喂结构与本项目事实快照；事实以仓库代码/台账为准，代码变更后需同步本文件第 1–8 节。
-> 生成基准：2026-12-09，HEAD `3ab5976f`，体验版 v1.6.41，`verify:offline` EXIT=0（1315 用例 / A/B 473）。
+> 生成基准：2026-12-09，HEAD `426ede6e`，体验版 v1.6.44（mp 后台待人工设为体验版；当前体验版 v1.6.43），`verify:offline` EXIT=0（1315 用例 / A/B 473）。
 
 ---
 
@@ -32,7 +32,7 @@
 - 云函数运行时：Node.js 16.13（部分函数 timeout 8/20 秒），共享规范源集中在 `cloudfunctions/_shared/`，由 22 个 `sync-*.ps1` 同步到各函数副本。
 - 单云环境：`cloud1-d9gkefwcp5c777088`，**dev/prod 同库**，靠应用层开关隔离；任何写库都等同生产操作。
 - AppID：`wxbc4a4afacdf234f5`；基础库 `3.4.10`；`style v2` + 暗色模式；`lazyCodeLoading: requiredComponents`；隐私检查 `__usePrivacyCheck__: true`。
-- 主包 20 页 + 3 个分包（1 + 1 + 17 页），共 39 页；主包约 690.8KB、总包约 905.1KB（限值 2MB/2MB/20MB）。
+- 主包 20 页 + 3 个分包（1 + 1 + 17 页），共 39 页；主包约 688.9KB、总包约 901.4KB（v1.6.44 实测，限值 2MB/2MB/20MB）。
 - 金额一律用「分」的整数；禁止浮点运算金额，展示时除以 100 保留两位。
 - 本期无真实微信支付：所有支付入口走 `payment-mock` 云函数，订单/流水打 `is_mock=true`，收银台显著提示「模拟支付，不产生真实扣款」。
 - 测试身份仅为测试标识（非凭据）：A 用户 openid `oLDJ73Yz_Yy_6yN5MrxhVlFDTw9c`；B 耍伴 openid `oLDJ73VEzT_UTK-HfQgiFRV2LPA4`；历史 `test_partner_001`。
@@ -42,7 +42,7 @@
 | 项 | 值 |
 |---|---|
 | 小程序 | 原生 WXML/WXSS/JS，`miniprogram/` |
-| 云函数 | `cloudfunctions/` 22 个目录（17 个正式业务 + admin-web 网关 + 3 个 zz-* 探针/种子 + `_shared`） |
+| 云函数 | `cloudfunctions/` 22 个目录 = 21 个含 `index.js` 的部署目录（17 个正式业务 + admin-web 网关 + 3 个 zz-* 禁改禁部署）+ `_shared`（非部署，规范源） |
 | 后台前端 | `admin-web-frontend/`，Vue3 + Vite，构建产物发布到 `admin-web/public` |
 | 云环境 | `cloud1-d9gkefwcp5c777088`（单环境，dev/prod 同库） |
 | 数据库 | CloudBase 文档型 DB，39 个集合 |
@@ -174,7 +174,7 @@ tabBar（自定义）：首页 / 广场 / 服务 / 消息 / 我的。
 
 ### 8. 扫描重点（按优先级）
 
-1. 鉴权与越权：每个云函数入口是否校验 `OPENID`/角色；订单类 action 是否校验「当前用户是该订单的 user/partner」；admin-action 是否 `canAccess` 到 R1/R2/R3；网关是否可被伪造 header/body 绕过；`mock_openid` 是否只在测试链路生效。
+1. 鉴权与越权：每个云函数入口是否校验 `OPENID`/角色；订单类 action 是否校验「当前用户是该订单的 user/partner」；admin-action 是否 `canAccess` 到 R1/R2/R3；网关是否可被伪造 header/body 绕过；`mock_openid` 是否只在测试链路生效。**输出时附「action 鉴权矩阵」表：| action | 入口文件:行号 | OPENID/角色校验点 | 是否校验订单归属 |；未见实现写「未提供/未校验」，禁止概括省略。**
 2. 状态机：是否存在绕过合法流转的路径；CAS/where 条件是否覆盖并发；重复提交是否幂等；S2_5/S2.6/S3.6 中间态的进入/退出是否闭合。
 3. 资金：金额是否全整数分；退款/提现/激励是否重复发放；上限/余额校验是否在服务端；`is_mock` 是否可被客户端伪造；提现锁是否可并发绕过。
 4. 并发与幂等：四确认 OCC、取消申请竞态、评价重复提交、订阅消息重复发送、`withdraw_lock`、`order-timer` 与用户操作竞态。
@@ -220,13 +220,16 @@ tabBar（自定义）：首页 / 广场 / 服务 / 消息 / 我的。
 
 ### 10. 投喂分批建议（按上下文预算）
 
-- 批次 A（最高优先）：`order-action` 全目录 + `order-create` + `payment-mock` + `order-timer`。
-- 批次 B：`admin-action` + `admin-web` + `init-db` + `admin-web-frontend/src/api`。
+- 批次 A1（最高优先）：`order-action` 全目录（实测 27 个文件）。
+- 批次 A2：`order-create`（14）+ `payment-mock`（14）。
+- 批次 A3：`order-timer`（21）。
+- 批次 B1：`admin-action`（实测 55 个文件，建议按 action 分 2 次投喂）。
+- 批次 B2：`admin-web` + `init-db` + `admin-web-frontend/src/api`。
 - 批次 C：`demand-publish`、`demand-match`、`partner-action`、`partner-apply`、`im-conv`、`im-send`、`blog-action`、`evaluation-submit`、`safety-report`、`user-login`、`home-action`。
 - 批次 D：`miniprogram/utils/*` + 主包 20 页的 `.js/.wxml`。
 - 批次 E：`miniprogram/pages-v2/pkg-low/*` + `components/*` + `app.js/app.json`。
 - 批次 F（可选）：`scripts/*`、`_shared/*` 关键规则文件。
-- 每批粘贴时给每个文件加一行 `===== FILE: <相对路径> =====`，便于定位；单批建议 ≤ 40 个文件或 ≤ 15 万字符。
+- 每批粘贴时给每个文件加一行 `===== FILE: <相对路径> =====`，便于定位；单批建议 ≤ 40 个文件或 ≤ 15 万字符（上列 A1/B1 已按实测文件数拆分，勿再合并）。
 
 ### 11. 禁止事项
 
