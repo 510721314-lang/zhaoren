@@ -158,6 +158,14 @@ test('finish_apply 达标 → S3→S3_6 且落 service_finish_evidence(时间取
   assert.equal(ev.submitted_by, PARTNER);
   assert.ok(ev.submitted_at > 1000, '提交时间应取服务端时间戳');
   assert.equal(ev.submitted_at, ev.photos[0].at, '各字段时间应同源(同一 now)');
+  // 2026-12-09: 水印快照入库(地点/坐标±精度/秒级时间/订单号)
+  assert.ok(ev.watermark, '应写入 watermark 快照');
+  assert.equal(ev.watermark.order_no, 'ORD-1');
+  assert.equal(ev.watermark.address, '成都市武侯区xx');
+  assert.equal(ev.watermark.accuracy, 15);
+  assert.equal(ev.watermark.lines.length, 5);
+  assert.match(ev.watermark.at_text, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+  assert.ok(ev.watermark.at > 1000);
 });
 
 // ── finish_confirm(S3_6→S5) ──

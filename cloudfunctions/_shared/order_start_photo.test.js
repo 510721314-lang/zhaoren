@@ -126,6 +126,13 @@ test('上传成功 → 落 service_start_evidence 且时间取服务端, status 
   assert.equal(ev.submitted_by, PARTNER);
   assert.ok(ev.submitted_at > 1000, '提交时间应取服务端时间戳');
   assert.equal(ev.submitted_at, ev.photos[0].at, '各字段时间应同源(同一 now)');
+  // 2026-12-09: 水印快照入库(地点/坐标±精度/秒级时间/订单号)
+  assert.ok(ev.watermark, '应写入 watermark 快照');
+  assert.equal(ev.watermark.order_no, 'ORD-1');
+  assert.equal(ev.watermark.address, '成都市武侯区xx');
+  assert.equal(ev.watermark.accuracy, 15);
+  assert.equal(ev.watermark.lines.length, 5);
+  assert.match(ev.watermark.at_text, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
   assert.ok(!('status' in w.data), '不改订单状态(阶段E 非状态迁移)');
 });
 

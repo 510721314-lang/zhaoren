@@ -146,6 +146,16 @@ test('定位达标且带 start_evidence → S2→S2_6 + 落 start_apply_evidence
   assert.equal(sse.site_location.address, SITE.address, '履约地取服务端订单 location(客户端不可伪造)');
   assert.equal(sse.submitted_by, PARTNER);
   assert.ok(sse.submitted_at > 0, '提交时间取服务端时间戳');
+  // 2026-12-09: 水印快照入库(地点/坐标±精度/秒级时间/订单号), 双方可见
+  assert.ok(ev.watermark && sse.watermark, '两份存证均应写入 watermark 快照');
+  assert.equal(sse.watermark.order_no, 'ORD-1');
+  assert.equal(sse.watermark.address, '成都市武侯区xx');
+  assert.equal(sse.watermark.latitude, 30.5);
+  assert.equal(sse.watermark.longitude, 104.0);
+  assert.equal(sse.watermark.accuracy, 12);
+  assert.match(sse.watermark.at_text, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+  assert.equal(sse.watermark.lines.length, 5, '与前端 5 行水印同源');
+  assert.ok(sse.watermark.server_received_at > 0);
 });
 
 test('状态不符(非 S2) → oa_start_apply_status(不越权迁移)', async () => {
