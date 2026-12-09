@@ -147,14 +147,14 @@ async function start_apply(ctx) {
     }
   }
 
-  // 凭证前置(2026-10-15 需求变更): 现场照片(1~3 张, 客户端已叠地址+时间水印)必须随申请一并提交
+  // 凭证前置(2026-12-09 拍摄凭证改造): 现场照片至少 2 张、最多 3 张(客户端已叠角色/订单/地点/坐标/秒级时间水印)
   // 真实客户端必须传 start_evidence; 服务端自测链路(mock_openid 且无真实 OPENID)跳过, 与 order-create 同口径。
   const se = event.start_evidence || {};
   const sePhotos = Array.isArray(se.photos)
     ? se.photos.filter((p) => p && typeof p.file_id === 'string' && p.file_id).slice(0, 3)
     : [];
-  if (!isMockCall && !sePhotos.length) {
-    return { ok: false, code: 'oa_start_evidence_required', msg: '发起履约申请需先上传 1~3 张现场照片(带地址与时间水印)' };
+  if (!isMockCall && sePhotos.length < 2) {
+    return { ok: false, code: 'oa_start_evidence_required', msg: '发起履约申请需先上传 2~3 张现场照片(带地点/坐标/时间水印)' };
   }
   const seLoc = se.partner_location || {};
   const seLat = Number(seLoc.latitude);
@@ -555,7 +555,7 @@ async function start_photo(ctx) {
     return { ok: true, data: { order_id, status: 'S3', idempotent: true } };
   }
 
-  // fail-closed(与 B1 旧链路同源的存证要求): 真实客户端须传 1~3 张有效照片 + 实时位置;
+  // fail-closed(与 B1 旧链路同源的存证要求): 真实客户端须传至少 2 张、最多 3 张有效照片 + 实时位置(2026-12-09 起);
   // 服务端自测链路(mock_openid 且无真实 OPENID)跳过, 与 order-create 同约定。
   const isMockCall = (wxCtx && !wxCtx.OPENID) && !!event.mock_openid;
   const se = event.start_evidence || {};
@@ -566,7 +566,7 @@ async function start_photo(ctx) {
   const lat = Number(loc.latitude);
   const lng = Number(loc.longitude);
   if (!isMockCall) {
-    if (!photos.length) return { ok: false, code: 'oa_start_photo_required', msg: '请至少拍摄 1 张现场照片(带地址与时间水印)' };
+    if (photos.length < 2) return { ok: false, code: 'oa_start_photo_required', msg: '请至少拍摄 2 张现场照片(带地点/坐标/时间水印)' };
     if (!(isFinite(lat) && isFinite(lng) && lat && lng)) return { ok: false, code: 'oa_start_photo_location_required', msg: '上传现场照片需获取你的实时位置, 请授权定位后重试' };
   }
 
@@ -641,7 +641,7 @@ async function finish_apply(ctx) {
   const clientIp = (wxCtx && wxCtx.CLIENTIP) || '';
   const device = String(event.device || '').slice(0, 200);
 
-  // 凭证前置(fail-closed): 真实客户端须传 1~3 张完成照片 + 实时位置; mock 自测链路旁路(与 start_photo 同口径)
+  // 凭证前置(fail-closed): 真实客户端须传至少 2 张、最多 3 张完成照片 + 实时位置(2026-12-09 起); mock 自测链路旁路(与 start_photo 同口径)
   const isMockCall = (wxCtx && !wxCtx.OPENID) && !!event.mock_openid;
   const fe = event.finish_evidence || {};
   const photos = Array.isArray(fe.photos)
@@ -654,7 +654,7 @@ async function finish_apply(ctx) {
   // P3-58(2026-12-09): 与 start_apply 同口径读 admin_config 阈值, 缺键/非法回退 200/50
   const { distMax, accMax } = fulfillLimits(await getConfig());
   if (!isMockCall) {
-    if (!photos.length) return { ok: false, code: 'oa_finish_apply_photo_required', msg: '发起完毕确认前请先拍摄 1~3 张完成照片(带地址与时间水印)' };
+    if (photos.length < 2) return { ok: false, code: 'oa_finish_apply_photo_required', msg: '发起完毕确认前请先拍摄 2~3 张完成照片(带地点/坐标/时间水印)' };
     if (!(isFinite(lat) && isFinite(lng) && lat && lng)) return { ok: false, code: 'oa_finish_apply_location_required', msg: '发起完毕确认需获取你的实时位置, 请授权定位后重试' };
     if (!(isFinite(rawAcc) && rawAcc > 0) || rawAcc > accMax) {
       return { ok: false, code: 'oa_finish_apply_accuracy_low', msg: `当前定位精度不足(需≤${accMax}米), 请到开阔处重试` };

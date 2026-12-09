@@ -20,7 +20,7 @@ const { evalFulfillGeo, collectStartLocation, addrOf } = require('../../utils/ge
 // 2026-10-27: 定位统一收口 getLocationSafe(8s 必收敛, Promise 永不悬空)
 const { getLocationSafe } = require('../../utils/location.js');
 // 拆分阶段2b(2026-10-16): 证据采集/上传(唯一 uploadFile 点)外移 utils/order-evidence.js(经用户书面批准逐字搬迁); 页面留同名薄代理
-const { collectStartEvidence, uploadStartPhotos, uploadEvidenceOne } = require('../../utils/order-evidence.js');
+const { collectStartEvidence, uploadStartPhotos, uploadEvidenceOne, collectEvidenceDraft, uploadEvidenceDraft } = require('../../utils/order-evidence.js');
 // 拆分阶段2c(2026-10-16): 定时器/通知轮询(6 法)外移 utils/order-poll.js(经用户书面批准逐字搬迁); 页面留同名薄代理
 const { clearTimers, startTipPoll, stopTipPoll, onTipNoticeTap, startCountdown, fetchTipList } = require('../../utils/order-poll.js');
 // 阶段B B1(2026-11-12): 操作互斥弹窗外移 utils/order-modal.js（零行为变更，调用点与互斥语义不变）
@@ -84,7 +84,10 @@ Page({
     // 联系信息(过渡版, 2026-10-09): {who, masked, note} | null, 接单方且已支付后展示
     contactDisplay: null,
     // 订单动态时间线(2026-10-12): 全事件族(状态/投诉/爽约/改期/加时/里程碑/支付退款/催办), 双方可见
-    timeline: []
+    timeline: [],
+    // 2026-12-09 拍摄凭证改造: 拍摄后先预览后确认(至少 2 张), 确认后才叠水印上传
+    eviPreview: null,
+    eviBusy: false
   },
   onShareAppMessage() {
     return {
@@ -629,41 +632,16 @@ Page({
     }
     wx.showModal({
       title: '发起履约申请',
-      content: '需先拍摄 1~3 张现场照片上传存档(自动叠加服务端时间与地点水印), 照片上传成功后才发出到场申请',
+      content: '需先拍摄至少 2 张现场照片（最多 3 张），预览确认后上传存档',
       confirmText: '去拍照',
       success(res) {
         if (!res.confirm) return;
-        // 凭证前置(2026-10-15 需求变更): 定位快照 → 现场照片上传 → 两步都成功才提交申请;
-        // 任一步失败即停留 S2、不发系统通知, 提示耍伴重新上传(服务端同口径 fail-closed 校验)
-        that._collectStartLocation(false, true).then((loc) => {
-          if (!loc) return;   // 未授权/取点失败(内部已提示), 不发起请求
-          wx.showLoading({ title: '准备中', mask: true });
-          callCloud('order-action', { action: 'server_now' }).then((r) => {
-            wx.hideLoading();
-            const serverAt = (r && r.ok && r.data && r.data.server_time) || 0;
-            that._collectStartEvidence(serverAt).then((ev) => {
-              if (!ev) return;   // 采集/上传失败(内部已提示), 拒发起: 订单留 S2
-              wx.showLoading({ title: '提交中', mask: true });
-              callCloud('order-action', {
-                action: 'start_apply', order_id: that.data.order._id, start_location: loc, start_evidence: ev
-              }).then((r2) => {
-                wx.hideLoading();
-                if (!r2.ok) {
-                  wx.showToast({ title: r2.msg || '操作失败', icon: 'none' });
-                  return;
-                }
-                wx.showToast({ title: '已提交到场申请', icon: 'success' });
-                that.fetchData({ orderId: that.data.order._id });
-              }).catch(() => {
-                wx.hideLoading();
-                wx.showToast({ title: '网络异常', icon: 'none' });
-              });
-            });
-          }).catch(() => {
-            wx.hideLoading();
-            wx.showToast({ title: '网络异常', icon: 'none' });
-          });
-        });
+        if (that.data.order && that.data.order.start_evidence) {
+          wx.showToast({ title: '凭证已上传，不可修改', icon: 'none' });
+          return;
+        }
+        // 2026-12-09: 采集 → 预览确认 → 上传 → 提交（预览浮层由 eviPreview 渲染）
+        that._beginEvidenceCapture('start');
       }
     });
   },
@@ -791,6 +769,102 @@ Page({
   _uploadEvidenceOne(job) {
     // 拆分阶段2b(2026-10-16): 单张上传(唯一 wx.cloud.uploadFile 点)外移 utils/order-evidence.js(经用户书面批准逐字搬迁)
     return uploadEvidenceOne(job);
+  },
+
+  // ── §6.5 拍摄凭证(2026-12-09): 采集 → 预览确认 → 上传 → 提交；上传后只读 ──
+  _beginEvidenceCapture(stage) {
+    const that = this;
+    return this._collectStartLocation(false, true).then((loc) => {
+      if (!loc) return null;
+      wx.showLoading({ title: '准备中', mask: true });
+      return callCloud('order-action', { action: 'server_now' }).then((r) => {
+        wx.hideLoading();
+        const serverAt = (r && r.ok && r.data && r.data.server_time) || 0;
+        return collectEvidenceDraft(that, serverAt, stage, loc).then((draft) => {
+          if (!draft) return null;
+          that.__eviDraft = draft;
+          that.setData({ eviPreview: { show: true, urls: draft.files.map((f) => f.tempFilePath), stage } });
+          return draft;
+        });
+      });
+    }).catch(() => {
+      wx.hideLoading();
+      wx.showToast({ title: '网络异常', icon: 'none' });
+      return null;
+    });
+  },
+
+  // 预览缩略图点击放大
+  onEvidenceThumb(e) {
+    const idx = Number((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.idx) || 0);
+    const urls = (this.data.eviPreview && this.data.eviPreview.urls) || [];
+    if (!urls.length) return;
+    wx.previewImage({ current: urls[idx] || urls[0], urls });
+  },
+
+  // 重拍: 丢弃草稿并重新采集
+  onEvidenceRetake() {
+    if (this.data.eviBusy) return;
+    const stage = (this.data.eviPreview && this.data.eviPreview.stage) || 'start';
+    this.__eviDraft = null;
+    this.setData({ eviPreview: null, eviBusy: false, finishingService: false });
+    this._beginEvidenceCapture(stage);
+  },
+
+  // 取消: 不上传, 留在原状态
+  onEvidenceCancel() {
+    if (this.data.eviBusy) return;
+    this.__eviDraft = null;
+    this.setData({ eviPreview: null, eviBusy: false, finishingService: false });
+  },
+
+  // 确认上传: 叠水印(失败禁传) → 上传 → 提交申请
+  onEvidenceUpload() {
+    const that = this;
+    if (this.data.eviBusy) return;
+    const draft = this.__eviDraft;
+    const stage = (this.data.eviPreview && this.data.eviPreview.stage) || 'start';
+    if (!draft) return;
+    this.setData({ eviBusy: true });
+    return uploadEvidenceDraft(this, draft).then((ev) => {
+      if (!ev) {
+        that.setData({ eviBusy: false, finishingService: false });
+        return null;
+      }
+      return that._submitEvidence(stage, ev, draft.loc);
+    });
+  },
+
+  // 提交(上传成功后): start_apply / finish_apply
+  _submitEvidence(stage, ev, loc) {
+    const that = this;
+    const orderId = this.data.order && this.data.order._id;
+    wx.showLoading({ title: '提交中', mask: true });
+    const params = stage === 'finish'
+      ? { action: 'finish_apply', order_id: orderId, finish_evidence: ev }
+      : { action: 'start_apply', order_id: orderId, start_location: loc, start_evidence: ev };
+    return callCloud('order-action', params).then((r) => {
+      wx.hideLoading();
+      if (!r || !r.ok) {
+        that.setData({ eviBusy: false, finishingService: false });
+        if (!that._handleConflict(r)) wx.showToast({ title: (r && r.msg) || '操作失败', icon: 'none' });
+        return null;
+      }
+      that.__eviDraft = null;
+      that.setData({ eviPreview: null, eviBusy: false, finishingService: false });
+      if (stage === 'finish') {
+        require('../../utils/report.js').report('order_finish', { order_id: orderId });
+        wx.showToast({ title: '已发起, 等待对方确认', icon: 'success' });
+      } else {
+        wx.showToast({ title: '已提交到场申请', icon: 'success' });
+      }
+      return that.fetchData({ orderId });
+    }).catch(() => {
+      wx.hideLoading();
+      that.setData({ eviBusy: false, finishingService: false });
+      wx.showToast({ title: '网络异常', icon: 'none' });
+      return null;
+    });
   },
 
   // ── §7 安全中心 & SOS (onSafety / onSos / _submitSos / _showCallSheet) ──
@@ -1111,42 +1185,20 @@ Page({
     const that = this;
     this._modal({
       title: '发起履约完毕确认',
-      content: '将先拍摄完成照片(带水印)与定位存档, 再提交给需求方确认',
+      content: '将先拍摄至少 2 张完成照片（最多 3 张），预览确认后上传存档',
       confirmText: '继续',
       success(res) {
         if (!res.confirm) return;
+        if (that.data.order && that.data.order.finish_evidence) {
+          wx.showToast({ title: '凭证已上传，不可修改', icon: 'none' });
+          return;
+        }
         // 乐观更新: 立即隐藏加时按钮 + 禁用完成按钮, 杜绝"已点完成却还能加时"的矛盾窗口
         that.setData({ finishingService: true });
-        wx.showLoading({ title: '准备中', mask: true });
-        return callCloud('order-action', { action: 'server_now' }).then((r) => {
-          wx.hideLoading();
-          const serverAt = (r && r.ok && r.data && r.data.server_time) || 0;
-          return that._collectStartEvidence(serverAt, 'finish');
-        }).then((ev) => {
-          if (!ev) { that.setData({ finishingService: false }); return; } // 采集/上传失败已提示, 不发起
-          wx.showLoading({ title: '提交中', mask: true });
-          return callCloud('order-action', {
-            action: 'finish_apply', order_id: that.data.order._id, finish_evidence: ev
-          }).then((r2) => {
-            wx.hideLoading();
-            if (!r2.ok) {
-              that.setData({ finishingService: false });
-              if (!that._handleConflict(r2)) wx.showToast({ title: r2.msg || '操作失败', icon: 'none' });
-              return;
-            }
-            require('../../utils/report.js').report('order_finish', { order_id: that.data.order._id });
-            that.setData({ finishingService: false }); // P2-03: 请求成功即结束乐观态(不再依赖 refreshOrder 副作用复位)
-            // F4(2026-10-15): loading 保持到详情刷新完成再反馈, 防慢网刷新空窗重复点击
-            wx.showLoading({ title: '刷新中', mask: true });
-            return that.fetchData({ orderId: that.data.order._id }).then(() => {
-              wx.hideLoading();
-              wx.showToast({ title: '已发起, 等待对方确认', icon: 'success' });
-            });
-          });
-        }).catch(() => {
-          wx.hideLoading();
-          that.setData({ finishingService: false });
-          wx.showToast({ title: '网络异常', icon: 'none' });
+        // 2026-12-09: 采集 → 预览确认 → 上传 → 提交（预览浮层由 eviPreview 渲染）
+        return that._beginEvidenceCapture('finish').then((draft) => {
+          if (!draft) that.setData({ finishingService: false }); // 取消/采集失败: 复位按钮
+          return null;
         });
       }
     });

@@ -448,5 +448,20 @@
   </block>
   <!-- 空态 -->
   <empty-state wx:else icon="📭" title="数据不存在" desc="该记录可能已被删除" />
+  <!-- 2026-12-09 拍摄凭证改造: 先预览后确认（至少 2 张，最多 3 张；确认后不可修改） -->
+  <view class="od__evi-mask" wx:if="{{eviPreview && eviPreview.show}}">
+    <view class="od__evi-panel">
+      <view class="od__evi-title">现场照片预览（{{eviPreview.urls.length}} 张）</view>
+      <view class="od__evi-thumbs">
+        <image wx:for="{{eviPreview.urls}}" wx:key="*this" class="od__evi-thumb" src="{{item}}" mode="aspectFill" data-idx="{{index}}" bindtap="onEvidenceThumb" />
+      </view>
+      <view class="od__evi-tip">确认上传后不可修改；水印含角色、订单号、地点、坐标与秒级时间</view>
+      <view class="od__evi-btns">
+        <button class="od__btn od__btn--ghost" bindtap="onEvidenceCancel" disabled="{{eviBusy}}">取消</button>
+        <button class="od__btn od__btn--ghost" bindtap="onEvidenceRetake" disabled="{{eviBusy}}">重拍</button>
+        <button class="od__btn od__btn--primary" bindtap="onEvidenceUpload" loading="{{eviBusy}}" disabled="{{eviBusy}}">确认上传</button>
+      </view>
+    </view>
+  </view>
   <night-mask visible="{{isRedline}}" bind:reserve="onReserve"></night-mask>
 </view>

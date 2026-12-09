@@ -315,3 +315,54 @@
   min-height: 64rpx;
   line-height: 64rpx;
 }
+/* 2026-12-09 拍摄凭证: 先预览后确认浮层 */
+.od__evi-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.od__evi-panel {
+  width: 640rpx;
+  box-sizing: border-box;
+  padding: 28rpx;
+  background: var(--bg-card);
+  border-radius: var(--r-lg);
+}
+.od__evi-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  text-align: center;
+}
+.od__evi-thumbs {
+  display: flex;
+  gap: 16rpx;
+  margin: 20rpx 0;
+}
+.od__evi-thumb {
+  flex: 1;
+  height: 220rpx;
+  border-radius: 12rpx;
+  background: rgba(0, 0, 0, 0.06);
+}
+.od__evi-tip {
+  font-size: 22rpx;
+  color: var(--text-2);
+  text-align: center;
+  line-height: 1.5;
+}
+.od__evi-btns {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
+}
+.od__evi-btns .od__btn {
+  flex: 1;
+  margin: 0;
+}
