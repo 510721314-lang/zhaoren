@@ -20,6 +20,7 @@
 | `P4-e2e-regression.md` | 模拟器自动化回归、造数与清理 | 规则 §42 / §47 / §48；技能 miniprogram-automation-test |
 | `P5-data-config.md` | admin_config / 集合 / 索引 / 数据清理 | 规则 §19 / §43；技能 zhaoren-config-sync |
 | `P6-pre-release-audit.md` | 提审前审计与台账登记 | 规则 §36 / §46；技能 zhaoren-audit、miniprogram-audit |
+| `P7-openai-full-bug-scan.md` | 外部 AI（OpenAI 等）分批投喂源码做只读全量 BUG 扫描 | 规则 §3 / §6 / §7；本文件第 1–8 节项目事实快照 |
 
 ## 维护纪律
 

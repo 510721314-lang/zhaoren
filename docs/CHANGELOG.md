@@ -5,6 +5,8 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-09 | **台账订正（HANDOFF-20261207-b 偏差清零）**：基线刷新为 HEAD `3ab5976f` / 体验版 **v1.6.41** / 单测 **1315**（manifest 92 文件）/ 配额 **19054B（余 402B）** / REGISTRY **#291**（待验证严格 0、前缀 26）/ 技能 **36**；工作区期望改为 **M3 + ??0** 并恢复 `admin-web/public/.gitkeep`；消除 H-E-6.12~6.15 新旧同号（旧条重编号 **H-E-6.19~6.22**），H-T-0.9 计数 **74→81**；H-T-7.10 按实测订正、H-T-7.11 版本改 v1.6.41 并补「上传前核对 mp 可用版本号」；session-log v2 的「已知瑕疵」注记同步标注失效 | 仅 docs 台账/交接稿，无运行时影响 | 待 check-doc-links 复核；无需代码回归 |
+| 2026-12-09 | **文档（新增 P7 投喂提示词·外部 AI 全量 BUG 扫描）**：新增 `docs/prompt-pack/P7-openai-full-bug-scan.md`（项目事实/环境/39 集合/`config_schema` 键分组/订单 13 态与超时/22 个云函数 action 清单/39 页清单/已知已修批次/7 项技术债/12 项扫描重点/输出模板/分批投喂建议），`docs/prompt-pack/README.md` 索引补 P7 | 仅 docs，无运行时影响 | 待 check-doc-links 复核 |
 | 2026-12-08 | **测试基建：修复模拟器烟测假通过 + 冷启动时序**：`devtools-launcher` IDE 端口候选并入 33306；冷启动先 `cli open` 再 `cli auto`（此前冷启动 40s 不开 9420）；`smoke-pages` 启动失败/0 用例 exit 1；`run-all` 进程失败或无 SUMMARY 判败 | 仅测试脚本，无运行时影响 | `node --check` 通过；`verify:offline` EXIT=0；端口探测命中 33306、未就绪 exit 1；冷启动全量跑通（36/37，单页瞬时超时）→ 暖跑 **37/37 PASS** |
 | 2026-12-08 | **真机烟测 v1.6.40（Android vivo V2241HA）**：体验版启动页确认版本 1.6.40/08:39:24；发布入口→发布需求页 PASS；耍伴详情真实加载昵称/信用分/累计 18 单/完成 3 单/评价区 PASS；接单配置页完整渲染（开关/位置/考试/场景时薪/每周时段）PASS | 发布入口/耍伴详情/接单配置 | 真机 PASS；订阅原生弹窗未出现于本页、tabBar fail-closed 异常分支仍代码级；未改配置/未造数据 |
 | 2026-12-08 | **体验版上传 v1.6.40**（承载 `a4ec93ee`）：P3-1 收口——partner-action 3 处读取失败 log.w、custom-tab-bar 发布守卫 fail-closed、accept-config 二次订阅 console.warn；空 catch 基线 190 | 发布入口/订阅授权/耍伴详情 | CLI upload EXIT=0（TOTAL 896.3KB / 917,836B；main 683.9KB / 700,266B）；上传前 verify:offline EXIT=0；模拟器烟测 37/37 + 定向 4/4；待真机烟测 |

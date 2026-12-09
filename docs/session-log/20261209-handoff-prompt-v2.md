@@ -11,7 +11,7 @@
 1. 投喂提示词已刷新至当前真值（HEAD 24451471、verify 1315 pass/0 fail、A/B 473 EQUIVALENT/113 known、技能 36、REGISTRY #291、tech-debt 未闭合 7 项、体验版 v1.6.41、admin_config 履约阈值 200/50）。
 2. 双专家评审：A 事实核验 26 项属实/0 不符（2 项实时云端值 admin_config 现值/测试单地点需新会话 tcb 回读）；B 完整性 17 通过/0 缺陷，6 项存疑已全部修正（★ 行补编号 T-7.7、凭据红线单列 C-3.8、项目记忆路径改 `<本机用户名>` 占位、safety.js 补函数锚点、H-T-7.6 四十余项 surfaced、回执口径澄清）。
 3. 编号覆盖率 `check-handoff-coverage` 对上一版 36 编号 ALL OK（新增 T-7.7/C-3.8，未删任何旧编号）。
-4. 现行 HANDOFF 仍为 `docs/HANDOFF-20261207-b.md`（唯一现行指针未变）；本稿是 session-log 存档，不是 HANDOFF 替代。已知台账瑕疵：HANDOFF 内 H-E-6.12~6.15 与旧条同号重复，以 2026-12-09 条目为准。
+4. 现行 HANDOFF 仍为 `docs/HANDOFF-20261207-b.md`（唯一现行指针未变）；本稿是 session-log 存档，不是 HANDOFF 替代。**2026-12-09 修订**：HANDOFF 内 H-E-6.12~6.15 新旧同号重复已消除（旧条重编号为 H-E-6.19~6.22），基线同步至 v1.6.41/1315/19054B/#291/技能 36；下文「已知台账瑕疵」一条已随修订失效。
 
 ## 三、证据（2026-12-09 实测）
 
@@ -76,7 +76,7 @@ C-4.6 推送判据：禁凭 exit code/空输出判成功，须 `git ls-remote or
 
 §5 资产索引（参考用，非清点项）
 规则 .trae/rules/project-rules-core.md 与 .trae/documents/project-rules-full-20261029.md（§10–48 全文）；规则索引 .trae/rules/project_rules-20261013.md；台账 docs/FUNCTION-REGISTRY.md（最新 #291）、docs/CHANGELOG.md、docs/deploy-log.md、docs/tech-debt-inventory-20261123.md（未闭合 7 项：P3-46/52/53/54/55/56/57）；交接 docs/HANDOFF-20261207-b.md（唯一现行）；存档 docs/session-log/；技能 .trae/skills/（36 个，常用 zhaoren-frequent-flows、wx-cloud-deploy、zhaoren-realdevice-adb-test、miniprogram-automation-test、zhaoren-experience-sedimentation、zhaoren-handoff-prompt）。
-已知台账瑕疵（不影响开工，知晓即可）：HANDOFF-20261207-b.md 内 H-E-6.12~6.15 编号与更早旧条重复（L122-125 为 2026-12-09 新增条目，L126-129 为同号旧条），以 2026-12-09 条目为准；未单独修号以守最小改动。
+已知台账瑕疵（**已于 2026-12-09 修订消除**）：HANDOFF-20261207-b.md 内 H-E-6.12~6.15 曾与更早旧条同号（L122-125 为 2026-12-09 新增条目，L126-129 为同号旧条）；修订后旧条已重编号为 **H-E-6.19~6.22**，以 2026-12-09 新增条目为 6.12~6.15。
 
 §6 经验（新会话最易踩，每条带结论）
 E-6.1 客户端配置类改动：旧体验版不含新 bootstrap.CLOUD_MAP 就不生效；真机验证前先看启动页版本号，必要时上传新版（P3-58：v1.6.40 改配 3000 仍按 200 置灰，v1.6.41 立即变绿）。
@@ -101,7 +101,7 @@ T-7.7【红线★】危险时序：新增 fail-closed 门禁必须「先发客�
 ## 六、未决项
 
 - 实时云端值（admin_config 现值、测试单 095202bd… 地点/status）离线无法核验，须新会话 tcb 回读确认；回执标「存疑/待回读」。
-- HANDOFF-20261207-b.md H-E-6.12~6.15 编号重复属预存台账瑕疵，本次未修号（守最小改动）；后续若修号须同步技能/HANDOFF 交叉引用。
+- H-E-6.12~6.15 编号重复问题已于 2026-12-09 修订消除（旧条重编号为 **H-E-6.19~6.22**）；后续若再增删 H-E 条目，须同步技能/HANDOFF 交叉引用。
 
 ## 七、下次入口
 
