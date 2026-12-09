@@ -9,6 +9,8 @@ description: 找人帮忙小程序真机联合测试（PC 发布者 + USB Androi
 
 ## 0. 触发与边界
 
+- **硬规则（2026-12-09 工行/证券误触事件）：点击/滑动必须与前台校验写在同一条 adb shell：`dumpsys window | grep mCurrentFocus | grep -q 'com.tencent.mm.*AppBrand' && input tap X Y`（原子校验，禁分两步）；非微信/小程序立即中止并报告。禁止离线盲点按；恢复小程序优先人工或任务栈，禁点第三方 App 界面。**
+- **校验写法禁止用 `grep -q AppBrand`**（2026-12-09 实测漏洞）：`dumpsys window` 全量输出含后台残留的 AppBrand 窗口，前台为证券直播时仍判定通过并截图/点击。必须匹配 `mCurrentFocus` 行且同时含 `com.tencent.mm` 与 `AppBrand`。截图取证也要加此校验，不能只 `grep AppBrand`。
 - 触发：用户授权「通过 USB 连接的 Android 手机」执行真机回归；或需要「PC 发布者 + 手机耍伴」双端竞态。
 - 边界：adb 只能驱动 Android；iOS 必须人工。模拟器自动化仍走 `miniprogram-automation-test`。
 - 安全：点「紧急求助」会真实写 `platform_event(P0 safety_sos)`，测前须向用户说明；拨打面板点「取消」，不要真拨。

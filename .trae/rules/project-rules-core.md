@@ -66,6 +66,7 @@ alwaysApply: true
 - 体积限制：主包 2MB、单分包 2MB、总包 20MB。新增依赖必须评估体积影响。
 - 能力链路：登录、支付、授权、订阅消息、上传下载、蓝牙、定位——任何相关改动一律列为回归清单第 1 条，并标注"必须真机验证"。
 - UI 改动：滚动、键盘弹起、安全区、字体、图片、rpx 适配——一律标注"需 iOS 与 Android 真机各验一遍"。
+- **真机 adb 自动化（2026-12-09 误触事件）**：点击/滑动须与前台校验同写在一条 adb shell：`dumpsys window | grep mCurrentFocus | grep -q 'com.tencent.mm.*AppBrand' && input tap X Y`；非微信/小程序立即中止，禁离线盲点按（误用仅 grep AppBrand 会匹配后台残留窗口，细则见技能 zhaoren-realdevice-adb-test §0）。
 
 ## 6. 改完必交回归验证清单（缺此项 = 任务未完成）
 任何改动后必须输出：

@@ -14,17 +14,18 @@
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
 | 体验版 | **v1.6.40**（上传时 HEAD `e8ffbcfd`；承载代码 commit `a4ec93ee`（P3-1 收口：partner-action 3 处 log.w + custom-tab-bar fail-closed + accept-config console.warn）；包体 896.3KB（917,836B）/ 主包 683.9KB（700,266B）< 2MB；2026-12-08 上传；上一版 v1.6.39 含 #264 修复） |
-| 规则配额 | inject 18672B / 余量 784B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-12-06 双专家 2/2 压缩 §44/§46/§47 后，再落地 §9 新规则准入 + [ITEM-CAP] 单条 ≤400B 判据（§48 709→377B、§43 去叙事），净 +17B；L0-HEADROOM 已解除） |
+| 规则配额 | inject 19046B / 余量 410B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-12-09 真机规则 §5 补 `mCurrentFocus` 严格校验写法后余量 227→410B（压缩后）；2026-12-06 双专家 2/2 压缩 §44/§46/§47 后，再落地 §9 新规则准入 + [ITEM-CAP] 单条 ≤400B 判据（§48 709→377B、§43 去叙事），净 +17B；L0-HEADROOM 阈值 512B 未达，新增规则前须先下沉旧条） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。
 
 ---
 
-## 未闭合 1 项全貌（2026-12-09 P3-51 闭环后；P3-1/P3-14b/P3-38/P3-45/P3-51 已关闭，见下方已闭环）
+## 未闭合 2 项全貌（2026-12-09 P3-51 闭环后；P3-1/P3-14b/P3-38/P3-45/P3-51 已关闭，见下方已闭环）
 
 | # | 负债 | 分类 | 证据 | 影响 | 状态 | 触发条件 |
 |---|---|---|---|---|---|---|
 | **P3-46** | 「支付提醒」订阅链仅 Android 单端真机验证 | 真机补验 | REGISTRY #171 | iOS 锁屏通知/点击路由未实证 | 环境阻塞（2026-12-07/08 重审：无 iOS 设备；云端发送成功≠iOS 展示） | 待 iOS 测试设备 |
+| **P3-52** | admin-web 财务页断网错误态不友好 | 前端 UI | `Finance.vue` L161-166（loadStats 失败仅 `stats=null`，无内联空态/重试）；L168-187（失败仅 `ElMessage.error`，文案取自 axios `e.message`=「Network Error」）；2026-12-09 CDP 断网实测截图 `docs/verification/finance-offline-*.png` | 断网时概览区整块空白，运营无法区分「加载失败/无数据」；流水/提现仅英文 toast 且旧数据不标注失效 | 待修（需人工浏览器复验） | 财务页断网 |
 
 ## 已闭环（保留索引，禁重开，2026-12-06 台账清理）
 

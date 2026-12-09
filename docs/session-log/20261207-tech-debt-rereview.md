@@ -112,7 +112,29 @@
 - 证据：`%TEMP%\r4-before.png`（列表）、`r4-dialog.png`（弹窗与说明）、`r4-after.png`（成功提示「已退款 ¥200.00 并通知双方」+ R4 行消失）。
 - 收尾：测试用独立 Edge 配置已丢弃，已恢复正常 Edge 供使用；R4 已与 R1/R2/R3 一并按 `_id` 软删（S7 状态保留在库，仅对列表隐藏）。
 
+### 2026-12-09 #273 A1 静默求助「返回瞬间逐秒」取证（✅PASS）
+
+- 环境：vivo V2241HA / Android 16（1080×2400），手机端 u999 微信（B 耍伴账号），订单 `TEST840710820A`（`d40de48fa5b7b7cfb91c3aab90b52627`）临时置 S3。
+- 方法：用户手动进入安全报备页 → 点「静默求助」→ 立即 Home 切后台 → 数秒后切回；宿主机 `adb shell screencap` 每 350ms 连拍 60 帧（`.tmp` 脚本 `zqbyfputxh`，exit 0）。
+- 结果：捕获逐秒递减 **7s（f_15）→ 6s（f_16）→ 5s（f_18）→ 3s（f_20）**，倒计时归零后自动弹出「求助已发出」并出现红色「已发出」环（f_30）。证据图：`docs/verification/a1-silent-sos-20261209/silent-7s.png` 等 5 张。
+- 云端回读：`platform_event` 新增 1 条 `P0/safety_sos`（`d5dc6f816b18c103001018a405a835a3`，`sub_type=silent`、`role=partner`、openid=B）；`safety_report` 新增 1 条 `type=sos/sub_type=silent/status=active`（`d5dc6f816b18c1030010189f307a6083`）；订单 S3→S3.5、`help_flag=true`、`interrupted_at` 写入。
+- 撤销与复位：业务接口 `safety-report resolve` 返回 `sr_resolve_not_reporter`（发起人为 B，DevTools 持 A 身份），改按测试清理：订单复位 S3 / `help_flag=false` / 清 `interrupted_*`；本轮 P0 事件与 safety_report 各按 `_id` 点名软删（`is_deleted=true`），回读 `ACTIVE_LEFT=[]`。
+- 附带缺陷修正：原校验写法 `dumpsys window | grep -q AppBrand` 实测会匹配后台残留窗口（前台为证券直播仍判通过），已改为 `dumpsys window | grep mCurrentFocus | grep -q 'com.tencent.mm.*AppBrand'`，同步写入 `project-rules-core.md` §5 与 `zhaoren-realdevice-adb-test` §0。
+
+### 2026-12-09 P3-26 单号 UTC 前缀真机抽样（✅PASS）
+
+- 手机真机「我的订单 → 我接的单 → 已完成」列表直接展示真实单号，抽样 3 条：`20261205215845009775`（发布 12-05 21:24）、`20261125043330139030`（发布 11-25 18:07）、`20261101335070180519`（发布 11-01 21:01），前 8 位与北京时间日期逐条一致。
+- 证据：`docs/verification/p3-26-order-no-20261209.png`。
+
+### 2026-12-09 admin-web 财务页断网错误态（⚠️ 现状验证，登记 P3-52）
+
+- 通道：vite dev server 在本机 OOM（JS heap out of memory，exit 134），改用 Node 静态服务托管 `admin-web-frontend/dist`（`127.0.0.1:5173`）+ 独立 Edge 配置 CDP（注入 `admin_web_key`），`Network.emulateNetworkConditions offline=true` 模拟断网。
+- 在线基线：概览统计卡与日趋势正常（GMV ¥7,538.80 / 支付 28 / 退款 6 / 耍伴分账 ¥1,737.00）。
+- 断网实测：① 概览点「刷新」→ 整块内容清空，**无内联空态/错误态/重试按钮**；② 交易流水点「搜索」→ 顶部 toast **「Network Error」**（英文，取自 axios `e.message`），旧列表数据保留且无失效标注。
+- 结论：功能可感知失败但有体验缺陷，登记 **P3-52**（见 tech-debt）；本轮只验证不改码。
+
 ## 下次入口
 
 - 若继续清 P3-1 剩余 5 处：按「单文件小改 + verify」逐批处理；`custom-tab-bar` 属 UI 门禁，改动需模拟器 + 真机双验。
 - iOS 设备可用时优先做 P3-46，台本见 REGISTRY #171；P3-1 已于 2026-12-08 收口，后续新空 catch 由增量门守护。
+- P3-52（财务页断网错误态）：如需修复，`Finance.vue` 概览区补 `<el-empty>`/`el-result` + 重试按钮，toast 文案改中文（如「网络异常，请稍后重试」），改后需人工浏览器复验。
