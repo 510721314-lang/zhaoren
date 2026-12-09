@@ -122,7 +122,7 @@ alwaysApply: true
 - §43 数据清理铁律：禁按标记位(如is_test)全量删，仅夹具前缀批量+ID点名；批量删须四件套(confirm+范围白名单+单次上限+dry-run预览)；test_openids禁混真实openid；恢复级联用备份静态集非云端缺失集。
 - §44 push判据：禁凭exit code/空输出判成功，须`git ls-remote origin master`同通道核对SHA==本地HEAD；声明已推送须附实证值（完整判据见归档§44 + 技能zhaoren-frequent-flows流程4）。
 - §45 通知：三段取证(im_message/im_conversation/system_notice)；writeNotice 4副本同批改；覆盖顺延created_at；提示音走alert-feedback。
-- §46 verify真值：宣称全链绿须实跑`npm run verify:offline`看EXIT，禁凭单段门禁绿或台账声明；verify红先查被gitignore忽略的临时残留，清理前禁改业务代码（详见归档§46）。
+- §46 verify真值：宣称全链绿须实跑`verify:offline`看EXIT，禁凭单段门禁绿或台账声明；宣称前加跑`verify:attest`核凭证(exitCode/HEAD/24h)；红先查gitignore残留再改码（详见归档§46）。
 - §47 Audits与automator诊断：①Wedata「体验分析」≠体验评分(Audits)，仅开发者工具GUI「工具→Audits」可跑；②原生automator.connect只认wsEndpoint（勿与MCP封装认的port混用）；③connect成功≠可调试，报Remote debug connection lost=调试通道未就绪，非代码问题，回退手工（详见归档§47 + 技能miniprogram-automation-test）。
 - §48 e2e 真值：①切回 prod 须直读 quick_check 核对 env，禁凭脚本 PASS；②冷启/setData/内存/Audits 只能真机或 GUI(§47)取，取不到标「未测」禁编造；③页面 FAIL 先核注册+目录再判缺陷；④automator 不能驱动 showModal/无网络 mock/不能真切后台，须标「真机必验」，禁伪称通过（详见归档§48）。
 

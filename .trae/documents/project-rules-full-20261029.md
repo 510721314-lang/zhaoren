@@ -808,7 +808,7 @@ alwaysApply: true
 - 清理法：先 `Get-ChildItem -Recurse cloudfunctions -Filter '__baseline_tmp_*'` dry-run 列清单，确认 `cloudfunctions_baseline/*.js` 正本不在删除范围内（禁删正本），再 `Remove-Item`，删后复跑 `npm run verify:offline` 至 EXIT=0。
 - 通用：凡 verify 红且根因指向「某目录下扫描到不该存在的文件」，先查是否 gitignore 忽略的残留，再决定清理还是修门禁过滤；清理前禁止跳过 verify 继续改业务代码。
 
-**R3（可选优化，三期）**：在 verify 链外另起独立探针校验「上一次 verify 是否真绿」（如读 verify 日志退出码文件），或台账头部不再写 EXIT 声明而只写可被门禁校验的 4 项计数，消除 R1 盲区。本期不做，记为 P3-47 可选优化，不阻塞。
+**R3（2026-12-09 已落地，原"可选优化·三期"）**：verify 链外独立探针已实现——`scripts/verify-attest.js`：`verify:offline` 链尾以 `--write` 写 `.verify-offline-status.json`（`exitCode/at/head`，gitignored）；独立命令 `npm run verify:attest`（**不进任何门禁链**，脚本名不用 `check-*` 前缀以免被 `check-gate-mounts` 管辖）校验 `exitCode=0` + `head===当前 HEAD` + `at` 在 24h 内，任一不符即 FAIL。用途：堵住 R1 盲区——若只在台账写 EXIT=0 而未真跑，凭证缺失/HEAD 不符/过期都会 FAIL。代价：提交导致 HEAD 变化后凭证自动失效，须重跑 `verify:offline`（这是有意设计，确保"绿"对应当前提交）。单测 `scripts/verify-attest.test.js` 5 例（写入通过 / exitCode≠0 / HEAD 不符 / 超 24h / 文件缺失），均以子进程退出码判胜负。
 
 - 与既有规则关系：§41 验证前置（同向：落笔前基线/落笔后复跑，本节补「判定真值来源」）；core §46 为本节摘要。
 

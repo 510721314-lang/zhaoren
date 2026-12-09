@@ -53,6 +53,17 @@ SSOT 硬编码 0
 SHARED SYNC ALL OK
 ```
 
+### 全链与凭证（E-6.66，2026-12-09）
+
+```powershell
+npm.cmd run verify:offline   # 唯一真值：24 道门禁 + 场景自测 + npm test，看 EXIT
+npm.cmd run verify:attest    # 秒级：核验上次全链绿的凭证（exitCode=0 / HEAD 一致 / 24h 内）
+```
+
+- 宣称「全链绿」前两条都要过：`verify:offline` 给 EXIT，`verify:attest` 给凭证背书（凭证文件 `.verify-offline-status.json` 为 gitignored，HEAD 变化即失效）。
+- `verify:attest` FAIL 的三种典型：凭证不存在（没跑过）、HEAD 不一致（改完没重跑）、超过 24h（陈旧）。
+- 单段门禁绿、台账头部写 EXIT=0、助手记忆都不算真值（core §46 R1）。
+
 ### 踩过的坑
 
 - `npm` 在 PowerShell 5 里默认 alias 到 `npm.cmd` 不可靠 → **用 `npm.cmd`**
