@@ -862,7 +862,7 @@ S3 --finish_apply(耍伴,照片+定位+里程碑100%)--> S3_6 --finish_confirm--
 | `audit_init` | R2 | 初始化审计哈希链（`prev_hash`/`chain_hash`） |
 | `audit_query` | R2 | 分页查询，返回 `prev_hash`/`chain_hash`/`doc_hash` |
 | `audit_verify` | R2 | 逐条重算 `sha256(prev_hash|openid|action|target_id|at)` 比对；产出 `noise[]`，两类异常 `chain_hash_mismatch`（内容被改）与 `prev_hash_link_break`（链断裂） |
-| `export_collection` | **R1** | 必须 `confirm:true`（`export_need_confirm`）；集合必须在 `EXPORT_COLLECTIONS` 白名单（`export_bad_collection`）；导出前逐条 `maskDocDeep` 脱敏；单次上限 10000 行 |
+| `export_collection` | **R1** | 必须 `confirm:true`（`export_need_confirm`）；集合必须在 `EXPORT_COLLECTIONS` 白名单（`export_bad_collection`）；导出前逐条 `maskDocDeep` 脱敏；单集合导出上限 **100000 行**（单页 `page_size` ≤100，客户端按 `page` 翻页；超上限返回 `truncated:true`） |
 | `export_admin_config` | **R1** | 必须 `confirm:true`；配置整体脱敏后导出 |
 | `import_collection` / `config_restore` | **R1** | 反向导入/恢复 |
 

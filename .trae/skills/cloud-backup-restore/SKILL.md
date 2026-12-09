@@ -137,4 +137,4 @@ powershell -ExecutionPolicy Bypass -File .predeploy\restore.ps1 -BackupDir 'C:\z
 
 1. **备份产物为脱敏数据**：`import_collection` 用于「结构 + 条数回灌」；手机号/证件/姓名等敏感值为展示级脱敏（原值仍在云端 DB），真恢复敏感数据需以未脱敏源另行覆盖。
 2. **云存储清单 L4 未实现**：CloudBase HTTP API 列 storage 需要额外鉴权 token，暂未接入
-3. **单表 10000 条上限**：export_collection 硬限制，超限 truncated=true，恢复时需手工分页
+3. **单集合 100000 条上限**（2026-12-09 P3-51 由 10000 上调）：export_collection 硬限制，超限 `truncated=true`，恢复时需手工分页；客户端 `manual-backup.ps1` / `backup.ps1` 翻页硬停已同步为 1010 页（page_size=100）

@@ -10,7 +10,7 @@
 
 | 项 | 值 |
 |---|---|
-| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1303 用例 0 fail / 113 known-evolution（2026-12-07 T-31.0 update_item 入口下线 +3（显式 2 + 自动 1）；2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
+| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1305 用例 0 fail / 113 known-evolution（2026-12-09 P3-51 导出上限用例 +2；2026-12-07 T-31.0 update_item 入口下线 +3（显式 2 + 自动 1）；2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
 | 体验版 | **v1.6.40**（上传时 HEAD `e8ffbcfd`；承载代码 commit `a4ec93ee`（P3-1 收口：partner-action 3 处 log.w + custom-tab-bar fail-closed + accept-config console.warn）；包体 896.3KB（917,836B）/ 主包 683.9KB（700,266B）< 2MB；2026-12-08 上传；上一版 v1.6.39 含 #264 修复） |
@@ -20,12 +20,11 @@
 
 ---
 
-## 未闭合 2 项全貌（2026-12-08 重审收口后；P3-1/P3-14b/P3-38/P3-45 已关闭，见下方已闭环）
+## 未闭合 1 项全貌（2026-12-09 P3-51 闭环后；P3-1/P3-14b/P3-38/P3-45/P3-51 已关闭，见下方已闭环）
 
 | # | 负债 | 分类 | 证据 | 影响 | 状态 | 触发条件 |
 |---|---|---|---|---|---|---|
 | **P3-46** | 「支付提醒」订阅链仅 Android 单端真机验证 | 真机补验 | REGISTRY #171 | iOS 锁屏通知/点击路由未实证 | 环境阻塞（2026-12-07/08 重审：无 iOS 设备；云端发送成功≠iOS 展示） | 待 iOS 测试设备 |
-| **P3-51** | 备份导出单集合 10000 条硬顶：日志类集合无法全量导出 | 备份完整性 | 2026-12-09 全量备份实测：`platform_event` **10000/29865**、`audit_log` **10000/32794**（`admin-action/action_export.js:47` `limit=min(10000, skip+pageSize)`、`:66-67` `has_more` 与 `truncated: total>10000`） | 日志类集合备份不完整，无法用于全量审计回溯；业务集合（订单/资金/需求等）均 <10000，备份完整 | 挂账（2026-12-09 登记） | 任意集合总量 >10000 时触发 |
 
 ## 已闭环（保留索引，禁重开，2026-12-06 台账清理）
 
@@ -39,6 +38,7 @@
 - **P3-38** ✅ 2026-12-07 重审维持不拆：`confirm-flow.js` 总 566 行 / 545 非空（与 2026-11-25 持平），距 700 行触发线 155 行；继续拆分风险大于收益，禁重开。
 - **P3-45** ✅ 2026-12-07 复核有效并转常驻机制：下沉登记表 6 条落点全部存在（archive §37/§44/§46/§47、4 个技能、3 个门禁脚本），`check-rules-size` / `check-gate-mounts` 均绿。
 - **P3-1** ✅ 2026-12-08 收口：全量 200 处重分类 A 0 / B 10 已全部补痕（12-07 5 处 + 12-08 剩余 5 处：custom-tab-bar gate fail-closed、accept-config 二次订阅 console.warn、partner-action 资料统计 3 处 log.w）/ C 190 有意保留；基线 200→190；B 类清零。
+- **P3-51** ✅ 2026-12-09 修复并实证：单集合导出上限 10000→**100000**（`admin-action/action_export.js` 新增 `EXPORT_MAX`），`manual-backup.ps1`/`backup.ps1` 翻页硬停 100→1010 页；已部署 admin-action（success / 55 files / 138.9KB）；部署后实测全量导出 `platform_event` **30352/30352**、`audit_log` **33517/33517**、`order_main` 415/415，均 `truncated=false`；新增 2 例入口契约（总量 50000 不截断 / 100001 truncated），用例 1303→1305。
 
 ### P3-45 规则下沉登记表（配额腾挪可审计，2026-11-25 建立）
 
