@@ -183,6 +183,25 @@ test('export_collection: 集合不在白名单 → export_bad_collection', async
   assert.strictEqual(r.code, 'export_bad_collection');
 });
 
+// P3-51(2026-12-09): 单集合上限 10000→100000 的口径边界
+test('export_collection: 总量 50000 → 不截断且 has_more=true', async () => {
+  const sdk = makeSdk({ openid: '', store: baseStore('dev', [ADMIN]), countTotals: { user_account: 50000 } });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'export_collection', collection: 'user_account', page: 1, page_size: 100, confirm: true, mock_openid: ADMIN }, {});
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.data.total, 50000);
+  assert.strictEqual(r.data.truncated, false);
+  assert.strictEqual(r.data.has_more, true);
+});
+
+test('export_collection: 总量 100001 → truncated=true', async () => {
+  const sdk = makeSdk({ openid: '', store: baseStore('dev', [ADMIN]), countTotals: { user_account: 100001 } });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'export_collection', collection: 'user_account', page: 1, page_size: 100, confirm: true, mock_openid: ADMIN }, {});
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.data.truncated, true);
+});
+
 // ── config_set ──
 test('config_set: 无修改字段 → config_no_change', async () => {
   const sdk = makeSdk({ openid: '', store: baseStore('dev', [ADMIN]) });

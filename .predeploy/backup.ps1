@@ -110,7 +110,8 @@ foreach ($col in $COLLECTIONS) {
     $allDocs += $resp.data.list
     if (-not $resp.data.has_more) { break }
     $page++
-    if ($page -gt 100) { Write-Host "  [WARN] $col >100 pages, force stop" -ForegroundColor Red; break }
+    # P3-51(2026-12-09): 与 admin-action EXPORT_MAX=100000 / page_size=100 对齐（1000 页 + 余量 10）
+    if ($page -gt 1010) { Write-Host "  [WARN] $col >1010 pages, force stop" -ForegroundColor Red; break }
   }
   $dbPath = "$BackupDir\db\$col.json"
   $dbData = @{

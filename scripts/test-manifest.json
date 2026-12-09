@@ -105,6 +105,8 @@
     "order_detail: 订单不存在 → order_not_found",
     "export_collection: 缺 confirm → export_need_confirm",
     "export_collection: 集合不在白名单 → export_bad_collection",
+    "export_collection: 总量 50000 → 不截断且 has_more=true",
+    "export_collection: 总量 100001 → truncated=true",
     "config_set: 无修改字段 → config_no_change",
     "config_set: env 非法 → config_bad_env",
     "config_set: admin_web_key 格式非法 → config_bad_key"

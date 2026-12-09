@@ -68,10 +68,24 @@ const commandProxy = new Proxy({}, {
 
   function collection(name) {
     calls.push({ method: 'collection', name });
+    let chainSkip = 0; let chainLimit = 0;
     return {
+      // 顶层链式分页桩（export_collection 用 col(name).skip(n).limit(n).get()）
+      skip(n) { chainSkip = Number(n) || 0; return this; },
+      limit(n) { chainLimit = Number(n) || 0; return this; },
+      orderBy() { return this; },
+      field() { return this; },
+      async get() {
+        calls.push({ method: 'get', name });
+        const all = store[name] ? Object.values(store[name]) : [];
+        const end = chainLimit > 0 ? chainSkip + chainLimit : undefined;
+        return { data: all.slice(chainSkip, end) };
+      },
       async count() {
         calls.push({ method: 'count', name });
-        return { total: 0 };
+        // opt-in(默认关闭, 既有用例零影响): 按集合名伪造 count 结果, 供导出口径边界用例
+        const t = opts.countTotals && opts.countTotals[name];
+        return { total: Number.isFinite(t) ? t : 0 };
       },
       async createCollection() {
         calls.push({ method: 'createCollection', name });

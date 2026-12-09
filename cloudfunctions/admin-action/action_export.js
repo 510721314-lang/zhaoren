@@ -34,6 +34,9 @@ async function export_admin_config(ctx) {
   return ok({ config: safe, exported_at: now });
 }
 
+// 2026-12-09 P3-51: 单集合导出口径上限 10000→100000（日志类集合 platform_event/audit_log 已超 1 万，原上限会导致备份截断）
+const EXPORT_MAX = 100000;
+
 async function export_collection(ctx) {
   const { event, col, maskDocDeep, openid, logEvent, ok, fail } = ctx;
   if (event.confirm !== true) return fail('export_need_confirm', '敏感导出需 confirm:true 二次确认');
@@ -44,7 +47,7 @@ async function export_collection(ctx) {
   const page = Math.max(1, parseInt(event.page, 10) || 1);
   const pageSize = Math.min(100, Math.max(1, parseInt(event.page_size, 10) || 100));
   const skip = (page - 1) * pageSize;
-  const limit = Math.min(10000, skip + pageSize);
+  const limit = Math.min(EXPORT_MAX, skip + pageSize);
   const totalR = await col(collection).count().catch(() => ({ total: 0 }));
   const total = totalR.total || 0;
   const docs = await col(collection).skip(skip).limit(pageSize).get().catch(() => ({ data: [] }));
@@ -63,8 +66,8 @@ async function export_collection(ctx) {
     page,
     page_size: pageSize,
     total,
-    has_more: (page * pageSize) < total && (page * pageSize) < 10000,
-    truncated: total > 10000,
+    has_more: (page * pageSize) < total && (page * pageSize) < EXPORT_MAX,
+    truncated: total > EXPORT_MAX,
     list
   });
 }
