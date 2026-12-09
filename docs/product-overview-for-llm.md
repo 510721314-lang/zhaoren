@@ -23,7 +23,7 @@
 
 - **前端**：原生微信小程序（WXML / WXSS / JS），无前端框架；`style: v2`、`darkmode: true`、`lazyCodeLoading: requiredComponents`。
 - **后端**：微信云开发云函数（`wx-server-sdk ^4.0.2`），Node.js；接口形态统一为 `wx.cloud.callFunction({ name, data:{ action } })`。
-- **数据库**：云开发文档型数据库（类 MongoDB），共 **38 个集合**，白名单权威定义见 `cloudfunctions/admin-action/action_export.js` L4-24。
+- **数据库**：云开发文档型数据库（类 MongoDB），共 **39 个集合**，权威清单见 `scripts/collections-canonical.json`（导出白名单见 `cloudfunctions/admin-action/action_export.js`）。
 - **运营后台**：admin-web（Vue SPA），走云开发 HTTP 网关 + `admin_web_key` 会话票据鉴权（token 12h）。
 - **测试与门禁**：`node:test` 零依赖单测 + `miniprogram-automator` E2E；`npm run verify:offline` 串联 28 项静态扫描门禁 + A/B 等价性 473 用例。
 - **部署**：tcb CLI（`@cloudbase/cli` 3.x）+ 微信开发者工具 `cli.bat`；云函数代码下载/部署走 tcb（不依赖 DevTools 登录态）。
@@ -43,8 +43,9 @@
 
   兜底映射见 `cloudfunctions/_shared/scene_meta.js`。
 
-- **数据库 38 集合**：
-  `admin_config`、`admin_web_sessions`、`user_account`、`partner_profile`、`demand`、`demand_draft`、`order_main`、`order_status_log`、`order_confirmations`、`emergency_contact`、`credit_score_log`、`platform_event`、`audit_log`、`system_notice`、`disclaimer_signature`、`evaluation`、`blog_post`、`blog_like`、`blog_comment`、`safety_report`、`im_conversation`、`im_message`、`withdraw_record`、`exam_bank`、`config_history`、`no_show_report`、`complaint`、`user_profile`、`partner_exam`、`partner_apply`、`dispute`、`withdraw_request`、`credit_log`、`insurance_record`、`report`、`sms_log`、`device_bind`、`legal_doc`。
+- **数据库 39 集合**（以 `scripts/collections-canonical.json` 为准）：
+  `admin_config`、`admin_web_sessions`、`config_history`、`user_account`、`partner_profile`、`demand`、`demand_draft`、`order_main`、`order_confirmations`、`order_status_log`、`pay_transaction`、`settlement`、`emergency_contact`、`credit_score_log`、`platform_event`、`audit_log`、`admin_accounts`、`system_notice`、`disclaimer_signature`、`evaluation`、`safety_report`、`insurance_record`、`withdraw_record`、`withdraw_lock`、`complaint`、`no_show_report`、`im_conversation`、`im_message`、`blog_post`、`blog_like`、`blog_comment`、`legal_doc`、`exam_bank`、`questions`、`exam_sessions`、`certificates`、`study_records`、`study_content`、`service_sop`。
+  注：旧稿列出的 `user_profile`、`partner_exam`、`partner_apply`、`dispute`、`withdraw_request`、`credit_log`、`report`、`sms_log`、`device_bind` 已不在当前白名单。
 
 - **订单状态机**：16 个 S 码（S0 待支付 → S10.5 争议处理中，含 S2_5/S2_6/S3_6/S3.5/S4 等中间态）。
 - **金额单位**：分（双整数，前端展示除以 100），禁止浮点运算。

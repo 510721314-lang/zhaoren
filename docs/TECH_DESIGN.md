@@ -19,8 +19,8 @@
 
 | 组成 | 位置 | 形态 |
 |---|---|---|
-| 小程序端 | [miniprogram/](../miniprogram) | 原生微信小程序（无框架），`pages-v2` 主包 19 页 + 4 分包 26 页 |
-| 云函数层 | [cloudfunctions/](../cloudfunctions) | 微信云开发 Node.js，20 个业务函数 + `_shared` 规范源 |
+| 小程序端 | [miniprogram/](../miniprogram) | 原生微信小程序（无框架），主包 20 页 + 3 分包 19 页（共 39 页） |
+| 云函数层 | [cloudfunctions/](../cloudfunctions) | 微信云开发 Node.js，21 个部署目录（17 业务 + admin-web + 3 个 zz-*）+ `_shared` 规范源 |
 | 后台管理端 | [admin-web-frontend/](../admin-web-frontend) | SPA 源码；构建产物托管在 `cloudfunctions/admin-web/public` |
 | 后端能力 | 微信云开发环境 | 云数据库 + 云存储 + 定时触发器，**无自建服务器** |
 

@@ -7,8 +7,8 @@
 
 | 组成 | 位置 | 形态 | 关键事实 |
 |---|---|---|---|
-| 小程序端 | `miniprogram/` | 原生小程序，无框架 | 主包 19 页 + 4 分包 26 页；自定义 tabBar（4 项） |
-| 云函数层 | `cloudfunctions/` | 微信云开发 Node.js | 20 个业务函数 + `_shared` 规范源 |
+| 小程序端 | `miniprogram/` | 原生小程序，无框架 | 主包 20 页 + 3 分包 19 页，共 39 页；自定义 tabBar（4 项） |
+| 云函数层 | `cloudfunctions/` | 微信云开发 Node.js | 21 个部署目录（17 业务 + admin-web + 3 个 zz-*）+ `_shared` 规范源 |
 | 后台管理端 | `admin-web-frontend/` | SPA 源码 | 构建产物 copy 到 `cloudfunctions/admin-web/public` 后随函数部署 |
 | 云开发后端 | 微信云开发环境 | 云数据库 / 云存储 / 定时触发器 | **无自建服务器**，后台不是独立站点 |
 
