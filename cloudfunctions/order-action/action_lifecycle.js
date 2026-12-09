@@ -79,16 +79,28 @@ async function cancel(ctx) {
 
 // [2026-11-01 形态A 收口] 旧 start_service(S2→S3 直连) handler 已删除；入口由 index.js 墓碑守卫返回 oa_legacy_retired
 // ── 履约双确认 · 阶段C-1(2026-10-14, 依据《线下陪伴履约流程规范与流程图》§2.2) ──
-// 开始履约申请的定位阈值(规范 §五 默认值: 距离 200m / 精度 ≤50m; 阶段 H 后台化前先用常量兜底, 与前端 CONFIG.FULFILL 同值)
-const FULFILL_DISTANCE_MAX_M = 200;
-const FULFILL_ACCURACY_MAX_M = 50;
+// 开始履约申请的定位阈值(规范 §五 默认值: 距离 200m / 精度 ≤50m)
+// P3-58(2026-12-09): 改由 admin_config(global) 的 fulfill_distance_max_m / fulfill_accuracy_max_m 可配;
+// 键缺失/非法(NaN/<=0)一律回退以下默认值, 仍 fail-closed(禁止 0 值绕过距离校验)
+const DEFAULT_FULFILL_DISTANCE_MAX_M = 200;
+const DEFAULT_FULFILL_ACCURACY_MAX_M = 50;
+
+// 从 admin_config 快照解析履约阈值(缺键/非法回退默认)
+function fulfillLimits(cfg) {
+  const d = Number(cfg && cfg.fulfill_distance_max_m);
+  const a = Number(cfg && cfg.fulfill_accuracy_max_m);
+  return {
+    distMax: Number.isFinite(d) && d > 0 ? d : DEFAULT_FULFILL_DISTANCE_MAX_M,
+    accMax: Number.isFinite(a) && a > 0 ? a : DEFAULT_FULFILL_ACCURACY_MAX_M
+  };
+}
 // 需求方「不同意」后可重发的冷却窗(规范 §C9: 允许重发, 冷却 60 秒)
 const START_APPLY_COOLDOWN_MS = 60 * 1000;
 
 // 开始履约申请(耍伴发起, S2→S2_6): 凭证前置(2026-10-15 需求变更)——定位快照 + 现场照片(1~3 张)同一次 CAS 落库 + 存证先行;
 // 需求方确认(阶段D)后才进入 S3 真正开始履约。旧 start_service(no.5 直连 S2→S3)已于 2026-11-01 形态A 收口删除, 入口由 index.js 墓碑守卫返回 oa_legacy_retired。
 async function start_apply(ctx) {
-  const { event, order_id, openid, getOrder, roleOf, isFrozen, wxCtx, db, log, casStatus, logStatus, writeNotice, writeAudit, haversineKm, col } = ctx;
+  const { event, order_id, openid, getOrder, roleOf, isFrozen, wxCtx, db, log, casStatus, logStatus, writeNotice, writeAudit, haversineKm, col, getConfig } = ctx;
   if (!order_id) return { ok: false, code: 'oa_no_order', msg: '缺少订单 ID' };
   const order = await getOrder(order_id);
   if (!order) return { ok: false, code: 'oa_not_found', msg: '订单不存在' };
@@ -114,12 +126,14 @@ async function start_apply(ctx) {
   const rawLat = Number(sl.latitude);
   const rawLng = Number(sl.longitude);
   const rawAcc = Number(sl.accuracy);
+  // P3-58(2026-12-09): 阈值读 admin_config(30s 进程缓存), 缺键/非法回退默认 200/50
+  const { distMax, accMax } = fulfillLimits(await getConfig());
   if (!isMockCall) {
     if (!(isFinite(rawLat) && isFinite(rawLng) && rawLat && rawLng)) {
       return { ok: false, code: 'oa_start_apply_location_required', msg: '发起履约申请需获取你的实时位置, 请授权定位后重试' };
     }
-    if (!(isFinite(rawAcc) && rawAcc > 0) || rawAcc > FULFILL_ACCURACY_MAX_M) {
-      return { ok: false, code: 'oa_start_apply_accuracy_low', msg: `当前定位精度不足(需≤${FULFILL_ACCURACY_MAX_M}米), 请到开阔处重试` };
+    if (!(isFinite(rawAcc) && rawAcc > 0) || rawAcc > accMax) {
+      return { ok: false, code: 'oa_start_apply_accuracy_low', msg: `当前定位精度不足(需≤${accMax}米), 请到开阔处重试` };
     }
     // 履约地有有效坐标才做距离校验; 无坐标=存量/手输地址订单 → 放行兜底(与前端 geo-guard no_site 同口径, 评审 2/2 确认)
     const site = order.location || {};
@@ -127,7 +141,7 @@ async function start_apply(ctx) {
     const siteLng = Number(site.longitude);
     if (isFinite(siteLat) && isFinite(siteLng) && !(siteLat === 0 && siteLng === 0)) {
       const distM = Math.round(haversineKm(rawLat, rawLng, siteLat, siteLng) * 1000);
-      if (distM > FULFILL_DISTANCE_MAX_M) {
+      if (distM > distMax) {
         return { ok: false, code: 'oa_start_apply_too_far', msg: '请确认是否到达履约地点, 或联系用户确认地点' };
       }
     }
@@ -159,7 +173,7 @@ async function start_apply(ctx) {
     address: String(sl.address || '').slice(0, 200),
     server_time: now,
     photo_urls: sePhotos.map((p) => p.file_id), // 2026-10-15 需求变更: 照片随申请前置提交(原为空数组, 照片原在需求方同意后拍)
-    threshold_used: FULFILL_DISTANCE_MAX_M    // 发起瞬间快照的阈值(后台改配不影响存量订单)
+    threshold_used: distMax    // 发起瞬间快照的实际阈值(后端可配; 后台改配不影响存量订单)
   };
   const won = await casStatus(order_id, 'S2', {
     status: 'S2_6', start_apply_at: now, updated_at: now,
@@ -601,7 +615,7 @@ async function start_photo(ctx) {
 // 单次调用同时落 service_finish_evidence 并迁移状态(存证先行); evidence 结构与阶段E start_photo 同源, 供前端复用渲染。
 // 旧 complete_service(no.13 直连 S3→S5)已于 2026-11-01 形态A 收口删除, 入口由 index.js 墓碑守卫返回 oa_legacy_retired。
 async function finish_apply(ctx) {
-  const { event, order_id, openid, getOrder, roleOf, isFrozen, wxCtx, db, log, casStatus, logStatus, writeNotice, writeAudit, haversineKm, col } = ctx;
+  const { event, order_id, openid, getOrder, roleOf, isFrozen, wxCtx, db, log, casStatus, logStatus, writeNotice, writeAudit, haversineKm, col, getConfig } = ctx;
   if (!order_id) return { ok: false, code: 'oa_no_order', msg: '缺少订单 ID' };
   const order = await getOrder(order_id);
   if (!order) return { ok: false, code: 'oa_not_found', msg: '订单不存在' };
@@ -637,11 +651,13 @@ async function finish_apply(ctx) {
   const lat = Number(loc.latitude);
   const lng = Number(loc.longitude);
   const rawAcc = Number(loc.accuracy);
+  // P3-58(2026-12-09): 与 start_apply 同口径读 admin_config 阈值, 缺键/非法回退 200/50
+  const { distMax, accMax } = fulfillLimits(await getConfig());
   if (!isMockCall) {
     if (!photos.length) return { ok: false, code: 'oa_finish_apply_photo_required', msg: '发起完毕确认前请先拍摄 1~3 张完成照片(带地址与时间水印)' };
     if (!(isFinite(lat) && isFinite(lng) && lat && lng)) return { ok: false, code: 'oa_finish_apply_location_required', msg: '发起完毕确认需获取你的实时位置, 请授权定位后重试' };
-    if (!(isFinite(rawAcc) && rawAcc > 0) || rawAcc > FULFILL_ACCURACY_MAX_M) {
-      return { ok: false, code: 'oa_finish_apply_accuracy_low', msg: `当前定位精度不足(需≤${FULFILL_ACCURACY_MAX_M}米), 请到开阔处重试` };
+    if (!(isFinite(rawAcc) && rawAcc > 0) || rawAcc > accMax) {
+      return { ok: false, code: 'oa_finish_apply_accuracy_low', msg: `当前定位精度不足(需≤${accMax}米), 请到开阔处重试` };
     }
     // 履约地有有效坐标才做距离校验; 无坐标=存量/手输地址订单 → 放行兜底(与 start_apply 同口径)
     const site = order.location || {};
@@ -649,7 +665,7 @@ async function finish_apply(ctx) {
     const siteLng = Number(site.longitude);
     if (isFinite(siteLat) && isFinite(siteLng) && !(siteLat === 0 && siteLng === 0)) {
       const distM = Math.round(haversineKm(lat, lng, siteLat, siteLng) * 1000);
-      if (distM > FULFILL_DISTANCE_MAX_M) {
+      if (distM > distMax) {
         return { ok: false, code: 'oa_finish_apply_too_far', msg: '请确认是否在履约地点, 或联系用户确认地点' };
       }
     }

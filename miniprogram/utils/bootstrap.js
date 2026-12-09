@@ -34,6 +34,9 @@ const CLOUD_MAP = {
   'timeouts.interrupt_timeout_h': 'SAFETY.s35TimeoutH',
   'timeouts.start_apply_timeout_min': 'FULFILL.applyTimeoutMin',
   'timeouts.finish_confirm_timeout_min': 'FULFILL.finishConfirmTimeoutMin',
+  // P3-58(2026-12-09): 履约距离/精度阈值云化(缺键回退 config/index.js 默认 200/50; 断网走 7 天缓存)
+  'fulfill.distance_max_m': 'FULFILL.distanceMaxM',
+  'fulfill.accuracy_max_m': 'FULFILL.accuracyMaxM',
   'credits.credit_freeze_line': 'CREDIT.freeze',
   'rate_range.rate_min_fen': 'PARTNER_ACCEPT.rateMinFen',
   'rate_range.rate_max_fen': 'PARTNER_ACCEPT.rateMaxFen',

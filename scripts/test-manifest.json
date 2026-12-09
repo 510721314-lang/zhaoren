@@ -821,7 +821,9 @@
     "finish_confirm 状态不符(非 S3_6) → oa_finish_confirm_status",
     "finish_confirm 达标 → S3_6→S5 且写 service_completed_at",
     "finish_reject 非需求方 → oa_finish_reject_perm",
-    "finish_reject 达标 → S3_6→S3 + finish_reject_count=1(冷却可重发)"
+    "finish_reject 达标 → S3_6→S3 + finish_reject_count=1(冷却可重发)",
+    "P3-58: finish_apply 配 fulfill_distance_max_m=3000 → 2.2km 可通过",
+    "P3-58: finish_apply 配 fulfill_accuracy_max_m=100 → accuracy 61 可通过"
   ],
   "cloudfunctions/_shared/order_reject_escalate.test.js": [
     "start_reject 首次 → S2(行为不变, 回归锚点)",
@@ -837,7 +839,10 @@
     "超出履约地 200m → oa_start_apply_too_far 且不落库",
     "定位达标但缺 start_evidence(照片) → oa_start_evidence_required 且不落库",
     "定位达标且带 start_evidence → S2→S2_6 + 落 start_apply_evidence(photo_urls) + service_start_evidence",
-    "状态不符(非 S2) → oa_start_apply_status(不越权迁移)"
+    "状态不符(非 S2) → oa_start_apply_status(不越权迁移)",
+    "P3-58: 配 fulfill_distance_max_m=3000 → 2.2km 可通过且 threshold_used=3000",
+    "P3-58: 配 fulfill_accuracy_max_m=100 → accuracy 61 可通过",
+    "P3-58: 配置为 0(非法) → 回退默认 200m, 2.2km 仍拒绝(fail-closed)"
   ],
   "cloudfunctions/_shared/order_start_confirm.test.js": [
     "耍伴调用 start_confirm → oa_start_confirm_perm(仅需求方)",

@@ -212,3 +212,30 @@ test('finish_reject 达标 → S3_6→S3 + finish_reject_count=1(冷却可重发
   assert.ok(w.data.finish_reject_at > 0, '应写冷却锚点时间');
   assert.equal(w.data.finish_reject_count, 1);
 });
+
+// ── P3-58(2026-12-09): 完毕确认同样读 admin_config 阈值(缺键回退 200/50) ──
+
+test('P3-58: finish_apply 配 fulfill_distance_max_m=3000 → 2.2km 可通过', async () => {
+  const st = store('S3', { milestone: MS3 });
+  st.admin_config.global.fulfill_distance_max_m = 3000;
+  const sdk = makeSdk({ openid: PARTNER, store: st });
+  const mod = loadOrderAction(sdk);
+  const r = await mod.main({
+    action: 'finish_apply', order_id: OID, mock_openid: PARTNER,
+    finish_evidence: { photos: OK_PHOTOS, partner_location: { latitude: 30.52, longitude: 104.0, accuracy: 15 } }
+  }, {});
+  assert.equal(r.ok, true, `应成功: ${JSON.stringify(r)}`);
+  assert.equal(r.data.status, 'S3_6');
+});
+
+test('P3-58: finish_apply 配 fulfill_accuracy_max_m=100 → accuracy 61 可通过', async () => {
+  const st = store('S3', { milestone: MS3 });
+  st.admin_config.global.fulfill_accuracy_max_m = 100;
+  const sdk = makeSdk({ openid: PARTNER, store: st });
+  const mod = loadOrderAction(sdk);
+  const r = await mod.main({
+    action: 'finish_apply', order_id: OID, mock_openid: PARTNER,
+    finish_evidence: { photos: OK_PHOTOS, partner_location: { latitude: 30.5, longitude: 104.0, accuracy: 61 } }
+  }, {});
+  assert.equal(r.ok, true, `应成功: ${JSON.stringify(r)}`);
+});

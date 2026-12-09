@@ -158,3 +158,54 @@ test('状态不符(非 S2) → oa_start_apply_status(不越权迁移)', async ()
   assert.equal(r.ok, false, `应拒绝: ${JSON.stringify(r)}`);
   assert.equal(r.code, 'oa_start_apply_status');
 });
+
+// ── P3-58(2026-12-09): 履约阈值 admin_config 可配(缺键回退 200/50; 非法回退默认, 仍 fail-closed) ──
+const OK_EVIDENCE = {
+  photos: [
+    { file_id: 'cloud://a.jpg', kind: 'scene', at: 111 },
+    { file_id: 'cloud://b.jpg', kind: 'closeup', at: 222 }
+  ],
+  partner_location: { latitude: 30.52, longitude: 104.0, accuracy: 15, address: '成都市武侯区xx', at: 333 }
+};
+
+test('P3-58: 配 fulfill_distance_max_m=3000 → 2.2km 可通过且 threshold_used=3000', async () => {
+  const st = store();
+  st.admin_config.global.fulfill_distance_max_m = 3000;
+  const sdk = makeSdk({ openid: PARTNER, store: st });
+  const mod = loadOrderAction(sdk);
+  const r = await mod.main({
+    action: 'start_apply', order_id: OID, mock_openid: PARTNER,
+    start_location: { latitude: 30.52, longitude: 104.0, accuracy: 15 },
+    start_evidence: OK_EVIDENCE
+  }, {});
+  assert.equal(r.ok, true, `应成功: ${JSON.stringify(r)}`);
+  const w = (sdk.writes.order_main || []).find((x) => x.data && x.data.status === 'S2_6');
+  assert.equal(w.data.start_apply_evidence.threshold_used, 3000, '存证应记录实际配置阈值');
+});
+
+test('P3-58: 配 fulfill_accuracy_max_m=100 → accuracy 61 可通过', async () => {
+  const st = store();
+  st.admin_config.global.fulfill_accuracy_max_m = 100;
+  const sdk = makeSdk({ openid: PARTNER, store: st });
+  const mod = loadOrderAction(sdk);
+  const r = await mod.main({
+    action: 'start_apply', order_id: OID, mock_openid: PARTNER,
+    start_location: { latitude: 30.5, longitude: 104.0, accuracy: 61 },
+    start_evidence: OK_EVIDENCE
+  }, {});
+  assert.equal(r.ok, true, `应成功: ${JSON.stringify(r)}`);
+});
+
+test('P3-58: 配置为 0(非法) → 回退默认 200m, 2.2km 仍拒绝(fail-closed)', async () => {
+  const st = store();
+  st.admin_config.global.fulfill_distance_max_m = 0;
+  const sdk = makeSdk({ openid: PARTNER, store: st });
+  const mod = loadOrderAction(sdk);
+  const r = await mod.main({
+    action: 'start_apply', order_id: OID, mock_openid: PARTNER,
+    start_location: { latitude: 30.52, longitude: 104.0, accuracy: 15 },
+    start_evidence: OK_EVIDENCE
+  }, {});
+  assert.equal(r.ok, false, `应拒绝: ${JSON.stringify(r)}`);
+  assert.equal(r.code, 'oa_start_apply_too_far');
+});

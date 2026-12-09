@@ -6,6 +6,8 @@ function config_public(ctx) {
   const { config } = ctx;
   const cfgRaw = config || {};
   const nsInt = (v, def) => (v === undefined || v === null || v === '' ? def : Number(v));
+  // P3-58(2026-12-09): 履约阈值仅接受 >0 的有限数, 非法/缺失回退默认(fail-closed, 防 0 值绕过距离校验)
+  const posInt = (v, def) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : def; };
   // 2026-11-05 N-3: 改期/S2 规则默认值统一由 _shared/config_defaults.js 提供（副本经 sync 同步）
   const subGrab = (cfgRaw.sub_msg_templates && cfgRaw.sub_msg_templates.demand_grab) || {};
   const demandGrab = subGrab.tmpl_id ? {
@@ -160,6 +162,11 @@ function config_public(ctx) {
     },
     payment: {
       tip_enabled: cfgRaw.env === 'dev' || cfgRaw.mock_payment_enabled === true
+    },
+    // P3-58(2026-12-09): 履约定位阈值下发(客户端 bootstrap 映射到 CONFIG.FULFILL; 服务端同键读取)
+    fulfill: {
+      distance_max_m: posInt(cfgRaw.fulfill_distance_max_m, 200),
+      accuracy_max_m: posInt(cfgRaw.fulfill_accuracy_max_m, 50)
     },
     sub_msg: {
       demand_grab: demandGrab,

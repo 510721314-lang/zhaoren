@@ -15,6 +15,9 @@ const CONFIG_SCHEMA = [
   { f: 'take_distance_max_km', t: 'int', g: '距离与限额', label: '接单距离上限', unit: 'km', min: 1, max: 500, def: 50, d: '平台接单距离上限；展示过滤与接单校验取「耍伴自配距离」与该值的较小值' },
   { f: 'youth_limit_fen', t: 'int', g: '距离与限额', label: '青年最低预算', unit: '分', min: 1000, max: 100000, def: 20000, d: '青少年保护：双方任一为 18-22 岁时，订单总价不得超过该值' },
   { f: 'partner_daily_take_limit', t: 'int', g: '距离与限额', label: '耍伴每日接单上限', unit: '单', min: 1, max: 50, def: 5, d: '耍伴每日最多接单数；超限会被服务端拦截' },
+  // ── 履约与定位(P3-58, 2026-12-09): 履约距离/精度阈值两端同源; 缺键回退 200/50; 阈值必须 >0(fail-closed) ──
+  { f: 'fulfill_distance_max_m', t: 'int', g: '履约与定位', label: '履约距离上限', unit: '米', min: 50, max: 5000, def: 200, d: '耍伴发起履约申请/完毕确认时，与订单履约地直线距离超过该值将被拒绝并提示确认地点；缺省 200 米；服务端 30s 内生效，客户端冷启动后生效' },
+  { f: 'fulfill_accuracy_max_m', t: 'int', g: '履约与定位', label: '履约定位精度上限', unit: '米', min: 10, max: 500, def: 50, d: '定位精度(accuracy)超过该值视为不可信并拒绝发起履约；缺省 50 米；值越小越严格' },
   // ── 订单超时 ──
   { f: 's0_timeout_min', t: 'int', g: '订单超时', label: 'S0 待支付', unit: '分钟', min: 1, max: 1440, def: 30, d: 'S0 待支付超时：下单后未支付超过该时长自动关单' },
   { f: 's1_timeout_min', t: 'int', g: '订单超时', label: 'S1 待确认', unit: '分钟', min: 1, max: 1440, def: 15, d: 'S1 待确认超时：接单后超过该时长未完成四确认自动关单（S6）' },
