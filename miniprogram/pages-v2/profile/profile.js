@@ -86,7 +86,9 @@ Page({
     editAvatarTemp: '',     // 新选图片临时路径, 保存时才上传
     // 2026-11-22: 消息提示开关(提示音/震动), 初始值 onLoad 从 Storage 读取
     alertSound: true,
-    alertVibrate: true
+    alertVibrate: true,
+    // 2026-12-09 P3-18 修复: 软键盘高度(px), 键盘弹起时把编辑弹层抬到键盘上方
+    kbHeight: 0
   },
   onShareAppMessage() {
     return {
@@ -101,6 +103,13 @@ Page({
     // 2026-11-22: 初始化消息提示开关(提示音/震动)
     const a = getAlertSettings();
     this.setData({ alertSound: a.sound, alertVibrate: a.vibrate });
+    // 2026-12-09 P3-18 修复: 监听软键盘高度, 弹层打开时随键盘抬高(此前取消/保存被键盘遮挡)
+    if (wx.onKeyboardHeightChange) {
+      wx.onKeyboardHeightChange((res) => {
+        if (!this.data.editOpen) return;
+        this.setData({ kbHeight: (res && res.height) || 0 });
+      });
+    }
   },
 
   // 2026-11-22: 消息提示开关(提示音/震动), 落 Storage 即时生效
@@ -543,12 +552,16 @@ Page({
   },
   onEditClose() {
     if (this.data.editSaving) return;
-    this.setData({ editOpen: false });
+    this.setData({ editOpen: false, kbHeight: 0 });
     this._setTabBarHidden(false);
   },
   onSheetTap() {},   // 阻止点击弹层内部冒泡到遮罩
   onNickInput(e) {
     this.setData({ editNick: e.detail.value });
+  },
+  onEditBlur() {
+    // 2026-12-09: 键盘收起兜底(部分机型 onKeyboardHeightChange 收起回调滞后)
+    if (this.data.kbHeight) this.setData({ kbHeight: 0 });
   },
   onPickAvatar() {
     if (this.data.editSaving) return;
@@ -589,7 +602,7 @@ Page({
           wx.showToast({ title: (r && r.msg) || '保存失败', icon: 'none' });
           return;
         }
-        this.setData({ editOpen: false, editAvatarTemp: '' });
+        this.setData({ editOpen: false, editAvatarTemp: '', kbHeight: 0 });
         this._setTabBarHidden(false);
         wx.showToast({ title: '资料已更新', icon: 'success' });
         this.fetchUser();   // 直接刷新, 绕过 onShow 的 30s 防抖
