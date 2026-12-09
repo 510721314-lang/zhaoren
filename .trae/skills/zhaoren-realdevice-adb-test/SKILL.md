@@ -155,6 +155,9 @@ system_notice count: { to_openid: P, is_read: false } → 期望 0
 11. **静默求助测试是真实触发而非纯 UI**（2026-12-09 实证）：倒计时归零会自动写 `platform_event(P0 safety_sos, sub_type=silent)` + `safety_report(status=active)` + 订单 S3→S3.5 + `help_flag=true`。测前向用户说明；测后清理：业务接口 `safety-report resolve` 只允许**发起人本人**（发起人≠当前 OPENID 时返回 `sr_resolve_not_reporter`），此时按测试清理直改库——订单复位 S3、清 `help_flag`/`interrupted_*`，P0 事件与 safety_report 按 `_id` 点名软删，回读 `status=active` 应为 0。
 12. **第三方 App 抢前台**（今日头条直播/银河/工行）：`am force-stop <包名>` 逐个清，清完立即复查 `mCurrentFocus`，可能连续多个 App 接力抢前台。
 13. `platform_event` 的 `order_id` 在**顶层不存在**（在 `payload.order_id` 里），按顶层 `order_id` 过滤会得到空数组——查事件用 `type` + 时间窗，或查 `payload.order_id`。
+14. **锁屏/休眠会静默吞掉 adb 操作**（2026-12-09 实证）：先 `dumpsys power | grep mWakefulness`、`dumpsys window | grep mCurrentFocus`；`KEYCODE_WAKEUP` + `wm dismiss-keyguard` 无效则请用户解锁，禁猜密码；冷启后可能回到上次页面（如发布需求），需 back→我的→订单动态→查看→进行中→目标单。
+15. **双开微信冷启路径**（vivo V2241HA）：`am start -n com.tencent.mm/.plugin.appbrand.ui.AppBrandUI00` → 分身选择器（左 u0 主微信=测试20260912-1，右 u999 Ⅱ·微信=耍伴测试20260912-1；右选项点击约 device(751,2052)）；也可点桌面「Ⅱ·微信」图标(约 655,816) 再 发现→小程序→体验版图标→keyevent 4 回启动页→「前往体验版」。
+16. **后台改配的真机取证**：配置类改动需新版体验版（旧包缺 CLOUD_MAP）；回归用“阈值之间”偏移点位（S2 单临时改 location 至 200m<距离<新阈值），冷启动后看按钮态；验后恢复 admin_config 与订单原地点并回读（详见技能 `zhaoren-frequent-flows` 流程 11）。
 
 ## 10. 收尾清单
 
