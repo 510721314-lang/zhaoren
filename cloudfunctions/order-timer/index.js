@@ -2,7 +2,7 @@
 // 对应 PRD 章节：PRD 8.3 订单超时与梯度退款统一规则 / 附录G 状态机
 // 2026-11-05 N-3: 改期默认值统一由 _shared/config_defaults.js 副本提供（sync-config-defaults.ps1 同步）
 const { resolveModify } = require('./config_defaults');
-// order-timer 超时自动流转 · 定时触发器(2026-10-28 16:45 起每30分钟, 原15/10/5分钟; 配额应急, 自动流转最多延迟30分钟) + 云端测试(action=run)
+// order-timer 超时自动流转 · 定时触发器(云端 cron `0 */5 * * * * *`，每5分钟；2026-12-09 tcb 回读确认) + 云端测试(action=run)
 // 规则(rules.md §14):
 //   S1 待确认 15 分钟未完成四确认 → 自动 S6 并释放需求回 matching
 //   S0 待支付 30 分钟未支付(pay_expire_at) → 自动 S6
