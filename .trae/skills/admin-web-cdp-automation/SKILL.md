@@ -81,6 +81,24 @@ await send('Page.navigate', { url: SITE + '#/dispute' });
 - 先关 Edge 翻译（`edge://settings/languages` 关「让我选择翻译…」）——**但关闭翻译不一定修复 WGC**，2026-12-08 实证关后仍报同错。
 - 结论：`WGC content size changed` 属窗口捕获通道问题（缩放/渲染），与页面语言无关；**不要反复重试 Computer Use**，直接切 CDP。
 
+## 5.5 目标站点选择与本地兜底（2026-12-09 实证）
+
+- **优先测本地，不硬啃线上测试域**：`*.tcloudbaseapp.com` 会插「页面访问提示」（按钮文案**「确定访问」**，不是旧文档的 `#submitBtn`，且倒计时未结束时点不动）。CDP 下点掉后仍可能复现提示页，浪费多轮。
+- 正解：本地 Node 静态服务托管 `admin-web-frontend/dist`（已构建产物），CDP 打开 `http://127.0.0.1:5173/`——无访问提示、无 CORS、接口仍直打线上网关，断网/错误态验证完全等价：
+
+```js
+// 极简静态服务（无依赖）；SPA hash 路由只需 index.html
+http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split('?')[0]);
+  if (p === '/' || !path.extname(p)) p = '/index.html';
+  fs.readFile(path.join(ROOT, p), (e, buf) => { /* 200 + MIME */ });
+}).listen(5173, '127.0.0.1');
+```
+
+- **vite dev 在本机 OOM**（2026-12-09 实测 vite 8：`JavaScript heap out of memory`，exit 134）→ 不修环境，直接用 `dist` + 静态服务；若 `dist` 过期先 `npm run build`。
+- 断网态模拟：CDP `Network.emulateNetworkConditions { offline: true }`，点「刷新」/「搜索」后 1.5s 内截图抓 `.el-message`。
+- 本地首次打开会跳 `#/login`，注入 `admin_web_key` 后 `Page.navigate` 到目标 hash 即进页。
+
 ## 6. 收尾
 
 - 云端回读：订单状态/流水号/备注/处置人（`order_main` + `pay_transaction`）。

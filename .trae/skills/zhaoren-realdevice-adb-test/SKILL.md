@@ -59,6 +59,8 @@ find user_account：projection {openid,nickname,partner_credit_score}，
 - **禁止** PowerShell `>` 重定向二进制（会损坏 PNG）。
 - 截图显示 460×1024，实际 1080×2400，换算比例 ≈2.347：`实际x=显示x*2.347`。
 - 列表会滚动/回弹，**每次点击前先截图重新定位**，不要复用旧坐标。
+- **连续截帧取证（抓"瞬间逐秒"类画面，2026-12-09 实证）**：宿主机 for 循环逐次 `adb shell screencap -p /sdcard/f_$i.png` + `Start-Sleep -Milliseconds 350`，60 帧约 21s；不要在设备 shell 内写 `$((i+1))`（会被 PowerShell 提前展开报 `unexpected operator`）。适用：静默求助倒计时逐秒、Toast 闪现、状态瞬时切换。拉帧用 `adb pull` 后逐帧 Read 读数字，不必分析全部帧。
+- **校验写法（2026-12-09 修正）**：截图/点击的前台校验必须 `dumpsys window | grep mCurrentFocus | grep -q 'com.tencent.mm.*AppBrand'`；**仅 `grep -q AppBrand` 会命中后台残留窗口**，实测前台为证券直播仍放行（误截误点）。
 
 ## 4. 交互命令
 
@@ -146,6 +148,9 @@ system_notice count: { to_openid: P, is_read: false } → 期望 0
 8. 手机真号 openid ≠ `test_partner_001`；夹具要改 `partner_openid`。
 9. 消息页未读角标：#264 已修（`6355ced9`，v1.6.39 起）——通知页标记已读返回后角标应即时 −1/归零；若仍 stale（需切 tab）按回归缺陷登记。
 10. 即时 SOS 会真实落 P0；静默求助倒计时需切后台 ≥10 秒再回。
+11. **静默求助测试是真实触发而非纯 UI**（2026-12-09 实证）：倒计时归零会自动写 `platform_event(P0 safety_sos, sub_type=silent)` + `safety_report(status=active)` + 订单 S3→S3.5 + `help_flag=true`。测前向用户说明；测后清理：业务接口 `safety-report resolve` 只允许**发起人本人**（发起人≠当前 OPENID 时返回 `sr_resolve_not_reporter`），此时按测试清理直改库——订单复位 S3、清 `help_flag`/`interrupted_*`，P0 事件与 safety_report 按 `_id` 点名软删，回读 `status=active` 应为 0。
+12. **第三方 App 抢前台**（今日头条直播/银河/工行）：`am force-stop <包名>` 逐个清，清完立即复查 `mCurrentFocus`，可能连续多个 App 接力抢前台。
+13. `platform_event` 的 `order_id` 在**顶层不存在**（在 `payload.order_id` 里），按顶层 `order_id` 过滤会得到空数组——查事件用 `type` + 时间窗，或查 `payload.order_id`。
 
 ## 10. 收尾清单
 
