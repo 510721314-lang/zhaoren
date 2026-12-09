@@ -1485,5 +1485,12 @@
     "F5: 子目录同名副本命中(SYNC_MAP 只认函数根目录)",
     "F5: node_modules 内副本跳过(第三方依赖不参与守护)",
     "F5: 内容不同(仅同名)不报"
+  ],
+  "scripts/verify-attest.test.js": [
+    "verify-attest: --write 后同 HEAD 校验通过",
+    "verify-attest: 凭证 exitCode 非 0 → FAIL",
+    "verify-attest: HEAD 不一致 → FAIL",
+    "verify-attest: 凭证超过 24h → FAIL",
+    "verify-attest: 凭证文件缺失 → FAIL"
   ]
 }

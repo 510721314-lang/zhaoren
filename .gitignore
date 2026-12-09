@@ -55,3 +55,6 @@ cloudfunctions/*/__baseline_tmp*.js
 tests/e2e/artifacts/
 # e2e 测试数据登记（flow-full-chain 造单 _id 点名清理用，运行时产物不入库）
 tests/e2e/.last-testdata.json
+
+# E-6.66 verify 凭证（verify:offline 链尾生成，提交后 HEAD 变更即失效，不入库）
+.verify-offline-status.json
