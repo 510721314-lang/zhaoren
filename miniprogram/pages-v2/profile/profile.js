@@ -119,7 +119,8 @@ Page({
       this.setData({ isGuest: !require('../../utils/bootstrap.js').isLoggedIn() });
     } catch (e) {}
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 4 });
+      // 2026-12-09: 从相册/其他页返回时, 若编辑弹层仍打开则继续隐藏 tabBar
+      this.getTabBar().setData({ selected: 4, hidden: !!this.data.editOpen });
     }
     // 入驻进度卡(独立于 fetchUser 30s 防抖, 审核通过/考完试返回即可见状态变化)
     this.fetchOnboarding();
@@ -522,6 +523,12 @@ Page({
   },
 
   // P3-18(2026-10-27): 昵称/头像自助编辑(此前 update_profile 云函数存在但前端零入口)
+  // 2026-12-09 方案A: 自定义 tabBar 为独立渲染层(在页面之上), 弹层打开时隐藏, 否则遮挡底部按钮
+  _setTabBarHidden(hidden) {
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().setData({ hidden: !!hidden });
+    }
+  },
   onEditProfile() {
     const u = this.data.user || {};
     const nick = String(u.nickname || '');
@@ -532,10 +539,12 @@ Page({
       editAvatar: u.avatar || '',
       editAvatarTemp: ''
     });
+    this._setTabBarHidden(true);
   },
   onEditClose() {
     if (this.data.editSaving) return;
     this.setData({ editOpen: false });
+    this._setTabBarHidden(false);
   },
   onSheetTap() {},   // 阻止点击弹层内部冒泡到遮罩
   onNickInput(e) {
@@ -581,6 +590,7 @@ Page({
           return;
         }
         this.setData({ editOpen: false, editAvatarTemp: '' });
+        this._setTabBarHidden(false);
         wx.showToast({ title: '资料已更新', icon: 'success' });
         this.fetchUser();   // 直接刷新, 绕过 onShow 的 30s 防抖
       }).catch(() => {

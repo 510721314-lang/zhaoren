@@ -1,4 +1,4 @@
-<view class="tabbar">
+<view class="tabbar {{hidden ? 'is-hidden' : ''}}">
   <view class="tabbar__tabs">
     <view
       wx:for="{{list}}"

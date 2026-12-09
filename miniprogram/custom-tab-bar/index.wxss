@@ -12,6 +12,8 @@
   border-top: 1rpx solid #F0F0F0;
   z-index: 200;
 }
+/* 2026-12-09: 页面内弹层需要临时隐藏 tabBar(custom tabBar 独立层在页面之上, 页面 z-index 压不住) */
+.tabbar.is-hidden { display: none; }
 .tabbar__tabs {
   display: flex;
   align-items: flex-start;
