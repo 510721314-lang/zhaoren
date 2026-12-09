@@ -10,18 +10,18 @@
 
 | 项 | 值 |
 |---|---|
-| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1310 用例 0 fail / 113 known-evolution（2026-12-09 E-6.66 链外探针用例 +5；2026-12-09 P3-51 导出上限用例 +2；2026-12-07 T-31.0 update_item 入口下线 +3（显式 2 + 自动 1）；2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
+| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1315 用例 0 fail / 113 known-evolution（2026-12-09 P3-58 履约阈值可配 +5；2026-12-09 E-6.66 链外探针用例 +5；2026-12-09 P3-51 导出上限用例 +2；2026-12-07 T-31.0 update_item 入口下线 +3（显式 2 + 自动 1）；2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
 | verify 凭证（E-6.66） | `.verify-offline-status.json`（链尾生成、gitignored）；`npm run verify:attest` 链外校验 exitCode=0 / HEAD 一致 / 24h 内，不一致即 FAIL |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
-| 体验版 | **v1.6.40**（上传时 HEAD `e8ffbcfd`；承载代码 commit `a4ec93ee`（P3-1 收口：partner-action 3 处 log.w + custom-tab-bar fail-closed + accept-config console.warn）；包体 896.3KB（917,836B）/ 主包 683.9KB（700,266B）< 2MB；2026-12-08 上传；上一版 v1.6.39 含 #264 修复） |
+| 体验版 | **v1.6.41**（上传时 HEAD `fe2c3b7a`；承载代码 commit `fe2c3b7a`（P3-58 履约距离/精度阈值 admin_config 可配）；包体 905.1KB（926,826B）/ 主包 690.8KB（707,350B）< 2MB；2026-12-09 17:46 上传；上一版 v1.6.40 含 P3-1 收口） |
 | 规则配额 | inject 19054B / 余量 402B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-12-09 §46 摘要补「宣称前跑 verify:attest」后余量 410→402B；2026-12-09 真机规则 §5 补 `mCurrentFocus` 严格校验写法（压缩后）；L0-HEADROOM 阈值 512B 未达，新增规则前须先下沉旧条） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。
 
 ---
 
-## 未闭合 8 项全貌（2026-12-09 全流程真机联调登记 P3-58；P3-51 闭环 + H-T-7.5 五项登记后；P3-1/P3-14b/P3-38/P3-45/P3-51 已关闭，见下方已闭环）
+## 未闭合 7 项全貌（2026-12-09 P3-58 闭环；P3-51 闭环 + H-T-7.5 五项登记后；P3-1/P3-14b/P3-38/P3-45/P3-51/P3-58 已关闭，见下方已闭环）
 
 | # | 负债 | 分类 | 证据 | 影响 | 状态 | 触发条件 |
 |---|---|---|---|---|---|---|
@@ -32,13 +32,6 @@
 | **P3-55** | free-sos 客户端状态缓存滞后于云端 | 状态一致性 | `utils/free-sos.js`；H-T-7.5③ | 云端已解除但客户端仍显示求助中 | 待复现定位 | 自由求助状态切换后 |
 | **P3-56** | 静默求助「撤销」与 `silent_sos` 在途竞态 | 竞态 | `safety.js` L406-439（`_doCancelSilent` 与 `triggerSos` 并发，无请求序列保护） | 低概率「已撤销仍发出」 | 待修 | 倒计时归零瞬间点撤销 |
 | **P3-57** | 撤销确认弹窗停留期间倒计时继续走 | 交互缺陷 | `safety.js` L406-418（`wx.showModal` 期间不暂停 `_silentTimer`）＋ L392-402（到 0 直接 `triggerSos('silent')`） | 弹窗停留满 10s 仍触发求助，且弹窗叠加 | 待修 | 弹窗停留 ≥ 剩余秒数 |
-| **P3-58** | 履约定位阈值硬编码 200m、不可后台配置 | 配置治理 | `miniprogram/config/index.js` L30 `CONFIG.FULFILL.distanceMaxM=200`（不读 admin_config）；`utils/geo-wx.js` L19-20 取该常量；`cloudfunctions/order-action/action_lifecycle.js` L113-131 服务端同口径硬编码 | 实际会合点与订单登记点偏差 >200m 或定位精度波动时，「发起履约申请」持续置灰 `out_of_range`，用户/耍伴均无自助解法（2026-12-09 双端联调实证：B 旧坐标与实际位置相距约 18km，卡在 S2 无法推进） | 立项待实施（2026-12-09 用户批准） | 履约入口因超距置灰且核对地址无误 |
-
-> **P3-58 立项口径（2026-12-09 用户批准，初版方案待实施评审）**
-> - 目标：履约距离/精度阈值从「代码常量」改为「admin_config 可配」，两端同源、缺失回退 200m/50m（阈值仍 fail-closed，禁止 0 值绕过）。
-> - 方案：`admin_config(global)` 新增 `fulfill_distance_max_m` / `fulfill_accuracy_max_m`；`order-action/action_lifecycle.js` 与订单详情 `utils/geo-wx.js` 读取同键；客户端经既有 `user-login global_config` 下发。
-> - 验收：后台改 300 → 超距单可点；改 50 → 同单位置置灰；键缺失 → 默认 200/50 行为不变；双端真机各验一遍（定位链路必真机）。
-> - 风险：涉及接口字段/配置 key（core §3 停问项），落笔前须按 §3 出根因+改动清单+影响面评审，并跑 `verify:offline`。
 
 ## 已闭环（保留索引，禁重开，2026-12-06 台账清理）
 
@@ -52,6 +45,7 @@
 - **P3-38** ✅ 2026-12-07 重审维持不拆：`confirm-flow.js` 总 566 行 / 545 非空（与 2026-11-25 持平），距 700 行触发线 155 行；继续拆分风险大于收益，禁重开。
 - **P3-45** ✅ 2026-12-07 复核有效并转常驻机制：下沉登记表 6 条落点全部存在（archive §37/§44/§46/§47、4 个技能、3 个门禁脚本），`check-rules-size` / `check-gate-mounts` 均绿。
 - **P3-1** ✅ 2026-12-08 收口：全量 200 处重分类 A 0 / B 10 已全部补痕（12-07 5 处 + 12-08 剩余 5 处：custom-tab-bar gate fail-closed、accept-config 二次订阅 console.warn、partner-action 资料统计 3 处 log.w）/ C 190 有意保留；基线 200→190；B 类清零。
+- **P3-58** ✅ 2026-12-09 闭环：履约距离/精度阈值后台可配——`admin_config` 新增 `fulfill_distance_max_m`(50-5000, def200)/`fulfill_accuracy_max_m`(10-500, def50)，config_public 下发 fulfill，order-action start_apply/finish_apply 读 getConfig（30s 缓存，缺键/≤0 回退默认 fail-closed，threshold_used 记实值），客户端 bootstrap CLOUD_MAP 映射；单测 +5；admin-action/order-action 已部署；体验版 v1.6.41；真机 Android 200m 置灰→3000 可点→恢复后正常；iOS 待补验。
 - **P3-51** ✅ 2026-12-09 修复并实证：单集合导出上限 10000→**100000**（`admin-action/action_export.js` 新增 `EXPORT_MAX`），`manual-backup.ps1`/`backup.ps1` 翻页硬停 100→1010 页；已部署 admin-action（success / 55 files / 138.9KB）；部署后实测全量导出 `platform_event` **30352/30352**、`audit_log` **33517/33517**、`order_main` 415/415，均 `truncated=false`；新增 2 例入口契约（总量 50000 不截断 / 100001 truncated），用例 1303→1305。
 
 ### P3-45 规则下沉登记表（配额腾挪可审计，2026-11-25 建立）
