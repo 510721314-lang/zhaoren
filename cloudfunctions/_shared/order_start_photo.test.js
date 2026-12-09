@@ -78,7 +78,7 @@ test('缺位置 → oa_start_photo_location_required 且不落库', async () => 
   const mod = loadOrderAction(sdk);
   const r = await mod.main({
     action: 'start_photo', order_id: OID, mock_openid: PARTNER,
-    start_evidence: { photos: [{ file_id: 'cloud://x/1.jpg' }] }
+    start_evidence: { photos: [{ file_id: 'cloud://x/1.jpg' }, { file_id: 'cloud://x/2.jpg' }] }
   }, {});
   assert.equal(r.ok, false, `应拒绝: ${JSON.stringify(r)}`);
   assert.equal(r.code, 'oa_start_photo_location_required');
