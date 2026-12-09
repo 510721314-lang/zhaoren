@@ -58,3 +58,12 @@ tests/e2e/.last-testdata.json
 
 # E-6.66 verify 凭证（verify:offline 链尾生成，提交后 HEAD 变更即失效，不入库）
 .verify-offline-status.json
+
+# CMS 设计稿二进制大件（2026-12-09 用户裁定：html/md 入库留存，pptx/pdf/rar 不入库）
+docs/CMS/*.pptx
+docs/CMS/*.pdf
+docs/CMS*.rar
+# 本地调试日志
+/debug.log
+# 工具缓存附件（MCP schema 缓存，非项目资产）
+.trae/attachments/

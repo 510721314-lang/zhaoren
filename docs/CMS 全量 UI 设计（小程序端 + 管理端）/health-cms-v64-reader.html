@@ -1,0 +1,2104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>9:30 健康大使 · 小程序用户端设计稿 v6.2（v6.4 改造）</title>
+<style>
+  :root{
+    --paper:#F4F1E9; --paper-2:#EDE9DE; --ink:#14211B; --ink-2:#314039;
+    --muted:#6F7A72; --faint:#9AA39C; --line:#E2DCCD; --line-2:#D3CBB8;
+    --green:#0B6B4F; --green-2:#07C160; --green-weak:#E8F3EC;
+    --indigo:#1D4ED8; --indigo-weak:#EEF2FF;
+    --teal:#0EA5A4; --teal-weak:#E6F7F6;
+    --amber:#B45309; --amber-weak:#FBF0DF;
+    --rose:#DB2777; --rose-weak:#FCE9F2;
+    --red:#D14343; --gold:#F5A524;
+    /* v6.4 四格骨架：学 / 行 / 合 / 一（与 admin、overview 共用） */
+    --q-xue:#0B6B4F; --q-xue-weak:#E8F3EC;
+    --q-xing:#A33B2F; --q-xing-weak:#F7E7E4;
+    --q-he:#B08A3E; --q-he-weak:#F7F1E6;
+    --q-yi:#1F3A5F; --q-yi-weak:#E8EDF4;
+    --serif:"Source Han Serif SC","Noto Serif SC","Songti SC",STSong,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--sans);background:
+    radial-gradient(900px 420px at 88% -6%,#FCF8EE 0%,rgba(252,248,238,0) 64%),
+    var(--paper);
+    color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer}
+  .topbar{position:sticky;top:0;z-index:50;background:rgba(244,241,233,.9);backdrop-filter:blur(14px);border-bottom:1px solid rgba(211,203,184,.65)}
+  .topbar-in{max-width:1240px;margin:0 auto;padding:0 28px;height:64px;display:flex;align-items:center;gap:16px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:700;white-space:nowrap}
+  .brand-mark{width:34px;height:34px;border-radius:11px;color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:15px;background:linear-gradient(145deg,#0B6B4F,#0E8F68);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 14px -8px rgba(11,107,79,.7)}
+  .brand small{display:block;font-weight:500;font-size:11px;color:var(--muted);letter-spacing:.08em;white-space:nowrap}
+  .topbar .links{display:flex;gap:3px;margin-left:14px;flex-wrap:nowrap;overflow:hidden}
+  .topbar .links a{font-size:12.5px;padding:6px 10px;border-radius:999px;color:#4A5650}
+  .topbar .links a:hover{background:#EDE8DC;color:var(--green)}
+  .topbar .spacer{flex:1}
+  .badge-top{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid #C9E4D6;background:var(--green-weak);color:var(--green);white-space:nowrap}
+  .badge-top.warn{background:#FBF0DF;border-color:#EAD3AF;color:#8A5A18}
+
+  .intro{max-width:1240px;margin:0 auto;padding:56px 28px 16px;display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:end}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.18em;color:var(--green);text-transform:uppercase}
+  .eyebrow::before{content:"";width:26px;height:1px;background:var(--green)}
+  .intro h1{font-family:var(--serif);font-size:clamp(34px,4.3vw,52px);line-height:1.16;margin:16px 0 16px;letter-spacing:.01em}
+  .intro h1 em{font-style:normal;color:var(--green)}
+  .intro p{font-size:14.5px;line-height:1.9;color:var(--ink-2);max-width:620px}
+  .legend{background:#FFFDF8;border:1px solid var(--line);border-radius:18px;padding:17px 19px;box-shadow:0 18px 40px -28px rgba(20,33,27,.35)}
+  .legend h4{font-size:12px;letter-spacing:.1em;color:var(--muted);margin-bottom:10px}
+  .legend .lg{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);padding:5px 0}
+  .legend .sw{width:16px;height:16px;border-radius:5px;flex:none}
+  .legend .note{font-size:11px;color:var(--faint);line-height:1.7;border-top:1px dashed var(--line);margin-top:10px;padding-top:10px}
+
+  /* ===== v6.4 五动作顺序条 + 五段链路 ===== */
+  .ordbar{max-width:1240px;margin:0 auto;padding:0 28px 8px;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .ordbar .ob{background:#FFFDF8;border:1px solid var(--line);border-radius:13px;padding:12px 13px}
+  .ordbar .on{font-family:var(--serif);font-size:11px;color:var(--green)}
+  .ordbar b{display:block;font-size:13px;margin-top:3px}
+  .ordbar span.sm{display:block;font-size:10.5px;color:var(--muted);line-height:1.6;margin-top:3px}
+  .ordbar .ob.hot{border-color:#B9D8C8;background:linear-gradient(150deg,#FFFDF8,#EEF7F1)}
+  .chain-mini{background:#FFFDF8;border:1px solid #CFE7D9;border-radius:13px;padding:10px 11px}
+  .chain-mini-head{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--green)}
+  .chain-mini-head b{font-size:11.5px}
+  .chain-mini-head span{font-size:9.5px;color:var(--faint)}
+  .chain-mini-track{display:flex;gap:4px;margin-top:7px}
+  .chain-mini-track span{flex:1;text-align:center;font-size:8.5px;line-height:1.25;padding:4px 2px;border-radius:6px;background:#F1EEE5;color:#7A847E}
+  .chain-mini-track span.done{background:#CFE8DC;color:#0B5A42}
+  .chain-mini-track span.cur{background:#0B6B4F;color:#fff;font-weight:700}
+  .qcrumb .qstage{margin-left:auto;font-size:8.5px;padding:1px 5px;border-radius:999px;background:#EEF7F1;border:1px solid #CFE7D9;color:#0B6B4F;white-space:nowrap;flex:none}
+  @media (max-width:820px){.ordbar{grid-template-columns:1fr 1fr}}
+
+  .gallery{max-width:1240px;margin:0 auto;padding:22px 28px 40px}
+  .sec{padding:46px 0 8px;scroll-margin-top:82px}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:14px}
+  .sec-head .no{font-family:var(--serif);font-size:12px;color:var(--green);letter-spacing:.12em;margin-bottom:3px}
+  .sec-head h2{font-family:var(--serif);font-size:26px;letter-spacing:.01em}
+  .sec-head p{font-size:12.5px;color:var(--muted);max-width:640px;text-align:right;line-height:1.75}
+  .grid{display:grid;grid-template-columns:repeat(3,375px);gap:30px 28px;justify-content:center;align-items:start}
+  .grid.two{grid-template-columns:repeat(2,375px)}
+  .grid.four{grid-template-columns:repeat(4,375px)}
+
+  .pcard{display:flex;flex-direction:column;gap:10px;min-width:0;position:relative}
+  .cap{display:flex;align-items:flex-start;gap:9px;padding:0 2px}
+  .cap .idx{font-family:ui-monospace,Consolas,monospace;font-size:10px;color:#fff;background:var(--green);border-radius:5px;padding:2px 5px;line-height:1.5;flex:none;margin-top:1px}
+  .cap .txt{min-width:0}
+  .cap b{display:block;font-size:13px;line-height:1.4}
+  .cap span{display:block;font-size:11px;color:var(--muted);line-height:1.6;margin-top:1px}
+  .cap .ver{display:inline-block;margin-left:5px;font-size:9.5px;color:#8A5A18;background:#FBF0DF;border:1px solid #EAD3AF;border-radius:4px;padding:0 4px;vertical-align:1px}
+
+  /* ===== v6.4 改造：三色版标（0.5 / 1.0 / V2 / V3） ===== */
+  .ver-badge{position:absolute;top:-9px;right:14px;z-index:7;font-size:10px;font-weight:700;line-height:1;padding:4px 8px;border-radius:999px;letter-spacing:.02em;white-space:nowrap}
+  .ver-badge.v05{background:#175437;border:1px solid #175437;color:#fff;box-shadow:0 5px 12px -7px rgba(23,84,55,.9)}
+  .ver-badge.v10{background:#fff;border:1px solid #B08A3E;color:#8A5A14;box-shadow:0 5px 12px -7px rgba(176,138,62,.8)}
+  .ver-badge.v2,.ver-badge.v3{background:rgba(255,255,255,.9);border:1px dashed #9AA39C;color:#7A847E}
+  .pcard.st-v2 .phone,.pcard.st-v3 .phone{opacity:.55;filter:grayscale(.9);outline:2px dashed #B9C2BB;outline-offset:4px}
+  .pcard.st-v2 .cap,.pcard.st-v3 .cap{opacity:.92}
+
+  /* ===== v6.4 改造：四格骨架面包屑 ===== */
+  .qcrumb{display:flex;align-items:center;gap:5px;flex:none;padding:5px 14px;font-size:9.5px;color:#6F7A72;background:#F1EEE5;border-bottom:1px solid #ECE7DA;z-index:3}
+  .qcrumb .qdot{width:6px;height:6px;border-radius:50%;flex:none;background:#9AA39C}
+  .qcrumb b{font-weight:700;color:#314039}
+  .qcrumb .qsep{color:#B9C2BB}
+  .qcrumb .qpage{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .qcrumb .qtag{font-size:8.5px;padding:1px 5px;border-radius:999px;border:1px solid currentColor;opacity:.75;white-space:nowrap;flex:none}
+  .qcrumb.q-xue .qdot{background:var(--q-xue)} .qcrumb.q-xue b{color:var(--q-xue)}
+  .qcrumb.q-xing .qdot{background:var(--q-xing)} .qcrumb.q-xing b{color:var(--q-xing)}
+  .qcrumb.q-he .qdot{background:var(--q-he)} .qcrumb.q-he b{color:var(--q-he)}
+  .qcrumb.q-yi .qdot{background:var(--q-yi)} .qcrumb.q-yi b{color:var(--q-yi)}
+
+  /* 首页 A2 三段色带 */
+  .band{display:inline-block;width:4px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px}
+  .band.q-xue{background:var(--q-xue)} .band.q-xing{background:var(--q-xing)} .band.q-he{background:var(--q-he)}
+
+  /* 发布器失败态四张 */
+  .flow-band{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#5A675F;background:#F7F1E6;border:1px solid #EAD9B8;border-radius:10px;padding:7px 11px;margin:0 0 10px}
+  .flow-band .qdot{width:6px;height:6px;border-radius:50%;background:var(--q-xing)}
+  .flow-band .qtag{margin-left:auto;font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid #B08A3E;color:#8A5A14;background:#fff}
+  .fail-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+  .fail-card{background:#FFFDF8;border:1px solid #E2DCCD;border-top:3px solid #A33B2F;border-radius:12px;padding:12px 13px;box-shadow:0 14px 30px -28px rgba(20,33,27,.5)}
+  .fail-card .ft{font-size:11px;font-weight:700;color:#A33B2F}
+  .fail-card .fb{font-size:10.5px;color:#5D6862;line-height:1.65;margin-top:6px}
+  .fail-card .fa{font-size:9.5px;color:#8A5A14;margin-top:8px;border-top:1px dashed #EAD9B8;padding-top:7px}
+
+  /* 阅读说明里的版标 / 四格图例 */
+  .vlegend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+  .vlegend .vl{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--ink-2)}
+  .vlegend .vb{font-size:9px;font-weight:700;line-height:1;padding:3px 6px;border-radius:999px}
+  .vlegend .vb.v05{background:#175437;color:#fff}
+  .vlegend .vb.v10{background:#fff;border:1px solid #B08A3E;color:#8A5A14}
+  .vlegend .vb.v2,.vlegend .vb.v3{background:#F1EEE5;border:1px dashed #9AA39C;color:#7A847E}
+  .qlegend{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;margin-top:8px}
+  .qlegend span{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--ink-2)}
+  .qlegend i{width:7px;height:7px;border-radius:50%;flex:none}
+  .qlegend .xue i{background:var(--q-xue)} .qlegend .xing i{background:var(--q-xing)}
+  .qlegend .he i{background:var(--q-he)} .qlegend .yi i{background:var(--q-yi)}
+  @media (max-width:820px){.fail-grid{grid-template-columns:1fr 1fr}}
+
+  /* ============ 手机外壳 ============ */
+  .phone{
+    position:relative;width:375px;height:812px;border-radius:46px;padding:10px;flex:none;
+    background:linear-gradient(150deg,#2A302C,#101512 62%,#222824);
+    box-shadow:0 2px 0 rgba(255,255,255,.1) inset,0 30px 60px -30px rgba(20,33,27,.55),0 8px 20px -12px rgba(20,33,27,.35);
+    cursor:zoom-in;
+  }
+  .phone::after{content:"";position:absolute;left:50%;bottom:5px;transform:translateX(-50%);width:112px;height:3px;border-radius:2px;background:rgba(255,255,255,.28)}
+  .screen{
+    position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;
+    background:#F7F5EF;display:flex;flex-direction:column;
+    font-size:13.5px;line-height:1.55;color:var(--ink);
+    --brand:#07C160;--brand-weak:#E8F3EC;--brand-deep:#0B6B4F;
+  }
+  .screen[data-theme="indigo"]{--brand:#1D4ED8;--brand-weak:#EEF2FF;--brand-deep:#173DA8}
+  .screen[data-theme="teal"]{--brand:#0E9C9B;--brand-weak:#E6F7F6;--brand-deep:#0A7C7B}
+  .screen[data-theme="amber"]{--brand:#B45309;--brand-weak:#FBF0DF;--brand-deep:#8A3E07}
+  .screen[data-theme="rose"]{--brand:#DB2777;--brand-weak:#FCE9F2;--brand-deep:#A81B5A}
+  .screen[data-theme="ink"]{--brand:#14211B;--brand-weak:#EDEFEA;--brand-deep:#000}
+  .sb{height:27px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0;font-size:10.5px;font-weight:650;letter-spacing:.02em;color:var(--ink);background:transparent;z-index:5}
+  .sb .right{display:flex;align-items:center;gap:5px}
+  .sb i{display:inline-block;width:15px;height:9px;border:1px solid currentColor;border-radius:2px;position:relative;opacity:.85}
+  .sb i::after{content:"";position:absolute;left:1px;top:1px;bottom:1px;width:10px;background:currentColor;border-radius:1px}
+  .sb .sig{display:flex;align-items:flex-end;gap:1.5px;height:9px}
+  .sb .sig s{display:block;width:2.5px;background:currentColor;border-radius:1px}
+  .sb .sig s:nth-child(1){height:4px}.sb .sig s:nth-child(2){height:6px}.sb .sig s:nth-child(3){height:8px}.sb .sig s:nth-child(4){height:9px}
+  .sb .wifi{font-size:9px;letter-spacing:-1px}
+  .nv{height:44px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:#F7F5EF;position:relative;z-index:4}
+  .nv .back{font-size:22px;line-height:1;width:30px;height:34px;display:grid;place-items:center;margin-left:-6px;border-radius:9px}
+  .nv .ttl{font-size:15.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nv .right{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .nv .right .ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(20,33,27,.05)}
+  .nv.dark{background:transparent;color:#fff}
+  .nv.dark .right .ico{background:rgba(255,255,255,.16)}
+  .nv .logo-mini{width:24px;height:24px;border-radius:8px;background:var(--brand);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:11px}
+  .body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 14px 18px;scrollbar-width:none;position:relative}
+  .body::-webkit-scrollbar{display:none}
+  .body.flush{padding:0}
+  .tb{height:58px;flex:none;display:flex;align-items:center;justify-content:space-around;background:rgba(255,253,248,.96);border-top:1px solid #ECE7DA;padding-bottom:4px;z-index:6}
+  .tb .ti{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9.5px;color:#9AA39C;min-width:52px;position:relative}
+  .tb .ti .ic{width:22px;height:22px;display:grid;place-items:center;font-size:16px;filter:grayscale(1);opacity:.55}
+  .tb .ti.on{color:var(--brand);font-weight:650}
+  .tb .ti.on .ic{filter:none;opacity:1}
+  .tb .ti .red{position:absolute;top:-1px;right:12px;width:6px;height:6px;border-radius:50%;background:#E5484D;border:1.5px solid #fff}
+
+  /* ============ 屏内通用 ============ */
+  .body h1,.body h2,.body h3,.body h4{line-height:1.32}
+  .serif{font-family:var(--serif)}
+  .muted{color:var(--muted)}
+  .faint{color:var(--faint)}
+  .tiny{font-size:10.5px}
+  .small{font-size:11.5px}
+  .strong{font-weight:700;color:var(--ink)}
+  .green{color:var(--green)}
+  .indigo{color:var(--indigo)}
+  .amber{color:var(--amber)}
+  .teal{color:var(--teal)}
+  .rose{color:var(--rose)}
+  .red{color:var(--red)}
+  .row{display:flex;align-items:center;gap:8px}
+  .row.top{align-items:flex-start}
+  .between{justify-content:space-between}
+  .wrap{flex-wrap:wrap}
+  .col{display:flex;flex-direction:column;gap:8px}
+  .grow{flex:1;min-width:0}
+  .center{justify-content:center}
+  .pad{padding:14px}
+  .mt4{margin-top:4px}.mt6{margin-top:6px}.mt8{margin-top:8px}.mt10{margin-top:10px}.mt12{margin-top:12px}.mt14{margin-top:14px}.mt16{margin-top:16px}.mt20{margin-top:20px}.mt24{margin-top:24px}
+  .mb4{margin-bottom:4px}.mb6{margin-bottom:6px}.mb8{margin-bottom:8px}.mb10{margin-bottom:10px}.mb12{margin-bottom:12px}.mb14{margin-bottom:14px}.mb16{margin-bottom:16px}
+  .divider{height:1px;background:#ECE7DA;margin:12px 0}
+  .dashed{border-top:1px dashed #E2DCCD}
+  .ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .card{background:#FFFDF8;border:1px solid #ECE7DA;border-radius:12px;padding:12px;box-shadow:0 6px 16px -14px rgba(20,33,27,.4)}
+  .card.flat{box-shadow:none}
+  .card.soft{background:#FBF9F3;border-color:#EFEADF}
+  .card.accent{border-color:color-mix(in srgb,var(--brand) 28%,#fff);background:var(--brand-weak)}
+  .card.dark{background:#1E2A24;color:#EAF1EC;border-color:#1E2A24}
+  .card.dark .muted,.card.dark .tiny{color:#A8B7AE}
+  .card.hit{border-left:3px solid var(--gold);background:#FFF9E8}
+  .card.danger{border-left:3px solid var(--red);background:#FFF6F6}
+  .pill{display:inline-flex;align-items:center;gap:3px;font-size:10px;line-height:1.5;padding:2px 7px;border-radius:999px;background:#F1EEE5;color:#5D6862;border:1px solid transparent;white-space:nowrap}
+  .pill.green{background:var(--green-weak);color:var(--green);border-color:#CFE6D9}
+  .pill.indigo{background:var(--indigo-weak);color:var(--indigo);border-color:#DCE3FB}
+  .pill.amber{background:var(--amber-weak);color:var(--amber);border-color:#EFD9B8}
+  .pill.teal{background:var(--teal-weak);color:var(--teal);border-color:#C5EAE8}
+  .pill.rose{background:var(--rose-weak);color:var(--rose);border-color:#F3CFDF}
+  .pill.red{background:#FDF0F0;color:#B23B3B;border-color:#F4D2D2}
+  .pill.gray{background:#F3F4F2;color:#7A847E;border-color:#E8E9E5}
+  .pill.solid{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .tag{display:inline-block;font-size:9.5px;letter-spacing:.04em;padding:1px 5px;border-radius:4px;background:#EDEFF2;color:#6B7280;border:1px solid #E1E4E8}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:38px;padding:0 15px;border-radius:10px;border:1px solid #DCD6C7;background:#FFFDF8;color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.ghost{background:transparent;border-color:color-mix(in srgb,var(--brand) 38%,#fff);color:var(--brand-deep)}
+  .btn.dark{background:#1E2A24;border-color:#1E2A24;color:#fff}
+  .btn.soft{background:var(--brand-weak);border-color:transparent;color:var(--brand-deep)}
+  .btn.amber{background:#B45309;border-color:#B45309;color:#fff}
+  .btn.block{width:100%}
+  .btn.sm{height:29px;font-size:11.5px;padding:0 10px;border-radius:8px}
+  .btn.xs{height:24px;font-size:10.5px;padding:0 8px;border-radius:6px;font-weight:600}
+  .btn.plain{border:0;background:transparent;color:var(--brand-deep);padding:0;height:auto;font-weight:600}
+  .btn:disabled{opacity:.45}
+  .seg{display:flex;background:#EFECE3;border-radius:10px;padding:3px;gap:2px}
+  .seg span{flex:1;text-align:center;font-size:11.5px;padding:5px 4px;border-radius:7px;color:#6F7A72;font-weight:600}
+  .seg span.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px -3px rgba(20,33,27,.35)}
+  .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;font-size:11.5px;padding:5px 10px;border-radius:999px;background:#FFFDF8;border:1px solid #E4DED0;color:#5D6862;white-space:nowrap}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  .input{width:100%;height:38px;border:1px solid #E1DACB;border-radius:10px;background:#FFFDF8;padding:0 11px;font-size:12.5px;color:var(--ink);outline:none;font-family:inherit}
+  .input::placeholder,.textarea::placeholder{color:#A8B0AA}
+  .textarea{width:100%;border:1px solid #E1DACB;border-radius:11px;background:#FFFDF8;padding:10px 11px;font-size:12.5px;line-height:1.7;color:var(--ink);outline:none;resize:none;font-family:inherit}
+  .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(145deg,#CFE4D8,#8FB9A2);color:#1E4030;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none;border:2px solid #fff}
+  .avatar.lg{width:58px;height:58px;font-size:19px}
+  .avatar.sm{width:28px;height:28px;font-size:10.5px;border-width:1.5px}
+  .avatar.gold{background:linear-gradient(145deg,#F7DFAE,#D9A54B);color:#5A3A08}
+  .avatar.indigo{background:linear-gradient(145deg,#D7DEFB,#93A6EE);color:#1B2E73}
+  .avatar.teal{background:linear-gradient(145deg,#CFEDEA,#82C9C5);color:#0A4A48}
+  .cover{position:relative;border-radius:10px;overflow:hidden;background:#DDE7E0}
+  .cover::before{content:"";position:absolute;inset:0;background:
+    radial-gradient(120px 80px at 18% 20%,rgba(255,255,255,.5),rgba(255,255,255,0) 60%),
+    radial-gradient(90px 90px at 86% 78%,rgba(255,255,255,.28),rgba(255,255,255,0) 60%);}
+  .cover .cv-txt{position:absolute;left:10px;bottom:9px;right:10px;color:#fff;font-family:var(--serif);font-size:12px;line-height:1.4;text-shadow:0 1px 8px rgba(0,0,0,.28);z-index:2}
+  .cv-1{background:linear-gradient(135deg,#3E6B57,#88B79D 58%,#DCE8D8)}
+  .cv-2{background:linear-gradient(135deg,#A9702C,#E0B273 60%,#F6E3C4)}
+  .cv-3{background:linear-gradient(135deg,#2D4A9E,#8CA3E8 60%,#E4E9FB)}
+  .cv-4{background:linear-gradient(135deg,#9C3F63,#DE93AF 60%,#F8E2EA)}
+  .cv-5{background:linear-gradient(135deg,#2D7370,#8CCBC7 60%,#E3F3F1)}
+  .cv-6{background:linear-gradient(135deg,#24332B,#5F7A69 62%,#B9C9B9)}
+  .cv-7{background:linear-gradient(135deg,#4A3A78,#9A86CE 60%,#E9E2F7)}
+  .thumb{width:72px;height:72px;border-radius:9px;flex:none;position:relative;overflow:hidden}
+  .thumb::before{content:"";position:absolute;inset:0;background:radial-gradient(60px 40px at 20% 20%,rgba(255,255,255,.45),rgba(255,255,255,0) 60%)}
+  .list{display:flex;flex-direction:column}
+  .item{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid #EFEADF}
+  .item:last-child{border-bottom:0}
+  .item .ttl{font-size:13px;font-weight:650;line-height:1.45}
+  .item .sub{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.55}
+  .meta{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--faint);flex-wrap:wrap}
+  .dotsep::before{content:"·";margin-right:8px;color:#C3CBC5}
+  .stars{color:#E7A93B;letter-spacing:1px;font-size:12px}
+  .progress{height:6px;border-radius:999px;background:#EAE5D9;overflow:hidden}
+  .progress i{display:block;height:100%;border-radius:999px;background:var(--brand)}
+  .progress.thin{height:4px}
+  .ring{--p:42;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--brand) calc(var(--p)*1%),#E8E3D7 0);flex:none}
+  .ring>div{width:52px;height:52px;border-radius:50%;background:#FFFDF8;display:grid;place-items:center;text-align:center;font-size:11px;font-weight:700;line-height:1.15}
+  .ring>div small{display:block;font-size:8px;color:var(--muted);font-weight:500}
+  .hero-green{background:linear-gradient(150deg,#0B6B4F 0%,#128263 55%,#2F9E78 100%);color:#fff;border-radius:0 0 22px 22px;padding:6px 16px 20px;position:relative;overflow:hidden}
+  .hero-green::after{content:"";position:absolute;right:-40px;top:-50px;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.1)}
+  .hero-indigo{background:linear-gradient(150deg,#173DA8,#2A5AD6 60%,#6186E8);color:#fff;border-radius:0 0 22px 22px;padding:6px 16px 20px;position:relative;overflow:hidden}
+  .hero-teal{background:linear-gradient(150deg,#0A6F6E,#0E9C9B 60%,#5BC3C0);color:#fff;border-radius:0 0 22px 22px;padding:6px 16px 20px;position:relative;overflow:hidden}
+  .hero-amber{background:linear-gradient(150deg,#8A3E07,#B45309 58%,#D98A3A);color:#fff;border-radius:0 0 22px 22px;padding:6px 16px 20px;position:relative;overflow:hidden}
+  .hero-green .muted,.hero-indigo .muted,.hero-teal .muted,.hero-amber .muted{color:rgba(255,255,255,.76)}
+  .hero-green .tiny,.hero-indigo .tiny,.hero-teal .tiny,.hero-amber .tiny{color:rgba(255,255,255,.68)}
+  .hero-pad{padding:16px}
+  .glass{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:11px 12px;backdrop-filter:blur(4px)}
+  .stat4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+  .stat4 .s .n{font-family:var(--serif);font-size:16px;line-height:1.2;font-weight:700}
+  .stat4 .s .k{font-size:9px;color:rgba(255,255,255,.7);margin-top:1px}
+  .stat2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .kv{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;padding:5px 0}
+  .kv .k{color:var(--muted)}
+  .kv .v{font-weight:600;text-align:right}
+  .notice{display:flex;gap:8px;background:#FBF6E9;border:1px solid #EBD9B8;border-radius:10px;padding:9px 10px;font-size:11px;line-height:1.65;color:#7C6339}
+  .notice .ni{flex:none;width:16px;height:16px;border-radius:5px;background:#F1DFB8;color:#8A5A18;display:grid;place-items:center;font-size:9px;font-weight:800;margin-top:1px}
+  .notice.blue{background:#F1F5FE;border-color:#D8E2F8;color:#3D5683}
+  .notice.blue .ni{background:#DCE6FB;color:#2A4E9E}
+  .notice.green{background:#EDF7F1;border-color:#CFE7D9;color:#3D6B52}
+  .notice.green .ni{background:#D7ECDF;color:#0B6B4F}
+  .disclaimer{background:#F2F0EA;color:#8F968F;font-size:9.5px;line-height:1.6;padding:8px 12px;text-align:center}
+  .fixed-bottom{position:sticky;bottom:0;background:linear-gradient(to top,#F7F5EF 68%,rgba(247,245,239,0));padding:10px 0 4px;margin-top:10px}
+  .actionbar{display:flex;align-items:center;gap:9px;background:#FFFDF8;border-top:1px solid #ECE7DA;padding:8px 12px 10px}
+  .actionbar .ai{display:flex;flex-direction:column;align-items:center;font-size:9px;color:var(--muted);min-width:38px;gap:1px}
+  .actionbar .ai b{font-size:14px;line-height:1.2;font-weight:400}
+  .actionbar .input{border-radius:999px;height:34px;background:#F4F1E9;border-color:#E8E2D4}
+  .fab{position:absolute;right:16px;bottom:72px;width:48px;height:48px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:24px;box-shadow:0 12px 24px -10px rgba(11,107,79,.7);z-index:8}
+  .fab small{position:absolute;top:-16px;right:1px;font-size:8px;background:#fff;color:var(--brand-deep);padding:1px 5px;border-radius:999px;border:1px solid #D8E8DD;white-space:nowrap}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFDF8;border-radius:20px 20px 0 0;padding:16px 16px 20px;z-index:12;box-shadow:0 -20px 40px -20px rgba(20,33,27,.4)}
+  .sheet .handle{width:34px;height:4px;border-radius:99px;background:#DAD4C6;margin:0 auto 12px}
+  .overlay{position:absolute;inset:0;background:rgba(16,24,20,.46);z-index:11;display:flex;align-items:flex-end}
+  .toast{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);background:rgba(20,33,27,.92);color:#fff;font-size:11.5px;padding:9px 14px;border-radius:9px;z-index:20;white-space:nowrap}
+  .sk{background:linear-gradient(90deg,#ECE8DE 25%,#F6F3EC 37%,#ECE8DE 63%);background-size:400% 100%;animation:sh 1.4s infinite;border-radius:6px}
+  @keyframes sh{0%{background-position:100% 50%}100%{background-position:0 50%}}
+  .empty{text-align:center;padding:34px 16px;color:var(--muted)}
+  .empty .ico{width:56px;height:56px;border-radius:18px;background:#F0ECE2;display:grid;place-items:center;margin:0 auto 10px;font-size:24px;color:#A9B2AB}
+  .empty b{display:block;font-size:13px;color:var(--ink);margin-bottom:3px}
+  .empty p{font-size:11px;line-height:1.7}
+  .gw{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .gw .g{position:relative;border-radius:9px;overflow:hidden;aspect-ratio:1/1}
+  .gw .g .lbl{position:absolute;left:6px;right:6px;bottom:5px;color:#fff;font-size:9.5px;line-height:1.35;z-index:2;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+  .vote{display:flex;flex-direction:column;gap:7px}
+  .vote .opt{position:relative;border:1px solid #E4DED0;border-radius:9px;padding:8px 10px;font-size:11.5px;overflow:hidden;background:#FFFDF8}
+  .vote .opt i{position:absolute;left:0;top:0;bottom:0;background:var(--brand-weak);z-index:0}
+  .vote .opt span{position:relative;z-index:1;display:flex;justify-content:space-between}
+  .comment{display:flex;gap:8px;padding:9px 0;border-bottom:1px solid #F0ECE2}
+  .comment:last-child{border-bottom:0}
+  .comment .cname{font-size:10.5px;color:var(--muted);font-weight:600}
+  .comment .ctext{font-size:11.5px;line-height:1.65;margin-top:2px}
+  .comment .reply{background:#F5F2E9;border-radius:8px;padding:7px 8px;margin-top:6px;font-size:10.5px;line-height:1.6;color:#5D6862}
+  .comment .reply b{color:var(--brand-deep)}
+  .kv-card{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .mini-stat{background:#FBF9F3;border:1px solid #EFEADF;border-radius:9px;padding:8px 9px}
+  .mini-stat .n{font-family:var(--serif);font-size:17px;line-height:1.15;font-weight:700}
+  .mini-stat .k{font-size:9.5px;color:var(--muted);margin-top:1px}
+  .timeline{position:relative;padding-left:15px}
+  .timeline::before{content:"";position:absolute;left:4px;top:4px;bottom:4px;width:1px;background:#E2DDD0}
+  .tl{position:relative;padding:0 0 11px}
+  .tl::before{content:"";position:absolute;left:-14px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--brand);border:2px solid #F7F5EF}
+  .tl .when{font-size:9.5px;color:var(--faint)}
+  .tl .what{font-size:11.5px;line-height:1.6;margin-top:1px}
+  .sect-title{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px}
+  .sect-title b{font-size:13px}
+  .sect-title span{font-size:10px;color:var(--muted)}
+
+  /* 五屏流程 */
+  .flow5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:6px 0 4px}
+  .step{background:#FFFDF8;border:1px solid #E4DED0;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 34px -30px rgba(20,33,27,.5)}
+  .step .top{background:linear-gradient(150deg,#0B6B4F,#15906C);color:#fff;padding:10px 11px 9px}
+  .step .top .n{font-size:9px;letter-spacing:.14em;opacity:.7}
+  .step .top b{display:block;font-size:13px;margin-top:2px}
+  .step .top p{font-size:9.5px;line-height:1.5;opacity:.8;margin-top:2px}
+  .step .in{padding:10px;flex:1;font-size:10px;line-height:1.55;display:flex;flex-direction:column;gap:7px}
+  .step .mini-card{background:#FBF9F3;border:1px solid #EFEADF;border-radius:8px;padding:7px 8px}
+  .step .mini-card b{font-size:10.5px;display:block}
+  .step .mini-card .s{font-size:9px;color:var(--muted);line-height:1.5;margin-top:1px}
+  .step .check{display:flex;align-items:center;gap:5px;font-size:9.5px;color:#3D6B52}
+  .step .check i{width:12px;height:12px;border-radius:50%;background:#D7ECDF;color:#0B6B4F;display:grid;place-items:center;font-size:7px;font-style:normal}
+  .step .map{height:62px;border-radius:8px;background:
+    radial-gradient(circle at 30% 40%,#DCEBE0 0 12px,rgba(220,235,224,0) 13px),
+    linear-gradient(120deg,#EDF1E9,#DCE7DD);position:relative;overflow:hidden;border:1px solid #E4E0D4}
+  .step .map::before,.step .map::after{content:"";position:absolute;background:#C7D7C9;border-radius:9px}
+  .step .map::before{left:-10px;right:30px;top:22px;height:3px;transform:rotate(-8deg)}
+  .step .map::after{left:40px;right:-10px;top:44px;height:2px;transform:rotate(6deg)}
+  .step .pin{position:absolute;left:42%;top:32%;width:9px;height:9px;border-radius:50% 50% 50% 0;background:#0B6B4F;transform:rotate(-45deg);box-shadow:0 0 0 4px rgba(11,107,79,.16);z-index:2}
+  .step .pulse{position:absolute;left:32%;top:20%;width:44px;height:44px;border-radius:50%;border:1px dashed #9BC4AC}
+  .step .foot{padding:8px 10px 10px;border-top:1px dashed #ECE7DA}
+  .step .foot .btn{width:100%;height:30px;font-size:10px}
+  .step .bar{display:flex;gap:3px;margin-top:6px}
+  .step .bar i{flex:1;height:3px;border-radius:2px;background:#DCE7DF}
+  .step .bar i.on{background:#0B6B4F}
+  .step .rate{display:flex;gap:3px;font-size:14px;color:#E7A93B;letter-spacing:2px}
+  .step .success{width:34px;height:34px;border-radius:50%;background:#D7ECDF;color:#0B6B4F;display:grid;place-items:center;font-size:16px;margin:4px auto}
+  .step .big{font-family:var(--serif);font-size:19px;text-align:center;line-height:1.2}
+  .step .big small{display:block;font-family:var(--sans);font-size:8.5px;color:var(--muted);margin-top:1px}
+  .step-note{display:flex;gap:10px;align-items:flex-start;background:#FBF9F3;border:1px solid #E9E3D5;border-radius:12px;padding:12px 14px;font-size:11.5px;color:#5D6862;line-height:1.7;margin-top:12px}
+
+  .zoom{position:fixed;inset:0;background:rgba(14,20,17,.72);backdrop-filter:blur(6px);z-index:100;display:none;align-items:center;justify-content:center;padding:26px}
+  .zoom.on{display:flex}
+  .zoom .phone{cursor:default;box-shadow:0 40px 90px -30px rgba(0,0,0,.7)}
+  .zoom .close{position:absolute;top:20px;right:24px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:20px;display:grid;place-items:center}
+  .zoom .zcap{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);color:rgba(255,255,255,.78);font-size:11.5px;white-space:nowrap}
+
+  footer{max-width:1240px;margin:0 auto;padding:34px 28px 46px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:18px;font-size:11.5px;color:var(--faint);flex-wrap:wrap}
+  footer b{color:var(--ink-2)}
+
+  @media (max-width:1180px){
+    .topbar .links{display:none}
+  }
+  @media (max-width:1240px){
+    .grid,.grid.four{grid-template-columns:repeat(2,375px)}
+    .flow5{grid-template-columns:repeat(5,minmax(190px,1fr));overflow-x:auto;padding-bottom:8px}
+    .intro{grid-template-columns:1fr;gap:24px}
+    .sec-head{flex-direction:column;align-items:flex-start;gap:8px}
+    .sec-head p{text-align:left}
+  }
+  @media (max-width:820px){
+    .grid,.grid.two,.grid.four{grid-template-columns:375px;justify-content:start;overflow-x:auto;padding-bottom:12px}
+    .topbar .links{display:none}
+    .gallery,.intro{padding-left:16px;padding-right:16px}
+    .flow5{grid-template-columns:repeat(5,220px)}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="brand-mark">九</div>
+      <div>健康大使 · 时间银行<small>READER APP · v6.2 → v6.4</small></div>
+    </div>
+    <nav class="links">
+      <a href="#s0">资讯</a>
+      <a href="#sA">0.5 发稿</a>
+      <a href="#sB">1.0 闭环</a>
+      <a href="#sC">社区</a>
+      <a href="#sD">懂康帝</a>
+      <a href="#sE">健康档案</a>
+      <a href="#sF">大使</a>
+      <a href="#sG">组件</a>
+      <a href="#sH">v6.2 增补</a>
+    </nav>
+    <div class="spacer"></div>
+    <span class="badge-top">57 屏 + 五屏流程 · 三色版标全覆盖</span>
+    <span class="badge-top warn">v6.4 改造 · 设计稿不接接口</span>
+  </div>
+</header>
+
+<main>
+  <section class="intro">
+    <div>
+      <div class="eyebrow">MINI PROGRAM · USER EXPERIENCE</div>
+      <h1>先学一条，<br>再陪一个人，<em>把时间记下来</em>。</h1>
+      <p>用户端设计覆盖 0.5 发稿版六页（新增 A6 发现搜集）、1.0 闭环十三页与 V2 七个扩展页：资讯与搜索、社区 UGC、懂康帝、健康档案、健康大使、时间银行、设置与合规。v6.2 增量补齐三本账（能力 / 时间 / 数据）、大使双方互评、微信实名、递减与继承、分佣收益与陪诊 V3 口径。<b>v6.4 改造</b>按四格骨架（学 / 行 / 合 / 一）给每屏加归属面包屑，把「碎片 → 元知识 → 元认知 → 元认知力 → 践行」五段链路放进首页 A2，并按「传播 → 发现搜集 → 陪学 → 陪考 → 陪训」固定动作顺序重排 0.5 区；三色版标覆盖 57 屏，E1–E13 整段灰标 V3。首页保留「学一条 / 陪一个人 / 记一次账」三段流，不放六宫格、不放商城、不放资讯瀑布流。</p>
+    </div>
+    <aside class="legend">
+      <h4>阅读说明</h4>
+      <div class="lg"><span class="sw" style="background:#07C160"></span>社区 / 大使 / 交易主色</div>
+      <div class="lg"><span class="sw" style="background:#1D4ED8"></span>懂康帝 · 判断力</div>
+      <div class="lg"><span class="sw" style="background:#0EA5A4"></span>健康档案 · 仅自己可见</div>
+      <div class="lg"><span class="sw" style="background:#B45309"></span>时间银行 · 存入/兑换/捐赠</div>
+      <div class="note">每块画板点击可放大查看。页面内容为示例数据，用于评审信息架构、视觉与关键交互，不代表真实接口返回。</div>
+      <div class="vlegend">
+        <span class="vl"><span class="vb v05">0.5</span>已可开发 · 实心绿角标</span>
+        <span class="vl"><span class="vb v10">1.0</span>本期做 · 描边金角标</span>
+        <span class="vl"><span class="vb v2">V2</span>不在本期 · 灰化虚线</span>
+        <span class="vl"><span class="vb v3">V3</span>E1–E13 整段灰标</span>
+      </div>
+      <div class="qlegend">
+        <span class="xue"><i></i>学（知）· 内容与判断力</span>
+        <span class="xing"><i></i>行（练）· 任务与陪伴</span>
+        <span class="he"><i></i>合 · 三本账与收益</span>
+        <span class="yi"><i></i>一 · 产品工具与设置</span>
+      </div>
+    </aside>
+  </section>
+
+  <section class="ordbar" id="act">
+    <div class="ob hot"><div class="on">01 · 传播</div><b>转一条 · 讲一句</b><span class="sm">A3 内容卡 / A4 发稿器 / A5 分享页 · 0.5</span></div>
+    <div class="ob hot"><div class="on">02 · 发现搜集</div><b>好文 / 榜样 / 秘笈</b><span class="sm">A6 · 署名授权后进待审 · 0.5</span></div>
+    <div class="ob"><div class="on">03 · 陪学</div><b>带 ①→③ 段</b><span class="sm">读卡 / 讲解 / 一测 / 错题重练</span></div>
+    <div class="ob"><div class="on">04 · 陪考</div><b>带 ③→④ 段</b><span class="sm">情景考核 / 错题清零 / 学历升级 · 1.0</span></div>
+    <div class="ob"><div class="on">05 · 陪训</div><b>带 ④→⑤ 段</b><span class="sm">21 天训练 / 打卡 / 复盘 · 1.0</span></div>
+  </section>
+
+  <div class="gallery" id="gallery"></div>
+</main>
+
+<footer>
+  <div><b>9:30 健康大使 · 时间银行 CMS v6.2</b> · 用户端设计稿（静态）</div>
+  <div>依据手册 1.7 / 26.4 / 27.8 / 29.6 / 31 / 32.4 / 32.5 · v6.4 改造 · 2026-12-04</div>
+</footer>
+
+<div class="zoom" id="zoom">
+  <button class="close" id="zoomClose" aria-label="关闭">×</button>
+  <div id="zoomBody"></div>
+  <div class="zcap" id="zoomCap"></div>
+</div>
+
+<script>
+/* ================== 图标 ================== */
+const I = {
+  home:'⌂', book:'▤', hand:'✋', user:'☺', bell:'♧', search:'⌕', plus:'＋', back:'‹',
+  heart:'♡', star:'☆', share:'↗', more:'···', loc:'⌖', clock:'◷', coin:'◉', check:'✓',
+  lock:'▣', camera:'▢', chev:'›', fire:'♨', gift:'⌘', chart:'▥', shield:'◆', arrow:'→'
+};
+const sb = (dark) => `<div class="sb"${dark?' style="color:#fff"':''}><span>9:41</span><span class="right"><span class="sig"><s></s><s></s><s></s><s></s></span><span class="wifi">5G</span><i></i></span></div>`;
+const nav = (title,{back=true,right='',dark=false,logo=false}={}) => `<div class="nv${dark?' dark':''}">${back?'<span class="back">‹</span>':''}${logo?'<span class="logo-mini">九</span>':''}<span class="ttl">${title}</span>${right?`<span class="right">${right}</span>`:''}</div>`;
+const tab = (active) => {
+  const items=[['home','首页'],['book','懂康帝'],['hand','大使'],['user','我的']];
+  return `<div class="tb">${items.map(([k,l])=>`<span class="ti${active===l?' on':''}"><span class="ic">${I[k]}</span>${l}${k==='user'?'<span class="red"></span>':''}</span>`).join('')}</div>`;
+};
+/* ===== v6.4 四格骨架 + 三色版标（全屏统一） ===== */
+const QUAD = {
+  xue:{label:'学', full:'学（知）'},
+  xing:{label:'行', full:'行（练）'},
+  he:{label:'合', full:'合（能力＋时间＋数据）'},
+  yi:{label:'一', full:'一（产品工具）'}
+};
+/* 逐屏归属：PPT 点名的屏按点名落格，其余按业务域就近归格 */
+const QUAD_MAP = {
+  A1:'yi', A2:'yi', A3:'xue', A4:'xue', A5:'xue', A6:'xue',
+  B1:'xing', B2:'xing', B4:'xing', B5:'yi', B6:'yi', B7:'he', B8:'he', B9:'he', B10:'xing',
+  C1:'xing', C2:'xing', C3:'xing', C4:'xing', C5:'xing', C6:'xing',
+  D1:'xue', D2:'xue', D3:'xue', D4:'xue', D5:'xue',
+  E1:'he', E2:'he', E3:'he', E4:'he', E5:'he', E6:'he', E7:'he', E8:'he', E9:'he', E10:'he', E11:'he', E12:'he', E13:'he',
+  F1:'xing', F2:'xing', F3:'xing',
+  G1:'yi', G2:'yi',
+  H1:'he', H2:'he', H3:'he', H4:'xing', H5:'yi', H6:'yi', H7:'he', H8:'he', H9:'xing'
+};
+/* v6.4 五段链路：逐屏段位标签（首页 A2 显示完整链路） */
+const STAGE = {
+  A2:'五段链路', A3:'② 元知识', A6:'② 元知识',
+  D1:'② 元知识', D2:'③ 元认知', D3:'③ 元认知', D4:'② 元知识', D5:'④ 元认知力',
+  B1:'⑤ 践行', B2:'⑤ 践行', B4:'⑤ 践行', B5:'⑤ 践行', B6:'⑤ 践行',
+  B7:'⑤ 践行', B8:'⑤ 践行', B9:'⑤ 践行', B10:'⑤ 践行', H4:'⑤ 践行'
+};
+const quadOf = (id) => {
+  const k = String(id);
+  if (QUAD_MAP[k]) return QUAD[QUAD_MAP[k]];
+  if (k.startsWith('0.')) return QUAD.xue;
+  const p = k.charAt(0);
+  return QUAD[{A:'yi',B:'xing',C:'xing',D:'xue',E:'he',F:'xing',G:'yi',H:'he'}[p]] || QUAD.yi;
+};
+const VER = {
+  v05:{key:'v05', label:'0.5', full:'0.5 · 已可开发'},
+  v10:{key:'v10', label:'1.0', full:'1.0 · 本期做'},
+  v2 :{key:'v2',  label:'V2',  full:'V2 · 不在本期'},
+  v3 :{key:'v3',  label:'V3',  full:'V3 · 不在本期'}
+};
+const verOf = (id) => {
+  const k = String(id);
+  if (/^A[1-6]$/.test(k)) return VER.v05;                                  // 0.5 已可开发
+  if (/^(B([1-9]|10)|D[1-5]|H[1-3])$/.test(k)) return VER.v10;             // 1.0 本期做
+  if (/^E([1-9]|1[0-3])$/.test(k)) return VER.v3;                          // E1–E13 整段灰标 V3
+  if (/^C[1-6]$/.test(k) || /^F[1-3]$/.test(k)) return VER.v2;             // V2 不在本期
+  if (k === 'H9') return VER.v3;                                           // 陪诊 V3
+  return VER.v10;                                                          // 0.x / G / H4–H8
+};
+const phone = (s,{theme='green',tabbar='',navDark=false}={}) => {
+  const q = quadOf(s.id), v = verOf(s.id), stage = STAGE[String(s.id)];
+  const noCrumb = s.id === 'A1' || s.id === 'A2'; // 入口页不重复面包屑
+  return `
+  <figure class="pcard st-${v.key}" data-title="${s.id} · ${s.title}">
+    <span class="ver-badge ${v.key}" title="${v.full}">${v.label}</span>
+    <figcaption class="cap"><span class="idx">${s.id}</span><span class="txt"><b>${s.title}${s.ver?`<span class="ver">${s.ver}</span>`:''}</b><span>${s.desc}</span></span></figcaption>
+    <div class="phone"><div class="screen" data-theme="${s.theme||theme}">
+      ${sb(navDark||s.navDark)}${s.nav||''}${noCrumb?'':`<div class="qcrumb q-${Object.keys(QUAD).find(k=>QUAD[k]===q)}"><span class="qdot"></span><b>${q.label}</b><span class="qsep">›</span><span class="qpage">${s.title}</span>${stage?`<span class="qstage">${stage}</span>`:''}<span class="qtag">${q.full}</span></div>`}<div class="body">${s.body}</div>${tabbar?tab(tabbar):''}
+    </div></div>
+  </figure>`;
+};
+
+/* ================== 通用内容片段 ================== */
+const disclaimer = (text='健康信息仅供参考，不能替代专业医疗建议。') => `<div class="disclaimer">${text}</div>`;
+const serviceCard = () => `<div class="card" style="background:#F0F9F1;border-color:#BFE6CE;position:relative">
+  <span class="tag" style="position:absolute;right:8px;top:8px">推广 · 服务</span>
+  <div class="row top"><div class="thumb cv-5" style="width:46px;height:46px"></div><div class="grow">
+    <b style="font-size:12.5px">社区陪诊 · 2 小时</b>
+    <div class="tiny muted mt4">持证陪诊员 · 含就医流程协助 · 平台投保</div>
+    <div class="row mt6"><span class="pill green">平台自营导流</span><span class="tiny faint">不参与广告频次</span></div>
+  </div></div>
+  <div class="row between mt8"><span class="tiny muted">郑州 · 金水区 · 3.2km</span><span class="btn xs soft" style="color:#0B6B4F">去查看 →</span></div>
+</div>`;
+const missionCard = (type='陪练',title='陪李阿姨小区快走 1 小时',meta='今天 16:30 · 金水区 · 1.2km',coin='144 分钟',tier='认证大使') => `<div class="card">
+  <div class="row between"><span class="pill ${type==='陪诊'?'red':type==='陪聊'?'green':type==='组局'?'rose':'amber'}">${type}</span><span class="tiny faint">${tier}</span></div>
+  <div class="ttl" style="font-size:13px;font-weight:650;margin-top:6px">${title}</div>
+  <div class="tiny muted mt4">${meta}</div>
+  <div class="row between mt8"><span class="tiny" style="color:#B45309;font-weight:650">◉ ${coin}</span><span class="btn xs soft">查看 →</span></div>
+</div>`;
+const rankRow = (n,name,score,me=false) => `<div class="row between" style="padding:7px 0;border-bottom:1px solid #F0ECE2;${me?'background:#FBF6E9;border-radius:8px;padding-left:7px;padding-right:7px':''}">
+  <span class="row"><b style="width:20px;color:${n<=3?'#B45309':'#7A847E'};font-family:var(--serif)">${n}</b><span class="avatar sm ${n===1?'gold':''}">${name.slice(0,1)}</span><span style="font-size:11.5px">${name}${me?' <span class="pill amber">我</span>':''}</span></span>
+  <span class="tiny" style="font-weight:650">${score}</span>
+</div>`;
+
+/* ================== 页面数据 ================== */
+const SECTIONS = [];
+
+/* ================= 0 · PGC 资讯（继承 v3/v4） ================= */
+SECTIONS.push({
+  id:'s0', no:'00 · PGC CONTENT', title:'资讯：从分类到正文',
+  desc:'继承 v3/v4 内容域并升级视觉。资讯不占 tabBar，从首页「学一条」、搜索与分享页进入；保留三级分类、广告位、服务卡与评论。',
+  theme:'green',
+  screens:[
+    {id:'0.1',title:'资讯频道 · 分类信息流',desc:'三级分类 + 编辑精选 + 广告位（第 3 位）/ 触底加载',nav:nav('养生资讯',{right:`<span class="ico">${I.search}</span>`}),body:`
+      <div class="hero-green" style="margin:0 -14px;border-radius:0 0 18px 18px">
+        <div class="row between" style="padding-top:4px"><span class="tiny" style="opacity:.78">内容中心 · 今日更新 8 条</span><span class="tiny" style="opacity:.78">立春 · 六九</span></div>
+        <div class="serif" style="font-size:22px;line-height:1.3;margin-top:9px">今天，先把作息<br>从「冬藏」调到「春生」</div>
+        <div class="tiny mt6" style="opacity:.8">3 分钟读完 · 出处 / 边界 / 反例齐全</div>
+        <div class="row mt12"><span class="btn sm" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3);color:#fff">开始阅读</span><span class="tiny" style="opacity:.72">编辑已审 · 版本 v2.3</span></div>
+      </div>
+      <div class="chips mt12"><span class="chip on">推荐</span><span class="chip">四季养生</span><span class="chip">体质调理</span><span class="chip">食疗药膳</span><span class="chip">日常起居</span><span class="chip">疾病预防</span></div>
+      <div class="row between mt10"><span class="pill green">春季 · 立春</span><span class="tiny faint">共 68 条 · 按发布时间</span></div>
+      <div class="card mt8">
+        <div class="row top"><div class="grow">
+          <div class="row"><span class="tag" style="background:#EAF4ED;color:#0B6B4F;border-color:#CFE6D9">置顶</span><span class="tiny faint">5 分钟</span></div>
+          <div class="ttl" style="font-size:13.5px;font-weight:700;line-height:1.45;margin-top:5px">立春之后，先把作息从「冬藏」调到「春生」</div>
+          <div class="sub clamp2" style="font-size:11px;color:#6F7A72;line-height:1.6;margin-top:3px">顺应节气并不玄：起床时间、日照暴露与晚餐时间，是三个最容易调整的杠杆。</div>
+          <div class="row mt6"><span class="pill">春季</span><span class="pill">立春</span><span class="pill">作息</span></div>
+        </div><div class="thumb cv-1"></div></div>
+        <div class="meta mt8"><span>四季养生 / 春季 / 立春</span><span class="dotsep">1.2 万阅读</span></div>
+      </div>
+      <div class="card mt8">
+        <div class="row top"><div class="grow">
+          <div class="ttl" style="font-size:13px;font-weight:650;line-height:1.45">雨水前后湿气重，饮食上先做减法</div>
+          <div class="sub clamp2" style="font-size:10.5px;color:#6F7A72;line-height:1.6;margin-top:3px">少一点甜腻与生冷，把主食和汤水的温度提上来；祛湿不等于猛喝凉茶。</div>
+          <div class="row mt6"><span class="pill">祛湿</span><span class="pill">饮食</span></div>
+        </div><div class="thumb cv-2"></div></div>
+        <div class="meta mt7"><span>6 分钟</span><span class="dotsep">8,420 阅读</span></div>
+      </div>
+      <div class="card mt8" style="background:#FBFAF5;border-style:dashed">
+        <div class="row between"><span class="tag">广告</span><span class="tiny faint">广告位 A3 · 频控 1/5</span></div>
+        <div class="row mt8"><div class="thumb cv-4" style="width:56px;height:56px"></div><div class="grow"><b style="font-size:12px">社区健康站 · 免费量血压</b><div class="tiny muted mt4">本周六 9:00–11:00 · 金水区 3 个站点</div></div></div>
+      </div>
+      <div class="card mt8">
+        <div class="row top"><div class="grow">
+          <div class="ttl" style="font-size:13px;font-weight:650;line-height:1.45">春困不是懒：三个信号提示你该补觉了</div>
+          <div class="sub clamp2" style="font-size:10.5px;color:#6F7A72;line-height:1.6;margin-top:3px">午后困倦、注意力涣散、情绪低落，出现两条以上就该调整睡眠窗口。</div>
+          <div class="row mt6"><span class="pill">春困</span><span class="pill">睡眠</span></div>
+        </div><div class="thumb cv-5"></div></div>
+        <div class="meta mt7"><span>4 分钟</span><span class="dotsep">5,106 阅读</span></div>
+      </div>
+      <div class="tiny faint center mt12" style="text-align:center">上拉加载更多 · 已加载 10 / 68</div>
+    `},
+    {id:'0.2',title:'资讯详情 · 正文与服务卡',desc:'内文广告、服务卡「推广·服务」角标、评论与固定免责条',nav:nav('',{right:`<span class="ico">${I.share}</span><span class="ico">${I.more}</span>`}),body:`
+      <div class="tiny faint">四季养生 / 春季 / 立春</div>
+      <div class="serif" style="font-size:22px;line-height:1.35;margin-top:6px">立春之后，先把作息从「冬藏」调到「春生」</div>
+      <div class="row mt8"><span class="avatar sm">林</span><span class="tiny muted">林知远 · 内容编辑</span><span class="tiny faint dotsep">已审 v2.3</span></div>
+      <div class="meta mt6"><span>5 分钟</span><span class="dotsep">1.2 万阅读</span><span class="dotsep">326 收藏</span></div>
+      <div class="cover cv-1 mt12" style="height:132px"><span class="cv-txt">把起床、日照与晚餐，当作三个可调的旋钮</span></div>
+      <p style="font-size:12.5px;line-height:1.9;margin-top:12px;color:#314039">立春不是一句口号。对多数人来说，真正能调整的是三个杠杆：起床时间、日照暴露、晚餐时间。它们共同决定睡眠窗口，而不是靠某一种「养生茶」。</p>
+      <p style="font-size:12.5px;line-height:1.9;margin-top:8px;color:#314039">判断自己是否「春困」，先看连续两周的睡眠日志，再看午后困倦、注意力与情绪三条信号，出现两条以上再考虑调整。</p>
+      <div class="card mt10" style="background:#FBFAF5;border-style:dashed">
+        <div class="row between"><span class="tag">广告</span><span class="tiny faint">正文内广告 · 不参与排序</span></div>
+        <div class="row mt7"><div class="thumb cv-3" style="width:50px;height:50px"></div><div class="grow"><b style="font-size:11.5px">9:30 健康大使训练营</b><div class="tiny muted mt3">7 天判断力入门 · 免费</div></div><span class="btn xs">了解</span></div>
+      </div>
+      <div class="sect-title"><b>文中服务</b><span>平台自营导流</span></div>
+      ${serviceCard()}
+      <div class="sect-title"><b>评论 26</b><span>已开启机审</span></div>
+      <div class="comment"><span class="avatar sm">王</span><div class="grow"><div class="cname">王阿姨 · 2 小时前</div><div class="ctext">原来春困不是懒，我先记一周睡眠看看。</div></div></div>
+      <div class="comment"><span class="avatar sm indigo">陈</span><div class="grow"><div class="cname">陈工 · 昨天</div><div class="ctext">出处和边界写得很清楚，比只给结论靠谱。</div></div></div>
+      <div class="fixed-bottom"><div class="row"><span class="actionbar" style="border:0;padding:0;background:transparent;flex:1"><span class="ai"><b>${I.heart}</b>收藏</span><span class="ai"><b>${I.share}</b>分享</span></span><span class="btn primary grow">写评论</span></div></div>
+      ${disclaimer()}
+    `},
+    {id:'0.3',title:'搜索 · 历史与结果高亮',desc:'搜索历史、每日热搜、关键词高亮与结果计数',nav:nav('',{back:true,right:'取消'}),body:`
+      <div class="row" style="background:#EFECE3;border-radius:11px;padding:8px 11px"><span class="faint">⌕</span><span style="font-size:12.5px">祛湿</span><span class="tiny faint" style="margin-left:auto">取消</span></div>
+      <div class="sect-title"><b>搜索历史</b><span>清空</span></div>
+      <div class="chips"><span class="chip">立春作息</span><span class="chip">祛湿</span><span class="chip">春困</span><span class="chip">养肝茶</span></div>
+      <div class="sect-title"><b>热门搜索</b><span>每日更新</span></div>
+      <div class="card flat">
+        <div class="row between" style="padding:4px 0"><span><b class="amber" style="margin-right:7px">1</b>春季祛湿</span><span class="tiny faint">↑ 12%</span></div>
+        <div class="row between" style="padding:4px 0"><span><b class="amber" style="margin-right:7px">2</b>养肝护眼</span><span class="tiny faint">↑ 8%</span></div>
+        <div class="row between" style="padding:4px 0"><span><b class="amber" style="margin-right:7px">3</b>春困怎么办</span><span class="tiny faint">—</span></div>
+        <div class="row between" style="padding:4px 0"><span><b class="faint" style="margin-right:7px">4</b>春季过敏</span><span class="tiny faint">↓ 3%</span></div>
+      </div>
+      <div class="tiny muted mt14">找到 <b class="strong">12</b> 条与「祛湿」相关的内容</div>
+      <div class="card mt8"><div class="ttl" style="font-size:13px;font-weight:650">雨水前后<em style="color:#B45309;font-style:normal">湿气</em>重，饮食上先做减法</div><div class="sub clamp2" style="font-size:10.5px;color:#6F7A72;line-height:1.6;margin-top:3px">少一点甜腻与生冷；<em style="color:#B45309;font-style:normal">祛湿</em>不等于猛喝凉茶。</div><div class="row mt6"><span class="pill">祛湿</span><span class="pill">春季</span></div></div>
+      <div class="card mt8"><div class="row top"><div class="grow"><div class="ttl" style="font-size:13px;font-weight:650">回南天家里<em style="color:#B45309;font-style:normal">湿</em>，先从这三处下手</div><div class="sub clamp2" style="font-size:10.5px;color:#6F7A72;line-height:1.6;margin-top:3px">地面、衣柜与卧室湿度，按顺序处理更省力。</div></div><div class="thumb cv-5"></div></div></div>
+      <div class="tiny faint center mt12" style="text-align:center">没有更多了 · 试试更短的关键词</div>
+    `},
+    {id:'0.4',title:'四态规范 · 骨架 / 空 / 失败 / 无更多',desc:'列表页统一四态，与资讯、任务、作品流共用',nav:nav('列表状态'),body:`
+      <div class="tiny faint mb6">① 骨架屏 · 首屏加载</div>
+      <div class="card flat"><div class="row"><div class="sk" style="width:72px;height:72px"></div><div class="grow"><div class="sk" style="height:12px;width:80%"></div><div class="sk mt8" style="height:10px;width:95%"></div><div class="sk mt6" style="height:10px;width:60%"></div></div></div><div class="sk mt8" style="height:10px;width:40%"></div></div>
+      <div class="sk mt8" style="height:64px"></div><div class="sk mt8" style="height:64px"></div>
+      <div class="divider"></div>
+      <div class="tiny faint mb6">② 空态 · 搜索无结果</div>
+      <div class="empty"><div class="ico">⌕</div><b>没有找到相关内容</b><p>换一个更短的关键词，或看看今日推荐。</p><span class="btn sm mt10">看看今日推荐</span></div>
+      <div class="divider"></div>
+      <div class="tiny faint mb6">③ 失败 · 网络异常可重试</div>
+      <div class="empty"><div class="ico">!</div><b>加载失败</b><p>网络开小差了，请检查后重试。</p><span class="btn sm primary mt10">重新加载</span></div>
+      <div class="divider"></div>
+      <div class="tiny faint mb6">④ 无更多 · 弱提示不做阻断</div>
+      <div class="tiny faint" style="text-align:center;padding:10px 0">— 已经到底了 · 明天再来看看 —</div>
+      <div class="toast" style="top:auto;bottom:86px">已保存到草稿箱</div>
+    `}
+  ]
+});
+
+/* ================= A · 0.5 发稿版 ================= */
+SECTIONS.push({
+  id:'sA', no:'A · 0.5 传播 / 发现搜集 / 陪学', title:'先传播，再发现搜集，然后陪学',
+  desc:'六页面：登录授权、首页三段流＋五段链路、内容卡、发稿器、发现搜集 A6、公开分享页。动作顺序固定为传播 → 发现搜集 → 陪学；0.5 不做时间币、任务、评价、账户与兑换（34.2.2）。',
+  theme:'green',
+  screens:[
+    {id:'A1',title:'登录 / 授权与身份',ver:'0.5',desc:'微信授权、隐私勾选、身份选择；保留「仅使用工具不建档」出口',navDark:true,nav:'',body:`
+      <div class="hero-green" style="margin:-44px -14px 0;padding:58px 20px 26px;border-radius:0 0 26px 26px">
+        <div class="row"><span class="logo-mini" style="width:34px;height:34px;font-size:15px;background:rgba(255,255,255,.18)">九</span><span class="tiny" style="opacity:.8">9:30 健康大使</span></div>
+        <div class="serif" style="font-size:28px;line-height:1.3;margin-top:18px">先学一条，<br>再陪一个人。</div>
+        <div class="tiny mt8" style="opacity:.8;line-height:1.7">健康判断力 · 陪伴时间银行<br>不诊疗、不卖药、不替代专业医疗建议</div>
+      </div>
+      <div class="card mt16">
+        <div class="row"><span class="avatar">微</span><div class="grow"><b style="font-size:13px">微信一键登录</b><div class="tiny muted mt3">仅获取昵称与头像，用于署名与身份展示</div></div><span class="btn sm primary">授权</span></div>
+        <div class="dashed mt12" style="padding-top:12px">
+          <div class="tiny muted mb6">选择你的身份（可随时切换）</div>
+          <div class="seg"><span class="on">体验者</span><span>健康大使</span><span>讲师型</span></div>
+          <div class="notice mt10"><span class="ni">i</span><span>健康大使需完成微信实名与认证；体验者可直接学、直接发稿。</span></div>
+        </div>
+        <div class="row mt14" style="align-items:flex-start"><span style="width:15px;height:15px;border-radius:4px;background:#0B6B4F;color:#fff;display:grid;place-items:center;font-size:9px;flex:none;margin-top:1px">✓</span><div class="tiny muted" style="line-height:1.7">我已阅读并同意 <b style="color:#0B6B4F">《用户协议》</b> 与 <b style="color:#0B6B4F">《隐私政策》</b>，知晓健康信息仅供参考。</div></div>
+        <button class="btn primary block mt12">登录并开始</button>
+        <div class="tiny center mt10" style="text-align:center;color:#0B6B4F">仅使用工具，不建立健康档案 →</div>
+      </div>
+      <div class="tiny faint center mt16" style="text-align:center;line-height:1.7">登录即表示你已年满 18 周岁<br>平台不提供诊疗、用药与代付服务</div>
+    `},
+    {id:'A2',title:'首页 · 一屏三段流（核心）',ver:'0.5',desc:'学一条 / 陪一个人 / 记一次账；同屏完成，不跳页',tabbar:'首页',nav:nav('',{back:false,right:`<span class="ico">${I.search}</span><span class="ico">${I.bell}</span>`}),body:`
+      <div class="row between" style="padding:4px 0 2px"><div><div class="tiny faint">下午好，林知远</div><div class="serif" style="font-size:20px;line-height:1.3">今天，先做一件小事</div></div><span class="avatar gold">林</span></div>
+      <div class="row between mt8"><span class="pill green">连续 5 天</span><span class="tiny faint">3 分钟首传播 · 已完成</span></div>
+
+      <div class="chain-mini mt8">
+        <div class="chain-mini-head"><b>我在第 ② 段 · 元知识</b><span>五段链路</span></div>
+        <div class="chain-mini-track">
+          <span class="done">① 碎片</span><span class="cur">② 元知识</span><span>③ 元认知</span><span>④ 元认知力</span><span>⑤ 践行</span>
+        </div>
+        <div class="tiny faint">陪学带你 ①→③ · 陪考 ③→④ · 陪训 ④→⑤</div>
+      </div>
+
+      <div class="sect-title"><b><span class="band q-xue"></span>① 学一条</b><span>3 分钟 · 2 题</span></div>
+      <div class="card" style="border-color:#DCE3FB;background:linear-gradient(150deg,#F5F7FF,#EEF2FF)">
+        <div class="row between"><span class="pill indigo">判断力 · 元知识</span><span class="tiny" style="color:#1D4ED8">今日一条</span></div>
+        <div class="serif" style="font-size:16px;line-height:1.45;margin-top:7px">体检报告上的「结节」，<br>先别急着下结论</div>
+        <div class="tiny muted mt5" style="line-height:1.6">看边界、看复查节奏，而不是只看一个词。</div>
+        <div class="row between mt10"><span class="row"><span class="progress" style="width:88px"><i style="width:0;background:#1D4ED8"></i></span><span class="tiny faint">0/2 题</span></span><span class="btn xs" style="background:#1D4ED8;color:#fff;border-color:#1D4ED8">开始 · 3 分钟</span></div>
+      </div>
+
+      <div class="sect-title"><b><span class="band q-xing"></span>② 陪一个人</b><span>附近 3 个 · 1.2km</span></div>
+      ${missionCard('陪学','陪李阿姨读一张内容卡','今天 15:00 · 金水区 · 800m','36 分钟','0.5 · 本期')}
+      <div class="mt8">${missionCard('陪练','陪李阿姨小区快走 1 小时','明天 09:30 · 金水区 · 1.2km','144 分钟','1.0 · 陪训')}</div>
+      <div class="tiny faint mt6">陪聊 / 陪游不在本期，放第二层；陪诊 V3。</div>
+      <div class="card mt8" style="border-style:dashed;background:#FBF9F3"><div class="row between"><span class="pill red">陪诊</span><span class="tiny faint">V3 专业版开放</span></div><div class="ttl" style="font-size:12.5px;font-weight:650;margin-top:5px">持证陪诊 · 需资质与平台投保</div><div class="tiny muted mt3">V1 / V2 暂不开放；V3 开放后可预约提醒。</div><div class="row between mt8"><span class="tiny faint">不提供诊疗 / 用药决定 / 代付</span><span class="btn xs soft">了解 V3 →</span></div></div>
+
+      <div class="sect-title"><b><span class="band q-he"></span>③ 记一次账</b><span>时间银行</span></div>
+      <div class="card" style="background:linear-gradient(150deg,#FFF8EC,#FBF0DF);border-color:#EFD9B8">
+        <div class="row between"><span class="pill amber">我的时间</span><span class="tiny" style="color:#B45309">去账户 →</span></div>
+        <div class="row mt8" style="align-items:flex-end;gap:3px"><span class="serif" style="font-size:30px;line-height:1;color:#8A3E07">12.5</span><span class="tiny" style="color:#B45309;padding-bottom:3px">小时 · 已存</span></div>
+        <div class="stat2 mt10"><div class="mini-stat" style="background:#fff"><div class="n amber">6.0<small class="tiny"> h</small></div><div class="k">可兑</div></div><div class="mini-stat" style="background:#fff"><div class="n rose">6.5<small class="tiny"> h</small></div><div class="k">已捐</div></div></div>
+        <div class="tiny mt8" style="color:#8A5A18">还差 2.5h 可兑「陪母亲聊 1 小时」 →</div>
+      </div>
+      <div class="tiny faint center mt12" style="text-align:center">今日已完成 1/3 · 明天继续</div>
+    `},
+    {id:'A3',title:'内容卡详情 · 三件套 + 一测',ver:'0.5',desc:'判断问题 → 要点 → 出处/边界/反例 → 测 2 题；固定免责条',nav:nav('',{right:`<span class="ico">${I.share}</span><span class="ico">${I.book}</span>`}),body:`
+      <div class="row"><span class="pill indigo">懂康帝 · 判断力</span><span class="tiny faint">元知识卡 · 3 分钟</span></div>
+      <div class="serif" style="font-size:22px;line-height:1.38;margin-top:8px">体检报告上的「结节」，先别急着下结论</div>
+      <div class="row mt8"><span class="avatar sm indigo">林</span><span class="tiny muted">林知远 · 认证讲师</span><span class="pill indigo">按 v2 元知识标准审核</span></div>
+      <div class="card mt12" style="background:#EEF2FF;border-color:#DCE3FB">
+        <div class="tiny" style="color:#1D4ED8;font-weight:700">先问自己</div>
+        <div style="font-size:12.5px;line-height:1.7;margin-top:4px">报告写「结节」时，我真正需要知道的是：大小、边界、随访节奏，还是某一个吓人的词？</div>
+      </div>
+      <div class="sect-title"><b>三条要点</b><span>先看判断，不看结论</span></div>
+      <div class="timeline">
+        <div class="tl"><div class="when">01 · 看描述</div><div class="what">大小、形态、边界、血流，比单个名词更有信息量。</div></div>
+        <div class="tl"><div class="when">02 · 看节奏</div><div class="what">医生建议的复查间隔，是判断风险的重要部分。</div></div>
+        <div class="tl"><div class="when">03 · 看自己</div><div class="what">年龄、家族史、既往史，决定同一条描述对你的意义。</div></div>
+      </div>
+      <div class="sect-title"><b>出处 / 边界 / 反例</b><span>缺一不可发布</span></div>
+      <div class="card flat mb8"><div class="row between"><b style="font-size:12px">出处</b><span class="pill gray">展开</span></div><div class="tiny muted mt4">《中国甲状腺结节超声评估指南》2023 · 第 3.2 节</div></div>
+      <div class="card flat mb8" style="background:#EFF6FF;border-color:#D8E5FA"><div class="row between"><b style="font-size:12px;color:#1D4ED8">边界</b><span class="pill gray">展开</span></div><div class="tiny mt4" style="color:#3D5683">不适用于已确诊肿瘤的随访决策；不替代医生面诊。</div></div>
+      <div class="card flat" style="background:#FFF9E8;border-color:#F0D9A8"><div class="row between"><b style="font-size:12px;color:#B45309">反例</b><span class="pill gray">展开</span></div><div class="tiny mt4" style="color:#7C6339">只看「结节」二字就自行购买保健品，或拒绝复查。</div></div>
+      <div class="card mt12" style="border-color:#DCE3FB;background:#F5F7FF">
+        <div class="row between"><div><b style="font-size:12.5px;color:#1D4ED8">测 2 题，看看会不会判断</b><div class="tiny muted mt3">答错不扣分，只给解析与出处</div></div><span class="btn sm" style="background:#1D4ED8;border-color:#1D4ED8;color:#fff">开始一测</span></div>
+      </div>
+      ${disclaimer('本卡为健康判断力训练内容，不构成诊断或治疗建议。')}
+    `},
+    {id:'A4',title:'发稿器 · 选卡 → 写一句 → 配图 → 发',ver:'0.5',desc:'传播型内容：一张卡 + 一句话，1 分钟发成；署名到区',nav:nav('发一条',{right:'草稿'}),body:`
+      <div class="tiny muted mb6">已选内容卡</div>
+      <div class="card" style="border-color:#DCE3FB;background:#F7F9FF">
+        <div class="row"><span class="thumb cv-3" style="width:42px;height:42px"></span><div class="grow"><b style="font-size:12px">体检报告上的「结节」，先别急着下结论</b><div class="tiny muted mt3">懂康帝 · 判断力 · 出处/边界/反例齐全</div></div><span class="tiny" style="color:#1D4ED8">更换</span></div>
+      </div>
+      <div class="sect-title"><b>写一句你的话</b><span>≤80 字</span></div>
+      <textarea class="textarea" rows="4" placeholder="例如：我把这条转给爸妈，先学会看边界，再决定要不要复查。">我妈体检也写了结节。先把「大小、边界、复查节奏」看明白，比只看两个字有用。</textarea>
+      <div class="row between mt4"><span class="tiny faint">0/80</span><span class="tiny faint">仅纯文本 · 不支持链接</span></div>
+      <div class="sect-title"><b>配图</b><span>≤3 张 · 可跳过</span></div>
+      <div class="row" style="gap:7px">
+        <div class="cover cv-1" style="width:74px;height:74px"></div>
+        <div class="card flat" style="width:74px;height:74px;display:grid;place-items:center;border-style:dashed;color:#9AA39C;font-size:10px;text-align:center">＋<br>添加</div>
+        <div class="card flat" style="width:74px;height:74px;display:grid;place-items:center;border-style:dashed;color:#9AA39C;font-size:10px;text-align:center">＋<br>添加</div>
+      </div>
+      <div class="card mt12" style="background:#FBF9F3">
+        <div class="kv"><span class="k">署名</span><span class="v">健康大使 · 郑州 · 金水</span></div>
+        <div class="kv"><span class="k">可见范围</span><span class="v">公开 · 免登录可看全文</span></div>
+        <div class="kv"><span class="k">发布后</span><span class="v">机审 → 公开页 → 计入传播值</span></div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>发布即生成公开分享页；署名只到区，不展示街道与联系方式。禁止改成疗效宣称。</span></div>
+      <div class="fixed-bottom"><button class="btn primary block">发布并生成分享页</button><div class="tiny faint center mt6" style="text-align:center">发布前会做禁言 / 频控 / 词表预检</div></div>
+    `},
+    {id:'A5',title:'分享页 · 免登录可看全文',ver:'0.5',desc:'公开渲染、署名到区、阅读/转发计数、打开小程序 CTA',nav:nav('',{back:false,logo:true,right:'<span class="btn xs primary">打开小程序</span>'}),body:`
+      <div class="row between"><span class="pill green">公开分享页 · 免登录</span><span class="tiny faint">来源可查</span></div>
+      <div class="serif" style="font-size:21px;line-height:1.4;margin-top:9px">体检报告上的「结节」，<br>先别急着下结论</div>
+      <div class="row mt8"><span class="avatar sm">王</span><div><div class="tiny" style="font-weight:650">王大勇</div><div class="tiny faint">健康大使 · 郑州 · 金水</div></div><span class="pill green" style="margin-left:auto">认证大使</span></div>
+      <div class="card mt12" style="background:#F7F9FF;border-color:#DCE3FB">
+        <div class="tiny" style="color:#1D4ED8;font-weight:700">他写的一句话</div>
+        <div style="font-size:12.5px;line-height:1.75;margin-top:4px">我妈体检也写了结节。先把「大小、边界、复查节奏」看明白，比只看两个字有用。</div>
+      </div>
+      <div class="cover cv-3 mt10" style="height:106px"><span class="cv-txt">判断力，不是背结论</span></div>
+      <div class="sect-title"><b>内容卡全文</b><span>3 分钟</span></div>
+      <p style="font-size:12px;line-height:1.85;color:#314039">报告写「结节」时，真正需要知道的是大小、形态、边界、血流与随访节奏，而不是某一个吓人的词。</p>
+      <div class="card flat mt8" style="background:#F7F8FA"><div class="tiny" style="font-weight:700">出处</div><div class="tiny muted mt3">《中国甲状腺结节超声评估指南》2023 · 第 3.2 节</div></div>
+      <div class="card flat mt6" style="background:#EFF6FF;border-color:#D8E5FA"><div class="tiny" style="color:#1D4ED8;font-weight:700">边界</div><div class="tiny mt3" style="color:#3D5683">不适用于已确诊肿瘤的随访决策；不替代医生面诊。</div></div>
+      <div class="card flat mt6" style="background:#FFF9E8;border-color:#F0D9A8"><div class="tiny" style="color:#B45309;font-weight:700">反例</div><div class="tiny mt3" style="color:#7C6339">只看「结节」二字就自行购买保健品，或拒绝复查。</div></div>
+      <div class="row between mt12" style="border-top:1px dashed #E2DCCD;padding-top:10px"><span class="tiny muted">阅读 <b class="strong">1,286</b></span><span class="tiny muted">转发 <b class="strong">92</b></span><span class="tiny muted">来源 <b class="strong">王大勇</b></span></div>
+      <div class="card mt10" style="background:linear-gradient(150deg,#0B6B4F,#128263);color:#fff;border:0">
+        <div class="row between"><div><b style="font-size:13px">你也想学一条？</b><div class="tiny mt3" style="opacity:.78">每天 3 分钟，练健康判断力</div></div><span class="btn sm" style="background:#fff;color:#0B6B4F;border-color:#fff">打开小程序</span></div>
+      </div>
+      ${disclaimer('本页为公开健康信息，仅供参考，不构成诊断或治疗建议。')}
+    `},
+    {id:'A6',title:'发现搜集 · 好文 / 榜样 / 秘笈',ver:'0.5',desc:'推荐身边的好文、榜样、秘笈；署名授权后提交进待审，审核通过才成为内容卡候选（0.5 轻量版）',nav:nav('发现搜集',{right:'我的提交'}),body:`
+      <div class="card" style="background:linear-gradient(150deg,#F5F7FF,#EEF2FF);border-color:#DCE3FB">
+        <div class="row between"><span class="pill indigo">发现搜集 · 0.5 轻量版</span><span class="tiny faint">第 ② 段 · 元知识候选</span></div>
+        <div class="serif" style="font-size:17px;line-height:1.45;margin-top:7px">把身边人的<br>「怎么练成的」挖出来</div>
+        <div class="tiny muted mt5">好文、榜样、秘笈都可以推荐；署名授权后提交，审核通过才成为内容卡候选。</div>
+      </div>
+      <div class="chips mt10"><span class="chip on">推荐好文</span><span class="chip">推荐榜样</span><span class="chip">推荐秘笈</span></div>
+      <div class="card mt8">
+        <div class="kv"><span class="k">类型</span><span class="v">好文</span></div>
+        <div class="kv"><span class="k">标题</span><span class="v">我妈用 21 天把晚饭提前了 1 小时</span></div>
+        <div class="kv"><span class="k">来源</span><span class="v">公众号文章 · 粘贴链接</span></div>
+        <div class="kv"><span class="k">推荐理由</span><span class="v">有步骤、有失败记录，不是只给结论</span></div>
+      </div>
+      <div class="card mt8" style="background:#FBF9F3;border-style:dashed">
+        <div class="row between"><b style="font-size:11.5px">署名授权</b><span class="pill green">已获本人同意</span></div>
+        <div class="tiny muted mt4">仅用于内容卡候选与署名展示，不采集联系方式；可随时撤回。</div>
+      </div>
+      <button class="btn primary block mt10">提交进待审</button>
+      <div class="sect-title"><b>我的提交</b><span>审核后入库</span></div>
+      <div class="card flat">
+        <div class="row between" style="padding:5px 0"><span class="tiny">待审 · 榜样「张叔的晨走法」</span><span class="pill amber">待审</span></div>
+        <div class="row between" style="padding:5px 0"><span class="tiny">已采纳 · 好文「晚饭提前 1 小时」</span><span class="pill green">已成候选</span></div>
+        <div class="row between" style="padding:5px 0"><span class="tiny">未通过 · 秘笈「三天断食」</span><span class="pill gray">缺出处</span></div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>发现搜集只做推荐与授权，不直接对外发布；审核通过后进入内容卡候选池。0.5 轻量版不含积分与排行。</span></div>
+    `}
+  ]
+});
+/* ================= B · 1.0 闭环 ================= */
+SECTIONS.push({
+  id:'sB', no:'B · 1.0 闭环', title:'任务：从附近到接单',
+  desc:'任务广场按类型 / 距离 / 时长筛选；详情展示时间币计算、资质要求与三层服务边界。发布器五屏见下一段。',
+  theme:'green',
+  screens:[
+    {id:'B1',title:'任务列表 · 任务广场',desc:'附近任务、类型筛选、剩余名额与时间币',tabbar:'大使',nav:nav('任务广场',{back:true,right:`<span class="ico">${I.search}</span>`}),body:`
+      <div class="row between"><div><div class="tiny faint">郑州市金水区</div><div class="serif" style="font-size:20px">附近 12 个任务</div></div><span class="pill green">本周已陪 3 次</span></div>
+      <div class="chips mt10"><span class="chip on">全部</span><span class="chip">陪学</span><span class="chip">陪练</span><span class="chip">陪聊</span><span class="chip">陪游 · V2</span><span class="chip">陪诊 · V3</span><span class="chip">组局</span></div>
+      <div class="card mt8" style="background:#FBF9F3;border-color:#EFEADF">
+        <div class="row between"><b style="font-size:11.5px">陪伴边界</b><span class="tiny faint">本期只做陪学；陪训 1.0；陪聊/陪游第二层；陪诊 V3</span></div>
+        <div class="row wrap mt6" style="gap:5px">
+          <span class="pill green">第一层 · 陪学（本期）/ 陪练（1.0）</span>
+          <span class="pill amber">第二层 · 陪聊 / 陪游（不在本期）</span>
+          <span class="pill red">V3 · 陪诊（不在本期 · 资质 + 投保）</span>
+        </div>
+      </div>
+      <div class="row mt8" style="gap:6px"><span class="pill">≤3km</span><span class="pill">今天</span><span class="pill">剩余名额</span><span class="tiny faint" style="margin-left:auto">按距离</span></div>
+      ${missionCard('陪聊','陪张叔叔聊 30 分钟','今天 15:00 · 金水区 · 800m','36 分钟','第二层 · 不在本期')}
+      <div class="mt8">${missionCard('陪练','陪李阿姨小区快走 1 小时','明天 09:30 · 金水区 · 1.2km','144 分钟','认证大使')}</div>
+      <div class="mt8">${missionCard('组局','周六广场舞 5 分钟拉伸教学','周六 08:00 · 文化路 · 2.4km','120 分钟','金牌大使')}</div>
+      <div class="card mt8" style="border-style:dashed;background:#FBF9F3">
+        <div class="row between"><span class="pill red">陪诊</span><span class="tiny faint">V3 开放 · 需资质 + 平台投保</span></div>
+        <div class="ttl" style="font-size:12.5px;font-weight:650;margin-top:5px">陪王阿姨复诊 · 半天</div>
+        <div class="tiny muted mt3">郑大一附院 · 3.2km · V1 / V2 不返回该类型</div>
+        <div class="row between mt8"><span class="tiny" style="color:#B45309;font-weight:650">◉ 360 分钟</span><span class="btn xs" style="background:#F3F4F2;color:#9AA39C;border-color:#E8E9E5">V3 开放后接单</span></div>
+      </div>
+      <div class="card mt8" style="border-left:3px solid #DB2777">
+        <div class="row between"><span class="pill rose">挑战</span><span class="tiny faint">3 人小队 · 还差 1 人</span></div>
+        <div class="ttl" style="font-size:12.5px;font-weight:650;margin-top:5px">7 天早睡挑战 · 家庭 PK</div>
+        <div class="tiny muted mt3">连续 7 天 23:00 前入睡，小队共享进度。</div>
+      </div>
+    `},
+    {id:'B2',title:'任务详情 · 接单前',desc:'服务谁、时长、时间币公式、资质与边界提示',navDark:true,nav:nav('',{right:`<span class="ico">${I.share}</span><span class="ico">${I.more}</span>`}),body:`
+      <div class="hero-green" style="margin:-44px -14px 0;padding:54px 16px 20px;border-radius:0 0 22px 22px">
+        <div class="row"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">陪练 · 免认证</span><span class="tiny" style="opacity:.75">明天 09:30</span></div>
+        <div class="serif" style="font-size:23px;line-height:1.35;margin-top:8px">陪李阿姨<br>小区快走 1 小时</div>
+        <div class="tiny mt6" style="opacity:.8">金水区 · 花园路社区 · 1.2km</div>
+        <div class="row mt12"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">7 维：动</span><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">泛化层 · 健康生活</span></div>
+      </div>
+      <div class="card mt12">
+        <div class="row"><span class="avatar">李</span><div class="grow"><b style="font-size:12.5px">李阿姨 · 62 岁</b><div class="tiny muted mt3">已服务 8 次 · 偏好慢走 · 不展示联系方式</div></div><span class="pill green">老用户</span></div>
+        <div class="divider"></div>
+        <div class="kv-card">
+          <div class="mini-stat"><div class="n">1.0<small class="tiny"> h</small></div><div class="k">计划时长</div></div>
+          <div class="mini-stat"><div class="n amber">144<small class="tiny"> 分钟</small></div><div class="k">预计入账</div></div>
+          <div class="mini-stat"><div class="n">1.2<small class="tiny"> km</small></div><div class="k">距离</div></div>
+          <div class="mini-stat"><div class="n">2<small class="tiny"> 人</small></div><div class="k">剩余名额</div></div>
+        </div>
+      </div>
+      <div class="card mt10" style="background:#FBF0DF;border-color:#EFD9B8">
+        <div class="row between"><b style="font-size:12px;color:#8A3E07">时间币怎么算</b><span class="pill amber">服务端计算</span></div>
+        <div class="tiny mt5" style="color:#7C6339;line-height:1.7">基础 120 分钟 × 服务难度 1.2（陪练）× 大使梯队 1.0（体验者）= <b>144 分钟</b></div>
+        <div class="tiny mt3" style="color:#9A7B4A">前端只展示，不传值；入账以账本为准。</div>
+      </div>
+      <div class="sect-title"><b>服务边界</b><span>平台硬规则</span></div>
+      <div class="card flat" style="background:#EDF7F1;border-color:#CFE7D9"><div class="tiny" style="color:#3D6B52"><b>第一层 · 陪学 / 陪练</b> · 本期可做；0.5 只做「陪学＝发稿转发」</div></div>
+      <div class="card flat mt6" style="background:#FBF6E9;border-color:#EBD9B8"><div class="tiny" style="color:#7C6339"><b>第二层 · 陪聊 / 陪游</b> · 不在本期；特殊人群（独居 / 高龄 / 术后 / 异地子女）</div></div>
+      <div class="card flat mt6" style="background:#FFF6F6;border-color:#F4D2D2"><div class="tiny" style="color:#9C3B3B"><b>V3 · 陪诊</b> · 需资质 + 平台投保；不诊疗、不做护理操作、不做用药决定、不代付担保</div></div>
+      <div class="notice mt10"><span class="ni">!</span><span>到场需在 500m 内打卡；停留覆盖率 ≥80% 正常入账，50%–80% 降级，&lt;50% 转人审。</span></div>
+      <div class="fixed-bottom"><div class="row"><span class="btn ghost" style="width:88px">收藏</span><button class="btn primary grow">接这个任务</button></div></div>
+    `}
+  ]
+});
+
+/* 五屏流程 */
+SECTIONS.push({
+  id:'sB3', no:'B3 · 陪伴发布器', title:'五屏 90 秒：接 → 到 → 写 → 评 → 发',
+  desc:'发布与入账同一个动作。定位、停留覆盖率、对方确认、异常抽查四校验点在流程内即时反馈。',
+  flow:`
+    <div class="flow-band"><span class="qdot"></span><b>行（练）</b><span>›</span><span>陪伴发布器五屏</span><span>›</span><span>⑤ 践行</span><span class="qtag">1.0 · 本期做</span></div>
+    <div class="flow5">
+      <div class="step">
+        <div class="top"><div class="n">STEP 01</div><b>接</b><p>选任务或自己发起</p></div>
+        <div class="in">
+          <div class="mini-card"><b>陪李阿姨快走</b><div class="s">明天 09:30 · 1.2km</div></div>
+          <div class="mini-card"><b>自己发起</b><div class="s">先选层级：陪学（本期）；陪练（1.0）；陪聊 / 陪游（第二层 · 不在本期）；陪诊（V3）</div></div>
+          <div class="row between"><span class="pill amber">◉ 144 分钟</span><span class="tiny faint">免认证</span></div>
+          <div class="notice" style="padding:6px 7px;font-size:8.5px"><span class="ni">i</span><span>陪诊需资质 + 保单</span></div>
+          <div style="margin-top:auto"><div class="bar"><i class="on"></i><i></i><i></i><i></i><i></i></div><div class="foot" style="padding:7px 0 0;border:0"><span class="btn primary">接单</span></div></div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="top"><div class="n">STEP 02</div><b>到</b><p>定位打卡，计时开始</p></div>
+        <div class="in">
+          <div class="map"><span class="pulse"></span><span class="pin"></span></div>
+          <div class="row between"><span class="tiny">距打卡点 <b>180m</b></span><span class="pill green">≤500m</span></div>
+          <div class="mini-card"><b>09:28 已到场</b><div class="s">计时 00:00:00 开始</div></div>
+          <div class="check"><i>✓</i>定位校验通过</div>
+          <div style="margin-top:auto"><div class="bar"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div><div class="foot" style="padding:7px 0 0;border:0"><span class="btn primary">打卡到场</span></div></div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="top"><div class="n">STEP 03</div><b>写</b><p>一句话 + 1 张照片</p></div>
+        <div class="in">
+          <div class="row wrap" style="gap:4px"><span class="pill green">今天陪…</span><span class="pill green">她走了…</span><span class="pill green">我观察到…</span></div>
+          <div class="mini-card" style="min-height:62px"><div class="s">今天陪李阿姨绕小区走了两圈，中途歇了 3 次，她说膝盖比上周轻松。</div></div>
+          <div class="row between"><span class="tiny faint">32/200 字</span><span class="pill gray">照片可打码</span></div>
+          <div class="row"><div class="cover cv-1" style="width:46px;height:46px"></div><div class="mini-card grow"><b>已选 1 张</b><div class="s">人脸自动打码 · 仅 cloud://</div></div></div>
+          <div style="margin-top:auto"><div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div><div class="foot" style="padding:7px 0 0;border:0"><span class="btn primary">保存并交付</span></div></div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="top"><div class="n">STEP 04</div><b>评</b><p>对方确认 + 1–5 星</p></div>
+        <div class="in">
+          <div class="mini-card"><b>请李阿姨确认</b><div class="s">「已接受服务」+ 评分，确认后入账</div></div>
+          <div class="row center" style="justify-content:center;padding:6px 0"><span class="rate">★★★★★</span></div>
+          <div class="check"><i>✓</i>实际时长 1.2h · 覆盖率 120%</div>
+          <div class="row"><span class="pill green">定位通过</span><span class="pill green">时长通过</span></div>
+          <div class="notice" style="padding:6px 7px;font-size:8.5px"><span class="ni">i</span><span>48h 未评自动入账，标 autoSettled 进抽查池</span></div>
+          <div style="margin-top:auto"><div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><div class="foot" style="padding:7px 0 0;border:0"><span class="btn primary">请对方确认</span></div></div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="top"><div class="n">STEP 05</div><b>发</b><p>发布 + 入账同一动作</p></div>
+        <div class="in">
+          <div class="success">✓</div>
+          <div class="big">+2.4h<small>时间已入账 · 一半捐拆分完成</small></div>
+          <div class="mini-card"><b>已发布到作品流</b><div class="s">同步大使圈 · 可一键转朋友圈</div></div>
+          <div class="check"><i>✓</i>账本借贷成对 · 哈希链已续</div>
+          <div class="row" style="gap:5px"><span class="pill green">作品</span><span class="pill green">圈子</span><span class="pill green">朋友圈</span></div>
+          <div style="margin-top:auto"><div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="foot" style="padding:7px 0 0;border:0"><span class="btn primary">查看我的作品</span></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="step-note"><span style="font-size:16px">!</span><div><b>四校验点已内嵌到流程</b>：① 打卡点 ≤500m；② 停留覆盖率 ≥80%（50%–80% 降级、&lt;50% 转人审）；③ 对方确认才入账（48h 例外标 <span class="pill amber">autoSettled</span>）；④ 同一对用户 7 天 &gt;3 单或单次 &gt;6h 转人工复核。四者任一不达，不进入 settled。</div></div>
+    <div class="sect-title" style="margin-top:18px"><b>发布器失败态 · 四张必须有</b><span>缺一不交付</span></div>
+    <div class="fail-grid">
+      <div class="fail-card"><div class="ft">定位超 500m</div><div class="fb">离任务点 1.2km，先到附近再打卡</div><div class="fa">重新定位 / 申请人工</div></div>
+      <div class="fail-card"><div class="ft">停留不足 80%</div><div class="fb">只记 12 分钟，满 30 分钟才入账</div><div class="fa">降级入账 / 补足时长</div></div>
+      <div class="fail-card"><div class="ft">48h 未确认</div><div class="fb">未确认，按规则自动入账，可申诉</div><div class="fa">autoSettled · 进抽查池</div></div>
+      <div class="fail-card"><div class="ft">异常转人工</div><div class="fb">需人工复核，2 小时内出结果</div><div class="fa">冻结入账 · 复核通过再放行</div></div>
+    </div>
+    <div class="sect-title" style="margin-top:18px"><b>陪学 / 陪考 / 陪训 / 发布 · 四张失败态</b><span>v6.4 指令验收</span></div>
+    <div class="fail-grid">
+      <div class="fail-card"><div class="ft">陪学 · 一测未过</div><div class="fb">再读一遍，3 分钟后再测</div><div class="fa">错题保留 · 不扣分 · 可重测</div></div>
+      <div class="fail-card"><div class="ft">陪考 · 考核未过</div><div class="fb">差 2 分，错题已入重练</div><div class="fa">7 天后可再考 · 学历不降级</div></div>
+      <div class="fail-card"><div class="ft">陪训 · 打卡中断</div><div class="fb">断 2 天，补 10 分钟也算</div><div class="fa">连续天数保留 · 补卡计入</div></div>
+      <div class="fail-card"><div class="ft">发布 · 定位超 500m</div><div class="fb">距 1.2km，先到附近</div><div class="fa">重新定位 / 申请人工</div></div>
+    </div>
+  `
+});
+
+SECTIONS.push({
+  id:'sB4', no:'B4 · 作品与我的', title:'作品是凭证，我的页是身份页',
+  desc:'作品详情承载图文、数据卡与互动；「我的」按 PPT 第九页口径改为身份页，个人主页并入第二 Tab。',
+  theme:'green',
+  screens:[
+    {id:'B4',title:'作品详情 · 陪伴记录',desc:'图文、数据卡、赞评分享与相关任务',nav:nav('作品',{right:`<span class="ico">${I.share}</span><span class="ico">${I.more}</span>`}),body:`
+      <div class="row"><span class="avatar sm">王</span><div class="grow"><div class="tiny" style="font-weight:650">王大勇 <span class="pill green">金牌大使</span></div><div class="tiny faint">郑州 · 金水 · 昨天 09:30</div></div><span class="pill">陪练</span></div>
+      <div class="serif" style="font-size:18px;line-height:1.5;margin-top:10px">今天陪李阿姨绕小区走了两圈，中途歇了 3 次，她说膝盖比上周轻松。</div>
+      <div class="cover cv-1 mt10" style="height:178px"><span class="cv-txt">花园路社区 · 09:30–10:42</span></div>
+      <div class="card mt10">
+        <div class="row between"><span class="tiny muted">本次入账</span><span class="tiny faint">账本哈希 0x8f…a2</span></div>
+        <div class="row mt6" style="align-items:flex-end;gap:3px"><span class="serif" style="font-size:30px;line-height:1;color:#8A3E07">2.4</span><span class="tiny" style="color:#B45309;padding-bottom:3px">小时</span></div>
+        <div class="stat4 mt10" style="color:#314039">
+          <div class="s"><div class="n">1.2h</div><div class="k" style="color:#9AA39C">实际时长</div></div>
+          <div class="s"><div class="n">120%</div><div class="k" style="color:#9AA39C">停留覆盖</div></div>
+          <div class="s"><div class="n">5.0</div><div class="k" style="color:#9AA39C">评价</div></div>
+          <div class="s"><div class="n">128</div><div class="k" style="color:#9AA39C">浏览</div></div>
+        </div>
+      </div>
+      <div class="row between mt10"><span class="row"><span class="pill green">✓ 定位通过</span><span class="pill green">✓ 对方确认</span></span><span class="tiny faint">已一半捐 1.2h</span></div>
+      <div class="card mt10" style="background:#FBF9F3">
+        <div class="row"><span class="avatar sm">李</span><div class="grow"><div class="tiny" style="font-weight:650">李阿姨 · 已接受服务</div><div class="tiny" style="color:#E7A93B">★★★★★</div><div class="tiny muted mt2">走得很稳，下次还约。</div></div></div>
+      </div>
+      <div class="actionbar mt10" style="border:0;background:transparent;padding:0">
+        <span class="ai"><b>${I.heart}</b>32</span><span class="ai"><b>♡</b>收藏</span><span class="ai"><b>${I.share}</b>分享</span><span class="btn primary grow">转朋友圈</span>
+      </div>
+      <div class="sect-title"><b>相关任务</b><span>同圈子</span></div>
+      ${missionCard('陪聊','陪张叔叔聊 30 分钟','今天 15:00 · 800m','36 分钟','体验者')}
+    `},
+    {id:'B5',title:'我的 · 身份页（第一 Tab）',desc:'昵称 + 梯队徽章 + 贡献值 + 陪伴小时；三本账入口 + 四入口与数据授权行',tabbar:'我的',navDark:true,nav:nav('',{back:false,right:`<span class="ico" style="color:#fff">${I.bell}</span>`}),body:`
+      <div class="hero-green" style="margin:-44px -14px 0;padding:54px 16px 22px;border-radius:0 0 24px 24px">
+        <div class="row"><span class="avatar lg gold">王</span><div class="grow"><div class="serif" style="font-size:19px">王大勇</div><div class="row mt4"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">金牌大使</span><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">小学 · 健康学历</span></div></div><span class="tiny" style="opacity:.7">编辑</span></div>
+        <div class="stat4 mt14">
+          <div class="s"><div class="n">36.5</div><div class="k">陪伴小时</div></div>
+          <div class="s"><div class="n">1,280</div><div class="k">贡献值</div></div>
+          <div class="s"><div class="n">4.9</div><div class="k">评价</div></div>
+          <div class="s"><div class="n">18</div><div class="k">带人</div></div>
+        </div>
+      </div>
+      <div class="card mt14" style="padding:0;overflow:hidden">
+        <div class="row between" style="padding:10px 14px;border-bottom:1px solid #EFEADF"><b style="font-size:12px">三本账</b><span class="tiny faint">跨账只读不写 ›</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr">
+          <div style="padding:12px 8px;border-right:1px solid #EFEADF;text-align:center"><div style="font-size:15px">◆</div><b class="tiny">能力账</b><div class="tiny muted mt2">小学 · 6/7 维</div></div>
+          <div style="padding:12px 8px;border-right:1px solid #EFEADF;text-align:center"><div style="font-size:15px">◷</div><b class="tiny">时间账</b><div class="tiny muted mt2">可兑 6.0h</div></div>
+          <div style="padding:12px 8px;text-align:center"><div style="font-size:15px">▣</div><b class="tiny">数据账</b><div class="tiny muted mt2">完成度 68%</div></div>
+        </div>
+      </div>
+      <div class="card mt10" style="padding:0;overflow:hidden">
+        <div style="display:grid;grid-template-columns:1fr 1fr">
+          <div style="padding:13px 14px;border-right:1px solid #EFEADF;border-bottom:1px solid #EFEADF"><div style="font-size:15px">▤</div><b style="font-size:12.5px">我的作品</b><div class="tiny muted mt2">24 条 · 1.2 万浏览</div></div>
+          <div style="padding:13px 14px;border-bottom:1px solid #EFEADF"><div style="font-size:15px">◆</div><b style="font-size:12.5px">认证与等级</b><div class="tiny muted mt2">讲师中级 · 陪诊 V3</div></div>
+          <div style="padding:13px 14px;border-right:1px solid #EFEADF"><div style="font-size:15px">¥</div><b style="font-size:12.5px">我的收益</b><div class="tiny muted mt2">课程 / 服务分成</div></div>
+          <div style="padding:13px 14px"><div style="font-size:15px">⌘</div><b style="font-size:12.5px">我的贡献与捐赠</b><div class="tiny muted mt2">捐赠 6.5h · 榜单 18 名</div></div>
+        </div>
+      </div>
+      <div class="card mt10" style="background:#EFF6F4;border-color:#D2E8E2">
+        <div class="row between"><div><b style="font-size:12px;color:#0A6F6E">数据授权 · 可撤回 · 可导出</b><div class="tiny mt3" style="color:#4A7D78">健康档案与行为数据合并入口</div></div><span class="pill teal">隐私中心 →</span></div>
+      </div>
+      <div class="card mt10" style="padding:2px 12px">
+        <div class="item between"><span class="row"><span class="faint">${I.bell}</span><span style="font-size:12.5px">消息中心</span></span><span class="tiny faint">2 条未读 ›</span></div>
+        <div class="item between"><span class="row"><span class="faint">◆</span><span style="font-size:12.5px">认证与等级</span></span><span class="tiny faint">›</span></div>
+        <div class="item between" style="border-bottom:0"><span class="row"><span class="faint">⚙</span><span style="font-size:12.5px">设置与合规</span></span><span class="tiny faint">›</span></div>
+      </div>
+      <div class="tiny faint center mt12" style="text-align:center">9:30 健康大使 · 时间银行 v1.0</div>
+    `},
+    {id:'B6',title:'我的 · 个人主页（第二 Tab）',desc:'发布 / 获赞双 Tab；封面、简介与作品九宫格',nav:nav('个人主页',{right:`<span class="ico">${I.share}</span>`}),body:`
+      <div class="cover cv-6" style="height:96px;border-radius:0 0 12px 12px"></div>
+      <div style="margin-top:-26px;padding:0 2px"><span class="avatar lg gold" style="border:3px solid #F7F5EF">王</span></div>
+      <div class="row between mt6"><div><div class="serif" style="font-size:19px">王大勇</div><div class="row mt4"><span class="pill green">金牌大使</span><span class="pill">郑州 · 金水</span></div></div><span class="btn sm">编辑资料</span></div>
+      <div class="tiny muted mt6" style="line-height:1.65">陪聊 / 陪练 / 组局。相信「先判断，再行动」，每周至少陪 3 次。</div>
+      <div class="row mt8" style="gap:14px"><span class="tiny"><b class="strong">24</b> 作品</span><span class="tiny"><b class="strong">1,286</b> 获赞</span><span class="tiny"><b class="strong">18</b> 带人</span><span class="tiny"><b class="strong">4.9</b> 评价</span></div>
+      <div class="seg mt12"><span class="on">发布 24</span><span>获赞 1.2k</span></div>
+      <div class="gw mt10">
+        <div class="g cv-1"><span class="lbl">陪李阿姨快走 1 小时</span></div>
+        <div class="g cv-2"><span class="lbl">广场舞拉伸教学</span></div>
+        <div class="g cv-5"><span class="lbl">陪张叔叔聊 30 分钟</span></div>
+        <div class="g cv-3"><span class="lbl">7 天早睡挑战 · 小队</span></div>
+        <div class="g cv-4"><span class="lbl">社区健康站志愿日</span></div>
+        <div class="g cv-6"><span class="lbl">健康作文评审</span></div>
+      </div>
+      <div class="tiny faint center mt12" style="text-align:center">仅展示公开作品 · 健康数值不进入主页</div>
+    `}
+  ]
+});
+
+SECTIONS.push({
+  id:'sB5', no:'B5 · 时间银行', title:'账户、兑换与亲属代兑',
+  desc:'账户四条余额、三类流水、服务优先兑换目录、兑换单与亲属代兑确认；金额一律以分钟为原子单位。',
+  theme:'amber',
+  screens:[
+    {id:'B7',title:'时间账户 · 余额与三流水',desc:'三本账统一切换；可兑 / 锁定 / 已捐 / 待确认；存入、兑换、捐赠三类流水',tabbar:'我的',nav:nav('时间账户',{right:'明细'}),body:`
+      <div class="seg" style="margin-bottom:10px"><span>能力账</span><span class="on">时间账</span><span>数据账</span></div>
+      <div class="card" style="background:linear-gradient(150deg,#8A3E07,#B45309 62%,#D98A3A);color:#fff;border:0">
+        <div class="row between"><span class="tiny" style="opacity:.8">账户合计（可兑 + 锁定 + 已捐）</span><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">哈希链正常</span></div>
+        <div class="row mt6" style="align-items:flex-end;gap:3px"><span class="serif" style="font-size:34px;line-height:1">14.0</span><span class="tiny" style="opacity:.8;padding-bottom:4px">小时</span></div>
+        <div class="stat4 mt14">
+          <div class="s"><div class="n">6.0</div><div class="k">可兑</div></div>
+          <div class="s"><div class="n">1.5</div><div class="k">锁定</div></div>
+          <div class="s"><div class="n">6.5</div><div class="k">已捐</div></div>
+          <div class="s"><div class="n">0.5</div><div class="k">待确认</div></div>
+        </div>
+      </div>
+      <div class="row mt10"><span class="pill amber">累计存入 36.5h</span><span class="pill">累计兑换 4.0h</span><span class="pill">累计捐赠 6.5h</span></div>
+      <div class="seg mt12"><span class="on">全部</span><span>存入</span><span>兑换</span><span>捐赠</span></div>
+      <div class="card mt10" style="padding:2px 12px">
+        <div class="item between" style="align-items:flex-start"><div class="grow"><div class="tiny" style="font-weight:650">陪伴入账 · 陪李阿姨快走</div><div class="tiny faint mt3">2026-12-01 10:42 · 服务记录 SR-0931</div><div class="tiny faint mt2">配对分录 0x3c…91 · 一半捐拆分</div></div><div style="text-align:right"><div class="tiny" style="color:#059669;font-weight:700">+2.4h</div><div class="tiny faint">可兑 +1.2</div></div></div>
+        <div class="item between" style="align-items:flex-start"><div class="grow"><div class="tiny" style="font-weight:650">传播入账 · 转一条内容卡</div><div class="tiny faint mt3">2026-12-01 09:12 · 分享页 PV 86</div></div><div style="text-align:right"><div class="tiny" style="color:#059669;font-weight:700">+0.5h</div><div class="tiny faint">全额可兑</div></div></div>
+        <div class="item between" style="align-items:flex-start"><div class="grow"><div class="tiny" style="font-weight:650">兑换 · 陪母亲聊 1 小时</div><div class="tiny faint mt3">2026-11-28 16:20 · 兑换单 RD-0271</div><div class="tiny faint mt2">为亲属兑换 · 服务中</div></div><div style="text-align:right"><div class="tiny" style="color:#1D4ED8;font-weight:700">−1.0h</div><div class="tiny faint">可兑 −1.0</div></div></div>
+        <div class="item between" style="align-items:flex-start;border-bottom:0"><div class="grow"><div class="tiny" style="font-weight:650">捐赠 · 公共池</div><div class="tiny faint mt3">2026-11-20 20:05 · 捐赠单 DN-0088</div></div><div style="text-align:right"><div class="tiny" style="color:#DB2777;font-weight:700">−0.5h</div><div class="tiny faint">已捐 +0.5</div></div></div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>流水只增不改；冲正以新增分录完成。展示按 0.5h 取整，尾差由可兑余额吸收。</span></div>
+    `},
+    {id:'B8',title:'兑换目录 · 服务优先',desc:'服务类优先、亲属代兑标识、月度上限与库存',tabbar:'我的',nav:nav('兑换目录',{right:'可兑 6.0h'}),body:`
+      <div class="card" style="background:#FBF0DF;border-color:#EFD9B8">
+        <div class="row between"><span class="tiny" style="color:#8A3E07">本月已兑 <b>4.0h</b> / 上限 10h</span><span class="tiny" style="color:#B45309">剩余 6.0h</span></div>
+        <div class="progress mt6" style="background:#EFD9B8"><i style="width:40%;background:#B45309"></i></div>
+      </div>
+      <div class="chips mt10"><span class="chip on">服务优先</span><span class="chip">陪聊</span><span class="chip">陪练</span><span class="chip">陪诊</span><span class="chip">捐赠</span><span class="chip">好物 · 二期</span></div>
+      <div class="card mt10">
+        <div class="row between"><span class="pill green">陪聊</span><span class="pill gray">可代亲属</span></div>
+        <div class="row top mt6"><div class="grow"><b style="font-size:13px">换陪聊 1 小时</b><div class="tiny muted mt3">认证大使 · 48h 内可约 · 可转赠父母</div><div class="row mt6"><span class="pill">库存 32h</span><span class="pill">支持代兑</span></div></div><div style="text-align:right"><div class="serif" style="font-size:19px;color:#8A3E07">1.0h</div><div class="tiny faint">时间币</div></div></div>
+        <button class="btn primary block mt10" style="height:32px;font-size:12px">立即兑换</button>
+      </div>
+      <div class="card mt8" style="border-style:dashed;background:#FBF9F3">
+        <div class="row between"><span class="pill red">陪诊</span><span class="pill gray">V3 开放后上架</span></div>
+        <div class="row top mt6"><div class="grow"><b style="font-size:13px">给母亲兑陪诊 2 小时</b><div class="tiny muted mt3">持证陪诊员 · 平台投保 · V1 / V2 目录不返回</div><div class="row mt6"><span class="pill">库存 8h</span><span class="pill">仅代兑不代管</span></div></div><div style="text-align:right"><div class="serif" style="font-size:19px;color:#8A3E07">4.0h</div><div class="tiny faint">V3 开放后可兑</div></div></div>
+        <button class="btn block mt10" style="height:32px;font-size:12px;background:#F3F4F2;color:#9AA39C;border-color:#E8E9E5" disabled>V3 开放后可兑</button>
+      </div>
+      <div class="card mt8" style="background:#FCE9F2;border-color:#F3CFDF">
+        <div class="row between"><span class="pill rose">捐赠</span><span class="tiny faint">贡献值 +10</span></div>
+        <div class="row top mt6"><div class="grow"><b style="font-size:13px">捐 0.5h 到公共池</b><div class="tiny muted mt3">用于无支付能力家庭 · 去向公示</div></div><div style="text-align:right"><div class="serif" style="font-size:19px;color:#A81B5A">0.5h</div><div class="tiny faint">时间币</div></div></div>
+        <button class="btn block mt10" style="height:32px;font-size:12px;background:#DB2777;color:#fff;border-color:#DB2777">捐出</button>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>目录不出现现金、充值、代金券；服务类优先，库存 1 分钟内全端失效。</span></div>
+    `},
+    {id:'B9',title:'兑换单详情 · 亲属代兑确认',desc:'订单状态机、代兑人信息与「只代兑不代管」确认',nav:nav('兑换单',{right:`<span class="ico">${I.more}</span>`}),body:`
+      <div class="card" style="background:#FBF0DF;border-color:#EFD9B8">
+        <div class="row between"><span class="pill amber">服务中</span><span class="tiny faint">RD-0271</span></div>
+        <div class="row top mt8"><span class="thumb cv-5" style="width:46px;height:46px"></span><div class="grow"><b style="font-size:13px">给母亲兑陪诊 2 小时</b><div class="tiny muted mt3">持证陪诊员 · 平台投保</div></div><div style="text-align:right"><div class="serif" style="font-size:19px;color:#8A3E07">4.0h</div><div class="tiny faint">已扣</div></div></div>
+      </div>
+      <div class="card mt10">
+        <div class="kv"><span class="k">兑换人</span><span class="v">王大勇</span></div>
+        <div class="kv"><span class="k">服务对象</span><span class="v">母亲 · 王秀兰</span></div>
+        <div class="kv"><span class="k">服务时间</span><span class="v">2026-12-05 08:30</span></div>
+        <div class="kv"><span class="k">服务地点</span><span class="v">郑大一附院 · 河医园区</span></div>
+        <div class="kv"><span class="k">有效期</span><span class="v">2026-12-12 前</span></div>
+        <div class="kv"><span class="k">账本分录</span><span class="v">0x71…c4 · 可兑 −4.0</span></div>
+      </div>
+      <div class="sect-title"><b>进度</b><span>可取消全额退回</span></div>
+      <div class="timeline">
+        <div class="tl"><div class="when">12-02 10:12</div><div class="what">下单成功，已扣 4.0h，生成 redeem_out 分录</div></div>
+        <div class="tl"><div class="when">12-02 10:20</div><div class="what">大使接单，资质与保单快照写入</div></div>
+        <div class="tl"><div class="when">待服务</div><div class="what">12-05 08:30 医院门口集合，服务记录完成后闭环</div></div>
+      </div>
+      <div class="notice mt10"><span class="ni">!</span><span>代亲属兑换：只代兑、不代管。不收集身份证，不代替家属做医疗决定。</span></div>
+      <div class="row mt12"><button class="btn ghost grow">取消并退回</button><button class="btn dark grow">联系大使</button></div>
+      <div class="overlay"><div class="sheet">
+        <div class="handle"></div>
+        <div class="serif" style="font-size:17px">为亲属兑换</div>
+        <div class="tiny muted mt4">仅记录称呼，不收集身份证与病历。</div>
+        <div class="mt10"><div class="tiny muted mb4">亲属称呼</div><input class="input" value="母亲 · 王秀兰"></div>
+        <div class="mt8"><div class="tiny muted mb4">服务时间</div><input class="input" value="2026-12-05 08:30"></div>
+        <div class="row mt10" style="align-items:flex-start"><span style="width:15px;height:15px;border-radius:4px;background:#B45309;color:#fff;display:grid;place-items:center;font-size:9px;flex:none;margin-top:1px">✓</span><div class="tiny muted" style="line-height:1.65">我确认只代兑、不代管，不要求平台代替家属做医疗决定。</div></div>
+        <button class="btn amber block mt12">确认兑换 · 扣 4.0h</button>
+      </div></div>
+    `},
+    {id:'B10',title:'设置与合规',desc:'隐私、授权撤回、数据导出、健康档案与注销联动',nav:nav('设置与合规'),body:`
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><span class="row"><span class="avatar sm">王</span><b style="font-size:12.5px">账号与身份</b></span><span class="tiny faint">王大勇 · 微信实名 · 票据 ****61C2 ›</span></div>
+        <div class="item between" style="border-bottom:0"><span class="row"><span class="faint">◆</span><span style="font-size:12.5px">认证与资质</span></span><span class="tiny faint">3 项有效 ›</span></div>
+      </div>
+      <div class="sect-title"><b>隐私与数据</b><span>数据归用户</span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><span class="row"><span class="faint">◇</span><span style="font-size:12.5px">数据授权管理</span></span><span class="tiny faint">可撤回 ›</span></div>
+        <div class="item between"><span class="row"><span class="faint">◇</span><span style="font-size:12.5px">实名授权与撤回</span></span><span class="tiny faint">微信 · 已授权 ›</span></div>
+        <div class="item between"><span class="row"><span class="faint">⇩</span><span style="font-size:12.5px">导出我的数据</span></span><span class="tiny faint">JSON / 7 天有效 ›</span></div>
+        <div class="item between"><span class="row"><span class="faint">▣</span><span style="font-size:12.5px">健康档案隐私中心</span></span><span class="tiny faint">仅自己可见 ›</span></div>
+        <div class="item between" style="border-bottom:0"><span class="row"><span class="faint">⌫</span><span style="font-size:12.5px">清空健康数据</span></span><span class="tiny faint" style="color:#B23B3B">不可恢复 ›</span></div>
+      </div>
+      <div class="sect-title"><b>通知与展示</b><span></span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><span class="row"><span class="faint">${I.bell}</span><span style="font-size:12.5px">消息通知</span></span><span class="tiny faint">互动 / 系统 / 时间银行 ›</span></div>
+        <div class="item between" style="border-bottom:0"><span class="row"><span class="faint">⌖</span><span style="font-size:12.5px">是否展示距离</span></span><span class="tiny faint">已开启 ›</span></div>
+      </div>
+      <div class="card mt10" style="padding:2px 12px">
+        <div class="item between"><span class="row"><span class="faint">i</span><span style="font-size:12.5px">关于与协议</span></span><span class="tiny faint">v1.0.0 ›</span></div>
+        <div class="item between" style="border-bottom:0"><span class="row"><span class="faint">!</span><span style="font-size:12.5px;color:#B23B3B">注销账号</span></span><span class="tiny faint">余额按协议处理 ›</span></div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>注销联动：已捐不可撤回；可兑部分经本人确认后转捐或清零，写审计。冻结账户仍可读、不可兑。</span></div>
+      <div class="tiny faint center mt12" style="text-align:center;line-height:1.7">平台不提供诊疗、用药决定与代付担保<br>健康信息仅供参考，不能替代专业医疗建议</div>
+    `}
+  ]
+});
+/* ================= C · 社区 UGC ================= */
+SECTIONS.push({
+  id:'sC', no:'C · 社区 UGC', title:'社区：信息流、圈子与发布',
+  desc:'社区分包 pkg-community。关注/热门/精华三流、圈子、求助帖、投票、两级评论；发布器纯文本 + 白名单图片，不开放 HTML。',
+  theme:'green',
+  screens:[
+    {id:'C1',title:'社区首页 · 三流与圈子',desc:'关注/热门/精华、圈子横滑、求助帖、投票与悬浮发布',nav:nav('社区',{right:`<span class="ico">${I.search}</span><span class="ico">${I.bell}</span>`}),body:`
+      <div class="seg"><span class="on">关注</span><span>热门</span><span>精华</span></div>
+      <div class="chips mt10"><span class="chip on">全部圈子</span><span class="chip">大使圈</span><span class="chip">金水邻里</span><span class="chip">早睡挑战</span><span class="chip">膝伤跑步</span></div>
+      <div class="card mt10" style="border-left:3px solid #F5A524;background:#FFF9E8">
+        <div class="row between"><span class="pill amber">求助帖</span><span class="tiny faint">3 人回应 · 未解决</span></div>
+        <div class="ttl" style="font-size:13px;font-weight:650;margin-top:5px">父亲术后第一次复查，需要一位有陪诊经验的大使</div>
+        <div class="tiny muted mt3">郑大一附院 · 本周四上午 · 可兑 2h</div>
+        <div class="row mt6">${serviceCard ? '<span class="pill green">已关联服务卡</span>' : ''}<span class="pill">求助</span></div>
+      </div>
+      <div class="card mt8">
+        <div class="row"><span class="avatar sm">李</span><div class="grow"><div class="tiny" style="font-weight:650">李阿姨 <span class="pill green">认证大使</span></div><div class="tiny faint">金水邻里 · 12 分钟前</div></div><span class="tiny faint">···</span></div>
+        <div style="font-size:12.5px;line-height:1.7;margin-top:7px">今天跟着内容卡练了「看边界」，把体检报告里的三个指标抄下来，准备下次复查问医生。</div>
+        <div class="row mt8" style="gap:5px"><div class="cover cv-5" style="width:78px;height:78px"></div><div class="cover cv-2" style="width:78px;height:78px"></div><div class="cover cv-1" style="width:78px;height:78px"></div></div>
+        <div class="row between mt8"><span class="row"><span class="tiny faint">♡ 24</span><span class="tiny faint">◌ 6</span><span class="tiny faint">↗ 3</span></span><span class="pill"># 判断力</span></div>
+      </div>
+      <div class="card mt8">
+        <div class="row"><span class="avatar sm indigo">陈</span><div class="grow"><div class="tiny" style="font-weight:650">陈工</div><div class="tiny faint">大使圈 · 1 小时前</div></div><span class="pill indigo">投票</span></div>
+        <div style="font-size:12.5px;line-height:1.7;margin-top:7px">7 天早睡挑战，大家更想从哪一项开始？</div>
+        <div class="vote mt8">
+          <div class="opt"><i style="width:62%"></i><span>固定起床时间 <b>62%</b></span></div>
+          <div class="opt"><i style="width:24%"></i><span>睡前不看手机 <b>24%</b></span></div>
+          <div class="opt"><i style="width:14%"></i><span>下午后不喝咖啡 <b>14%</b></span></div>
+        </div>
+        <div class="tiny faint mt6">1,208 人已投 · 还剩 2 天</div>
+      </div>
+      <div class="fab">＋<small>发帖</small></div>
+    `},
+    {id:'C2',title:'圈子详情 · 公告与三序',desc:'加入退出、圈公告、最新/精华/热门与发求助入口',navDark:true,nav:nav('',{right:`<span class="ico" style="color:#fff">${I.share}</span><span class="ico" style="color:#fff">${I.more}</span>`}),body:`
+      <div class="hero-green" style="margin:-44px -14px 0;padding:56px 16px 18px;border-radius:0 0 22px 22px">
+        <div class="row"><span class="logo-mini" style="width:42px;height:42px;font-size:18px;background:rgba(255,255,255,.18)">金</span><div class="grow"><div class="serif" style="font-size:20px">金水邻里健康圈</div><div class="tiny mt3" style="opacity:.78">1,286 成员 · 今日 24 条</div></div><span class="btn sm" style="background:#fff;color:#0B6B4F;border-color:#fff">已加入</span></div>
+      </div>
+      <div class="card mt12" style="background:#FBF9F3">
+        <div class="row between"><b style="font-size:11.5px">圈公告</b><span class="tiny faint">圈主 · 12-01</span></div>
+        <div class="tiny muted mt4" style="line-height:1.65">本周主题「看边界」：欢迎分享一次你忍住没下结论的经历。</div>
+      </div>
+      <div class="row mt10"><span class="pill green">圈主自治</span><span class="pill">官方精选</span><span class="pill">挑战赛</span><span class="tiny faint" style="margin-left:auto">发求助帖 →</span></div>
+      <div class="seg mt10"><span class="on">最新</span><span>精华</span><span>热门</span></div>
+      <div class="card mt10">
+        <div class="row"><span class="avatar sm">赵</span><div class="grow"><div class="tiny" style="font-weight:650">赵叔 <span class="pill amber">金牌</span></div><div class="tiny faint">10 分钟前</div></div><span class="pill green">置顶</span></div>
+        <div style="font-size:12.5px;line-height:1.7;margin-top:7px">广场舞队练前 5 分钟拉伸，我拍了三个动作，膝盖不舒服的可以先看第二个。</div>
+        <div class="cover cv-1 mt8" style="height:96px"><span class="cv-txt">练前拉伸 · 动作二</span></div>
+        <div class="row between mt8"><span class="row"><span class="tiny faint">♡ 56</span><span class="tiny faint">◌ 12</span></span><span class="tiny faint"># 动 · 膝伤</span></div>
+      </div>
+      <div class="card mt8">
+        <div class="row"><span class="avatar sm">王</span><div class="grow"><div class="tiny" style="font-weight:650">王大勇</div><div class="tiny faint">昨天</div></div></div>
+        <div style="font-size:12.5px;line-height:1.7;margin-top:7px">陪李阿姨走了两圈，她今天主动说想试试一周三次。</div>
+        <div class="row mt6"><span class="pill"># 陪伴记录</span><span class="pill"># 动</span></div>
+      </div>
+      <div class="fixed-bottom"><button class="btn primary block">＋ 发一条</button></div>
+    `},
+    {id:'C3',title:'帖子详情 · 图文 / 投票 / 评论',desc:'九宫格预览、投票组件、两级评论与举报入口',nav:nav('帖子',{right:`<span class="ico">···</span>`}),body:`
+      <div class="row"><span class="avatar sm">李</span><div class="grow"><div class="tiny" style="font-weight:650">李阿姨 <span class="pill green">认证大使</span></div><div class="tiny faint">金水邻里 · 12 分钟前</div></div><span class="tiny faint">关注</span></div>
+      <div style="font-size:13px;line-height:1.8;margin-top:9px">今天跟着内容卡练了「看边界」，把体检报告里的三个指标抄下来，准备下次复查问医生。也想听听大家怎么记录。</div>
+      <div class="row mt9" style="gap:4px"><div class="cover cv-5" style="width:100px;height:100px"></div><div class="cover cv-2" style="width:100px;height:100px"></div><div class="cover cv-1" style="width:100px;height:100px"></div></div>
+      <div class="row mt6" style="gap:4px"><div class="cover cv-3" style="width:100px;height:100px"></div><div class="cover cv-4" style="width:100px;height:100px"></div><div class="cover cv-6" style="width:100px;height:100px"></div></div>
+      <div class="row mt8"><span class="pill"># 判断力</span><span class="pill"># 复查</span><span class="pill"># 记录</span></div>
+      <div class="card mt10" style="background:#FBF9F3">
+        <div class="tiny" style="font-weight:650">相关服务卡</div>
+        <div class="row between mt5"><span class="tiny muted">体检报告解读 · 30 分钟</span><span class="tiny" style="color:#0B6B4F">去查看 →</span></div>
+      </div>
+      <div class="sect-title"><b>评论 6</b><span>按热度</span></div>
+      <div class="comment"><span class="avatar sm">赵</span><div class="grow"><div class="cname">赵叔 · 8 分钟前</div><div class="ctext">我一般只记数值和日期，描述交给医生。</div><div class="reply"><b>李阿姨</b>：这个办法好，我抄下来。</div></div><span class="tiny faint">♡ 3</span></div>
+      <div class="comment"><span class="avatar sm indigo">陈</span><div class="grow"><div class="cname">陈工 · 5 分钟前</div><div class="ctext">可以加一列「下次想问的问题」，复查时不容易忘。</div></div><span class="tiny faint">♡ 1</span></div>
+      <div class="actionbar mt10" style="border:0;background:transparent;padding:0">
+        <span class="ai"><b>${I.heart}</b>24</span><span class="ai"><b>☆</b>收藏</span><span class="ai"><b>${I.share}</b>分享</span><span class="btn primary grow">写评论</span>
+      </div>
+      ${disclaimer('社区内容为个人分享，不代表平台医疗建议；违规内容可举报。')}
+    `},
+    {id:'C4',title:'UGC 发布器 · 纯文本 + 白名单图片',desc:'图文/投票/求助三类；≤2000 字、≤9 图、≤3 话题、社区公约',nav:nav('发帖',{right:'存草稿'}),body:`
+      <div class="seg"><span class="on">图文</span><span>投票</span><span>求助</span></div>
+      <input class="input mt10" placeholder="标题 · 30 字以内" value="把复查要问的问题，提前记下来">
+      <textarea class="textarea mt8" rows="5" placeholder="纯文本 ≤2000 字，不支持链接与格式">今天整理了一份「复查前问题清单」，一共 5 条：最近三个月的数值变化、下次复查间隔、是否需要加做检查、用药是否需要调整、出现什么情况要提前就医。发出来给大家参考。</textarea>
+      <div class="row between mt4"><span class="tiny faint">纯文本 · 已净化</span><span class="tiny faint">126/2000</span></div>
+      <div class="sect-title"><b>图片</b><span>≤9 张 · 仅 cloud://</span></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        <div class="cover cv-4" style="width:64px;height:64px"></div>
+        <div class="cover cv-2" style="width:64px;height:64px"></div>
+        <div class="card flat" style="width:64px;height:64px;display:grid;place-items:center;border-style:dashed;color:#9AA39C;font-size:10px">＋<br>添加</div>
+      </div>
+      <div class="sect-title"><b>话题 / 提及</b><span>≤3 个话题</span></div>
+      <div class="chips"><span class="chip on"># 判断力</span><span class="chip on"># 复查</span><span class="chip"># 记录</span><span class="chip">＋ 话题</span></div>
+      <div class="row mt8"><span class="pill gray">@ 提及仅限已互动用户</span><span class="tiny faint">不做全文搜索</span></div>
+      <div class="notice mt10"><span class="ni">i</span><span>发布前会做禁言 / 频控 / 词表预检；健康领域不自动放行人审，超 24h 会告警置顶。</span></div>
+      <div class="card mt10" style="background:#F7F8FA">
+        <div class="row between"><span class="tiny" style="font-weight:650">《社区公约》与免责声明</span><span class="tiny" style="color:#0B6B4F">查看</span></div>
+        <div class="tiny muted mt3" style="line-height:1.65">健康信息仅供参考，不能替代专业医疗建议；禁止诊疗、用药决定与联系方式交换。</div>
+      </div>
+      <div class="fixed-bottom"><button class="btn primary block">提交审核</button></div>
+    `},
+    {id:'C5',title:'消息中心 · 四类消息',desc:'互动 / 评论 / 系统 / 时间银行；红点与时间银行入账提示',nav:nav('消息中心',{right:'全部已读'}),body:`
+      <div class="seg"><span class="on">互动</span><span>评论</span><span>系统</span><span>时间银行</span></div>
+      <div class="card mt10" style="border-left:3px solid #B45309">
+        <div class="row"><span class="avatar sm" style="background:#F3DFC2;color:#8A3E07">时</span><div class="grow"><div class="tiny" style="font-weight:650">陪伴已入账 <span class="pill amber">时间银行</span></div><div class="tiny muted mt3">陪李阿姨快走 · +2.4h，一半捐已拆分</div><div class="tiny faint mt2">10 分钟前 · 查看流水 ›</div></div><span style="width:6px;height:6px;border-radius:50%;background:#E5484D"></span></div>
+      </div>
+      <div class="card mt8">
+        <div class="row"><span class="avatar sm">李</span><div class="grow"><div class="tiny" style="font-weight:650">李阿姨 赞了你的作品</div><div class="tiny muted mt3">「陪李阿姨快走 1 小时」</div><div class="tiny faint mt2">1 小时前</div></div></div>
+      </div>
+      <div class="card mt8">
+        <div class="row"><span class="avatar sm indigo">系</span><div class="grow"><div class="tiny" style="font-weight:650">机审通过 · 帖子已发布</div><div class="tiny muted mt3">「把复查要问的问题，提前记下来」</div><div class="tiny faint mt2">昨天 21:06</div></div></div>
+      </div>
+      <div class="card mt8">
+        <div class="row"><span class="avatar sm">陈</span><div class="grow"><div class="tiny" style="font-weight:650">陈工 回复了你的评论</div><div class="tiny muted mt3">「可以加一列下次想问的问题」</div><div class="tiny faint mt2">昨天 18:20</div></div></div>
+      </div>
+      <div class="card mt8" style="background:#FBF9F3">
+        <div class="row"><span class="avatar sm" style="background:#E7E2F7;color:#5B3FD1">榜</span><div class="grow"><div class="tiny" style="font-weight:650">本月大使榜更新</div><div class="tiny muted mt3">你当前第 18 名 · 只展示正向名次</div><div class="tiny faint mt2">12-01</div></div></div>
+      </div>
+      <div class="tiny faint center mt12" style="text-align:center">消息保留 90 天 · 时间银行类不折叠</div>
+    `},
+    {id:'C6',title:'我的草稿箱 · 本地 + 云端',desc:'断网可恢复；本地缓存与云端 draft 双通道状态',nav:nav('草稿箱',{right:'清理本地'}),body:`
+      <div class="notice"><span class="ni">i</span><span>本地缓存（wx.setStorage）+ 云端 draft 双通道；断网时先存本地，恢复后自动同步。</span></div>
+      <div class="card mt10">
+        <div class="row between"><span class="pill green">已同步云端</span><span class="tiny faint">今天 09:12</span></div>
+        <div class="ttl" style="font-size:13px;font-weight:650;margin-top:6px">把复查要问的问题，提前记下来</div>
+        <div class="tiny muted mt3">126 字 · 2 张图 · 2 个话题</div>
+        <div class="row between mt8"><span class="tiny faint">草稿 ID DR-0182</span><span class="btn xs soft">继续编辑</span></div>
+      </div>
+      <div class="card mt8" style="border-left:3px solid #F5A524">
+        <div class="row between"><span class="pill amber">仅本地 · 待同步</span><span class="tiny faint">昨天 22:40</span></div>
+        <div class="ttl" style="font-size:13px;font-weight:650;margin-top:6px">广场舞拉伸的三个动作（草稿）</div>
+        <div class="tiny muted mt3">48 字 · 0 张图 · 未选话题</div>
+        <div class="row between mt8"><span class="tiny faint">网络恢复后自动上传</span><span class="btn xs soft">继续编辑</span></div>
+      </div>
+      <div class="card mt8">
+        <div class="row between"><span class="pill gray">云端草稿</span><span class="tiny faint">11-28</span></div>
+        <div class="ttl" style="font-size:13px;font-weight:650;margin-top:6px">7 天早睡挑战小队招募</div>
+        <div class="tiny muted mt3">88 字 · 1 张图 · 1 个话题</div>
+        <div class="row between mt8"><span class="tiny faint">已过期 3 天</span><span class="btn xs">删除</span></div>
+      </div>
+      <div class="empty mt12"><div class="ico">▤</div><b>草稿只保存在你这里</b><p>未发布的草稿不会进入社区，也不会被其他人看到。</p></div>
+    `}
+  ]
+});
+/* ================= D · 懂康帝 V2 ================= */
+SECTIONS.push({
+  id:'sD', no:'D · 懂康帝', title:'练判断力，不是背知识',
+  desc:'分包 pkg-kongdi。7 维目录、内容卡、一测、训练与挑战、讲师课、考核与级别；三件套与免责条贯穿始终。',
+  theme:'indigo',
+  screens:[
+    {id:'D1',title:'7 维目录 · 我的进度',desc:'7 个维度卡 + 训练进度 + 健康学历，入口文案固定',tabbar:'懂康帝',nav:nav('懂康帝',{back:false,right:`<span class="ico">${I.search}</span>`}),body:`
+      <div class="hero-indigo" style="margin:0 -14px;border-radius:0 0 20px 20px">
+        <div class="row between"><div><div class="tiny" style="opacity:.72">健康判断力学院</div><div class="serif" style="font-size:22px;line-height:1.3;margin-top:3px">练判断力，<br>不是背知识</div></div><span class="ring" style="--p:42;background:conic-gradient(#fff 42%,rgba(255,255,255,.22) 0)"><div style="background:#2A5AD6;color:#fff">42%<small>本月</small></div></span></div>
+        <div class="row mt10"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">小学 · 健康学历</span><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">连续 5 天</span></div>
+      </div>
+      <div class="sect-title"><b>今日一条</b><span>3 分钟 · 2 题</span></div>
+      <div class="card" style="border-color:#DCE3FB;background:#F7F9FF">
+        <div class="row between"><span class="pill indigo">判断力</span><span class="tiny" style="color:#1D4ED8">未开始</span></div>
+        <div class="serif" style="font-size:15px;line-height:1.45;margin-top:6px">体检报告上的「结节」，先别急着下结论</div>
+        <div class="row between mt8"><span class="tiny muted">出处 / 边界 / 反例齐全</span><span class="btn xs" style="background:#1D4ED8;color:#fff;border-color:#1D4ED8">开始</span></div>
+      </div>
+      <div class="sect-title"><b>7 个维度</b><span>6 行 + 判断力</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="card"><div class="row between"><span class="pill indigo">判断力</span><span class="tiny faint">8/12</span></div><b style="font-size:12.5px;display:block;margin-top:5px">信息分级与边界</b><div class="progress mt6" style="height:4px"><i style="width:66%;background:#1D4ED8"></i></div></div>
+        <div class="card"><div class="row between"><span class="pill">吃</span><span class="tiny faint">5/10</span></div><b style="font-size:12.5px;display:block;margin-top:5px">一餐几个菜</b><div class="progress mt6" style="height:4px"><i style="width:50%;background:#07C160"></i></div></div>
+        <div class="card"><div class="row between"><span class="pill">动</span><span class="tiny faint">7/10</span></div><b style="font-size:12.5px;display:block;margin-top:5px">膝盖该跑还是走</b><div class="progress mt6" style="height:4px"><i style="width:70%;background:#F59E0B"></i></div></div>
+        <div class="card"><div class="row between"><span class="pill">睡</span><span class="tiny faint">4/8</span></div><b style="font-size:12.5px;display:block;margin-top:5px">时长与节律</b><div class="progress mt6" style="height:4px"><i style="width:50%;background:#8B5CF6"></i></div></div>
+        <div class="card"><div class="row between"><span class="pill">管</span><span class="tiny faint">3/9</span></div><b style="font-size:12.5px;display:block;margin-top:5px">指标怎么看</b><div class="progress mt6" style="height:4px"><i style="width:33%;background:#0EA5A4"></i></div></div>
+        <div class="card"><div class="row between"><span class="pill">文</span><span class="tiny faint">2/7</span></div><b style="font-size:12.5px;display:block;margin-top:5px">压力与关系</b><div class="progress mt6" style="height:4px"><i style="width:28%;background:#DB2777"></i></div></div>
+        <div class="card" style="grid-column:1/3"><div class="row between"><span class="pill">住</span><span class="tiny faint">1/6</span></div><b style="font-size:12.5px;display:block;margin-top:5px">居所与环境风险</b><div class="progress mt6" style="height:4px"><i style="width:16%;background:#6B7280"></i></div></div>
+      </div>
+      <div class="tiny faint center mt12" style="text-align:center">7 维为封闭枚举 · 后台不可新增维度</div>
+    `},
+    {id:'D2',title:'训练 / 挑战 / 勋章',desc:'连续天数、7 天挑战、三人小队、勋章墙；休息也是健康',tabbar:'懂康帝',nav:nav('训练与挑战',{right:'规则'}),body:`
+      <div class="card" style="background:linear-gradient(150deg,#173DA8,#2A5AD6);color:#fff;border:0">
+        <div class="row between"><div><div class="tiny" style="opacity:.75">当前连续</div><div class="row mt3" style="align-items:flex-end;gap:4px"><span class="serif" style="font-size:34px;line-height:1">5</span><span class="tiny" style="opacity:.8;padding-bottom:4px">天</span></div></div><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">7 天挑战 · 第 5 天</span></div>
+        <div class="row mt12" style="gap:5px">${[1,2,3,4,5,6,7].map(d=>`<div style="flex:1;height:30px;border-radius:6px;background:${d<=5?'rgba(255,255,255,.85)':'rgba(255,255,255,.2)'};color:${d<=5?'#1D4ED8':'#fff'};display:grid;place-items:center;font-size:9px;font-weight:700">${d<=5?'✓':d}</div>`).join('')}</div>
+        <div class="tiny mt8" style="opacity:.75">明天完成第 6 天 · 连续 7 天给软提醒「休息也是一种健康」</div>
+      </div>
+      <div class="card mt10" style="background:#EEF2FF;border-color:#DCE3FB">
+        <div class="row between"><b style="font-size:12.5px;color:#1D4ED8">7 天早睡挑战 · 三人小队</b><span class="pill indigo">还差 1 人</span></div>
+        <div class="tiny muted mt4">连续 7 天 23:00 前入睡，小队共享进度，不设惩罚性扣减。</div>
+        <div class="row mt8"><span class="avatar sm">王</span><span class="avatar sm">李</span><span class="avatar sm" style="background:#F0ECE2;color:#9AA39C">＋</span><span class="btn xs" style="margin-left:auto;background:#1D4ED8;color:#fff;border-color:#1D4ED8">邀请队友</span></div>
+      </div>
+      <div class="sect-title"><b>勋章墙</b><span>6 / 12</span></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px">
+        <div class="card flat" style="text-align:center;padding:9px 4px"><div style="font-size:22px">◈</div><div class="tiny mt3">第一课</div></div>
+        <div class="card flat" style="text-align:center;padding:9px 4px"><div style="font-size:22px">✋</div><div class="tiny mt3">首次陪伴</div></div>
+        <div class="card flat" style="text-align:center;padding:9px 4px"><div style="font-size:22px">⌘</div><div class="tiny mt3">带人三人</div></div>
+        <div class="card flat" style="text-align:center;padding:9px 4px"><div style="font-size:22px">☀</div><div class="tiny mt3">早睡 7 天</div></div>
+        <div class="card flat" style="text-align:center;padding:9px 4px"><div style="font-size:22px">▤</div><div class="tiny mt3">一测满分</div></div>
+        <div class="card flat" style="text-align:center;padding:9px 4px"><div style="font-size:22px">✦</div><div class="tiny mt3">连续 30 天</div></div>
+        <div class="card flat" style="text-align:center;padding:9px 4px;opacity:.4"><div style="font-size:22px">?</div><div class="tiny mt3">未解锁</div></div>
+        <div class="card flat" style="text-align:center;padding:9px 4px;opacity:.4"><div style="font-size:22px">?</div><div class="tiny mt3">未解锁</div></div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>榜单与勋章只做正向激励；健康档案数值永不参与竞技计算。</span></div>
+    `},
+    {id:'D3',title:'一测 · 答题与解析',desc:'逐题作答、交卷解析与出处；答错不羞辱、不显示红字',nav:nav('一测',{right:'1/2'}),body:`
+      <div class="progress" style="height:4px"><i style="width:50%;background:#1D4ED8"></i></div>
+      <div class="row between mt6"><span class="tiny faint">判断题 · 第 1 题</span><span class="tiny faint">2 题 · 约 1 分钟</span></div>
+      <div class="serif" style="font-size:17px;line-height:1.55;margin-top:12px">体检报告写「甲状腺结节 4mm，边界清」，最合理的下一步是？</div>
+      <div class="col mt12">
+        <div class="card" style="border-color:#DCE3FB;background:#F7F9FF"><div class="row between"><span style="font-size:12.5px">A. 立刻购买消结节保健品</span><span class="pill indigo">已选</span></div></div>
+        <div class="card"><div style="font-size:12.5px">B. 看医生建议的复查间隔与描述细节</div></div>
+        <div class="card"><div style="font-size:12.5px">C. 只要小于 1cm 就不用管</div></div>
+        <div class="card"><div style="font-size:12.5px">D. 上网搜索「结节 癌变」自我判断</div></div>
+      </div>
+      <div class="sect-title"><b>本题解析</b><span>已交卷</span></div>
+      <div class="card" style="background:#F7F8FA">
+        <div class="row between"><span class="pill indigo">判断思路</span><span class="tiny faint">出处：指南 3.2</span></div>
+        <div class="tiny mt5" style="line-height:1.75;color:#314039">大小只是信息之一。边界、形态、血流与医生建议的复查节奏，共同决定下一步。单看一个词容易过度解读。</div>
+        <div class="tiny muted mt6">这题没有「你错了」的红字，只给判断路径与出处。</div>
+      </div>
+      <div class="card mt10" style="background:#FFF9E8;border-color:#F0D9A8">
+        <div class="tiny" style="color:#B45309;font-weight:700">反例提醒</div>
+        <div class="tiny mt3" style="color:#7C6339;line-height:1.7">只看「结节」二字就自行购买保健品，或拒绝复查。</div>
+      </div>
+      <div class="fixed-bottom"><button class="btn block" style="background:#1D4ED8;color:#fff;border-color:#1D4ED8">下一题</button></div>
+    `},
+    {id:'D4',title:'讲师课详情 · 署名与认证',desc:'讲师署名 + 认证等级、章节列表、平台标准脚注与课程评价',nav:nav('讲师课',{right:`<span class="ico">${I.share}</span>`}),body:`
+      <div class="cover cv-7" style="height:128px;border-radius:12px"><span class="cv-txt">如何陪父母看懂一张体检报告</span></div>
+      <div class="row mt10"><span class="avatar indigo">林</span><div class="grow"><div class="tiny" style="font-weight:650">林知远 <span class="pill indigo">讲师 · 中级</span></div><div class="tiny faint">认证讲师 · 已授课 12 场 · 4.9 分</div></div><span class="pill green">已认证</span></div>
+      <div class="serif" style="font-size:19px;line-height:1.45;margin-top:10px">如何陪父母看懂一张体检报告</div>
+      <div class="tiny muted mt5" style="line-height:1.7">6 节 · 42 分钟 · 含 2 次情景自测。不是教你怎么治病，而是教你怎么问对问题。</div>
+      <div class="row mt8"><span class="pill indigo">判断力</span><span class="pill">管</span><span class="pill">适合家属</span></div>
+      <div class="sect-title"><b>章节</b><span>6 节</span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><span class="row"><b class="faint" style="width:16px">01</b><span style="font-size:12px">先看描述，不看结论</span></span><span class="tiny faint">8 分钟</span></div>
+        <div class="item between"><span class="row"><b class="faint" style="width:16px">02</b><span style="font-size:12px">三个必须问医生的问题</span></span><span class="tiny faint">7 分钟</span></div>
+        <div class="item between"><span class="row"><b class="faint" style="width:16px">03</b><span style="font-size:12px">复查节奏怎么定</span></span><span class="tiny faint">6 分钟</span></div>
+        <div class="item between" style="border-bottom:0"><span class="row"><b class="faint" style="width:16px">04</b><span style="font-size:12px">家属能做什么、不能做什么</span></span><span class="pill indigo">试看</span></div>
+      </div>
+      <div class="card mt10" style="background:#F7F8FA">
+        <div class="tiny muted" style="line-height:1.7">本课按平台 v2 元知识标准审核。平台不出面讲课，课程由认证讲师署名并负责。</div>
+      </div>
+      <div class="sect-title"><b>课程评价</b><span>4.9 · 86 条</span></div>
+      <div class="comment"><span class="avatar sm">王</span><div class="grow"><div class="cname">王大勇 · 3 天前</div><div class="ctext">第二节最有用，直接拿着问题清单去复查。</div></div></div>
+      <div class="fixed-bottom"><div class="row"><div class="grow"><div class="serif" style="font-size:18px;color:#1D4ED8">1,200<small class="tiny" style="color:#6F7A72"> 贡献值</small></div><div class="tiny faint">或 0.5h 时间币</div></div><button class="btn grow" style="background:#1D4ED8;color:#fff;border-color:#1D4ED8">开始学习</button></div></div>
+    `},
+    {id:'D5',title:'考核与级别 · 健康学历',desc:'六级进阶、升级条件清单与实践时长来源；非学历/非职业资格',tabbar:'我的',nav:nav('考核与级别',{right:'规则'}),body:`
+      <div class="card" style="background:linear-gradient(150deg,#173DA8,#2A5AD6);color:#fff;border:0">
+        <div class="row between"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">当前级别</span><span class="tiny" style="opacity:.7">平台能力等级</span></div>
+        <div class="row mt6" style="align-items:flex-end;gap:5px"><span class="serif" style="font-size:30px;line-height:1">小学</span><span class="tiny" style="opacity:.75;padding-bottom:4px">健康学历</span></div>
+        <div class="tiny mt5" style="opacity:.8">18 个 21 天习惯 · 6 维各一个 + 判断力入门</div>
+        <div class="progress mt10" style="background:rgba(255,255,255,.22)"><i style="width:44%;background:#fff"></i></div>
+        <div class="tiny mt4" style="opacity:.72">8 / 18 个 21 天 · 预计还需 10 个周期</div>
+      </div>
+      <div class="notice mt10"><span class="ni">!</span><span>这是平台能力等级，不是国家学历、不是职业资格；不得用于任何对外资质宣称，不支持购买或运营手工改级。</span></div>
+      <div class="sect-title"><b>升级到「初中」</b><span>三项前置</span></div>
+      <div class="card">
+        <div class="row between" style="padding:5px 0"><span class="row"><span class="pill green">✓</span><span style="font-size:12px">训练完成度 ≥ 80%</span></span><span class="tiny faint">当前 44%</span></div>
+        <div class="row between" style="padding:5px 0"><span class="row"><span class="pill green">✓</span><span style="font-size:12px">周期考核通过</span></span><span class="tiny faint">未开始</span></div>
+        <div class="row between" style="padding:5px 0"><span class="row"><span class="pill">○</span><span style="font-size:12px">实践时长 ≥ 30h</span></span><span class="tiny faint">当前 36.5h</span></div>
+        <div class="row between" style="padding:5px 0"><span class="row"><span class="pill">○</span><span style="font-size:12px">7 维各完成 1 次情景自测</span></span><span class="tiny faint">5/7</span></div>
+      </div>
+      <div class="sect-title"><b>实践时长来源</b><span>自动汇总</span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><span style="font-size:12px">陪伴服务</span><span class="tiny faint">28.0h ›</span></div>
+        <div class="item between"><span style="font-size:12px">组局与挑战带队</span><span class="tiny faint">6.5h ›</span></div>
+        <div class="item between" style="border-bottom:0"><span style="font-size:12px">讲师课与训练营</span><span class="tiny faint">2.0h ›</span></div>
+      </div>
+      <div class="card mt10" style="background:#F7F8FA">
+        <div class="tiny muted" style="line-height:1.7">级别推进以训练完成度 + 周期考核 + 实践时长共同判定；不允许跳级。</div>
+      </div>
+    `}
+  ]
+});
+/* ================= E · 健康档案 ================= */
+SECTIONS.push({
+  id:'sE', no:'E · 健康档案', title:'加密、私密、可撤回',
+  desc:'分包 pkg-health-profile。授权引导、档案首页、指标录入与趋势、体质问卷与结果、医疗资料上传与识别核对、AI 健康报告、设备绑定与数据看板、微信运动（仅步数）、隐私中心；默认仅本人可见。<b>整段灰标 V3：E1–E13 不进 0.5 / 1.0 排期。</b>',
+  theme:'teal',
+  screens:[
+    {id:'E1',title:'授权引导 · 先同意再建档',desc:'单独同意弹窗、用途说明与「仅使用工具不建档」出口',nav:nav('健康档案'),body:`
+      <div class="hero-teal" style="margin:0 -14px;border-radius:0 0 22px 22px;padding-bottom:22px">
+        <div class="tiny" style="opacity:.75">最高合规等级 · 加密存储</div>
+        <div class="serif" style="font-size:23px;line-height:1.35;margin-top:5px">建立你的健康档案<br>用于看趋势，不做诊断</div>
+        <div class="tiny mt6" style="opacity:.78">身高 / 体重 / 血压 / 睡眠等，均可选填</div>
+      </div>
+      <div class="card mt14">
+        <div class="tiny" style="font-weight:700">我们如何使用你的数据</div>
+        <div class="row top mt8"><span class="pill teal">1</span><div class="tiny muted" style="line-height:1.7">生成个人指标趋势与完成度，仅你本人可见。</div></div>
+        <div class="row top mt7"><span class="pill teal">2</span><div class="tiny muted" style="line-height:1.7">体质测评只给倾向建议，不构成诊断结论。</div></div>
+        <div class="row top mt7"><span class="pill teal">3</span><div class="tiny muted" style="line-height:1.7">不进入广告受众、不参与榜单、不用于营销圈人。</div></div>
+        <div class="divider"></div>
+        <div class="row top"><span style="width:16px;height:16px;border-radius:4px;background:#0E9C9B;color:#fff;display:grid;place-items:center;font-size:9px;flex:none;margin-top:1px">✓</span><div class="tiny muted" style="line-height:1.7">我已阅读 <b style="color:#0A7C7B">《健康数据授权书 v1.2》</b>，同意按上述用途处理数据，并可随时撤回。</div></div>
+        <button class="btn block mt12" style="background:#0E9C9B;border-color:#0E9C9B;color:#fff">同意并开始建档</button>
+        <div class="tiny center mt10" style="text-align:center;color:#0A7C7B">仅使用工具，不建立档案 →</div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>档案数据 AES 加密；集合对任何人不可直连读取，只能经云函数解密与脱敏。</span></div>
+      <div class="tiny faint center mt12" style="text-align:center">可随时在「隐私中心」撤回授权或清空数据</div>
+    `},
+    {id:'E2',title:'档案首页 · 完成度与指标',desc:'完成度环、关键指标卡、仅自己可见胶囊、清空入口',nav:nav('我的档案',{right:'隐私中心'}),body:`
+      <div class="card" style="background:linear-gradient(150deg,#0A6F6E,#0E9C9B);color:#fff;border:0">
+        <div class="row"><span class="ring" style="--p:68;background:conic-gradient(#fff 68%,rgba(255,255,255,.22) 0)"><div style="background:#0E8F8E;color:#fff">68%<small>完成度</small></div></span><div class="grow" style="margin-left:12px"><div class="serif" style="font-size:19px">下午好，王大勇</div><div class="tiny mt4" style="opacity:.8">补全身高体重，可让趋势更准确</div><button class="btn sm mt8" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.28);color:#fff">去补全</button></div></div>
+      </div>
+      <div class="sect-title"><b>关键指标</b><span class="pill teal">仅自己可见</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="card"><div class="row between"><span class="tiny muted">血压</span><span class="pill teal">正常</span></div><div class="row mt5" style="align-items:flex-end;gap:3px"><span class="serif" style="font-size:23px;line-height:1">118/76</span><span class="tiny faint">mmHg</span></div><div class="tiny faint mt4">12-01 08:20 · 手动</div></div>
+        <div class="card"><div class="row between"><span class="tiny muted">体重</span><span class="pill">稳定</span></div><div class="row mt5" style="align-items:flex-end;gap:3px"><span class="serif" style="font-size:23px;line-height:1">68.4</span><span class="tiny faint">kg</span></div><div class="tiny faint mt4">11-30 · 较上周 −0.3</div></div>
+        <div class="card"><div class="row between"><span class="tiny muted">睡眠</span><span class="pill amber">偏低</span></div><div class="row mt5" style="align-items:flex-end;gap:3px"><span class="serif" style="font-size:23px;line-height:1">6.2</span><span class="tiny faint">h</span></div><div class="tiny faint mt4">近 7 天均值</div></div>
+        <div class="card"><div class="row between"><span class="tiny muted">步数</span><span class="pill green">达标</span></div><div class="row mt5" style="align-items:flex-end;gap:3px"><span class="serif" style="font-size:23px;line-height:1">8,420</span><span class="tiny faint">步</span></div><div class="tiny faint mt4">昨天 · 目标 7,000</div></div>
+      </div>
+      <div class="sect-title"><b>快捷入口</b><span></span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><span class="row"><span class="faint">＋</span><span style="font-size:12.5px">录入指标</span></span><span class="tiny faint">血压 / 体重 / 睡眠 ›</span></div>
+        <div class="item between"><span class="row"><span class="faint">▥</span><span style="font-size:12.5px">指标趋势</span></span><span class="tiny faint">近 30 / 90 天 ›</span></div>
+        <div class="item between"><span class="row"><span class="faint">◈</span><span style="font-size:12.5px">体质测评</span></span><span class="tiny faint">上次 11-20 · 气虚质 ›</span></div>
+        <div class="item between" style="border-bottom:0"><span class="row"><span class="faint">▣</span><span style="font-size:12.5px">清空数据</span></span><span class="tiny faint" style="color:#B23B3B">不可恢复 ›</span></div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>分享卡片只含「我测出了 XX 体质」类结论，不含任何健康数值。</span></div>
+    `},
+    {id:'E3',title:'指标录入 · 即时区间提示',desc:'数字键盘、单位、区间提示；异常值提示复测但不阻断保存',nav:nav('录入指标',{right:'历史'}),body:`
+      <div class="chips"><span class="chip on">血压</span><span class="chip">体重</span><span class="chip">血糖</span><span class="chip">睡眠</span><span class="chip">步数</span></div>
+      <div class="card mt10">
+        <div class="tiny muted">收缩压 / 舒张压</div>
+        <div class="row mt6" style="gap:8px"><input class="input" value="118" style="font-size:20px;font-weight:700;text-align:center"><span class="muted">/</span><input class="input" value="76" style="font-size:20px;font-weight:700;text-align:center"></div>
+        <div class="row between mt6"><span class="tiny faint">mmHg</span><span class="pill teal">正常范围 90–139 / 60–89</span></div>
+      </div>
+      <div class="card mt10"><div class="row between"><span class="tiny muted">测量时间</span><span class="tiny" style="font-weight:600">现在 · 12-02 14:20</span></div></div>
+      <div class="card mt10" style="background:#FBF9F3"><div class="tiny muted">备注（选填）</div><textarea class="textarea mt5" rows="2" placeholder="例如：晨起、饭后、运动后">午饭后 30 分钟，坐位测量</textarea></div>
+      <div class="notice blue mt10"><span class="ni">i</span><span>异常值只提示复测，不阻断保存；区间由服务端计算，不存用户自评。</span></div>
+      <div class="notice mt8"><span class="ni">!</span><span>若收缩压 ≥180 或舒张压 ≥110，建议尽快线下就医；平台不提供诊疗与用药建议。</span></div>
+      <div class="fixed-bottom"><button class="btn block" style="background:#0E9C9B;border-color:#0E9C9B;color:#fff">保存记录</button></div>
+    `},
+    {id:'E4',title:'指标趋势 · 近 30 / 90 天',desc:'折线趋势、区间切换、仅本人可见与截图打码提示',nav:nav('血压趋势',{right:'⋯'}),body:`
+      <div class="chips"><span class="chip on">近 30 天</span><span class="chip">近 90 天</span><span class="chip">全部</span></div>
+      <div class="card mt10">
+        <div class="row between"><span class="tiny muted">收缩压</span><span class="pill teal">均值 121 mmHg</span></div>
+        <svg viewBox="0 0 300 130" style="width:100%;height:130px;margin-top:6px">
+          <g stroke="#EFEADF" stroke-width="1"><line x1="0" y1="25" x2="300" y2="25"/><line x1="0" y1="55" x2="300" y2="55"/><line x1="0" y1="85" x2="300" y2="85"/><line x1="0" y1="115" x2="300" y2="115"/></g>
+          <polyline points="0,72 30,66 60,74 90,58 120,62 150,50 180,54 210,46 240,52 270,40 300,44" fill="none" stroke="#0E9C9B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <polygon points="0,72 30,66 60,74 90,58 120,62 150,50 180,54 210,46 240,52 270,40 300,44 300,130 0,130" fill="rgba(14,156,155,.10)"/>
+          <g fill="#0E9C9B">${[[0,72],[60,74],[120,62],[180,54],[240,52],[300,44]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6"/>`).join('')}</g>
+          <g fill="#9AA39C" font-size="8"><text x="2" y="126">11-02</text><text x="130" y="126">11-17</text><text x="262" y="126">12-02</text></g>
+        </svg>
+        <div class="row between"><span class="tiny faint">最低 112</span><span class="tiny faint">最高 134</span><span class="tiny faint">记录 18 次</span></div>
+      </div>
+      <div class="card mt10"><div class="row between"><span class="tiny muted">舒张压</span><span class="pill teal">均值 78 mmHg</span></div><svg viewBox="0 0 300 70" style="width:100%;height:70px;margin-top:4px"><polyline points="0,44 30,40 60,46 90,38 120,42 150,34 180,38 210,32 240,36 270,30 300,33" fill="none" stroke="#5BC3C0" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div class="card mt10" style="background:#EFF6F4;border-color:#D2E8E2"><div class="row between"><span class="tiny" style="color:#0A6F6E">仅本人可见 · 截图默认打码</span><span class="pill teal">已开启</span></div><div class="tiny mt3" style="color:#4A7D78">导出的分享卡片只含结论，不含数值。</div></div>
+      <div class="notice mt10"><span class="ni">!</span><span>趋势只用于自我观察，不构成诊断；异常值请携带记录咨询医生。</span></div>
+      <div class="fixed-bottom"><button class="btn block" style="background:#0E9C9B;border-color:#0E9C9B;color:#fff">＋ 录入今天的数据</button></div>
+    `},
+    {id:'E5',title:'体质问卷 · 可中断续答',desc:'分页作答、进度条、本地草稿与退出续答',nav:nav('体质测评',{right:'退出'}),body:`
+      <div class="row between"><span class="tiny muted">九种体质问卷</span><span class="tiny faint">12 / 30</span></div>
+      <div class="progress mt6" style="height:5px"><i style="width:40%;background:#0E9C9B"></i></div>
+      <div class="card mt12">
+        <div class="tiny" style="color:#0A6F7B;font-weight:700">第 12 题</div>
+        <div class="serif" style="font-size:16px;line-height:1.6;margin-top:6px">你最近是否容易感到疲乏、说话没力气？</div>
+        <div class="col mt10">
+          <div class="card"><div style="font-size:12.5px">没有 · 很少</div></div>
+          <div class="card" style="border-color:#B9E3DF;background:#F0FAF9"><div class="row between"><span style="font-size:12.5px">有时 · 一周 1–2 次</span><span class="pill teal">已选</span></div></div>
+          <div class="card"><div style="font-size:12.5px">经常 · 一周 3 次以上</div></div>
+          <div class="card"><div style="font-size:12.5px">几乎每天</div></div>
+        </div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>可随时退出，答案自动存本地草稿；下次从第 12 题继续。</span></div>
+      <div class="row between mt10"><span class="tiny faint">已自动保存 · 14:21</span><span class="tiny" style="color:#0A7C7B">查看进度说明</span></div>
+      <div class="fixed-bottom"><div class="row"><button class="btn ghost grow">上一题</button><button class="btn grow" style="background:#0E9C9B;border-color:#0E9C9B;color:#fff">下一题</button></div></div>
+    `},
+    {id:'E6',title:'体质结果 · 雷达与分层建议',desc:'主/兼夹体质、分层建议、关联资讯 ≤6、固定免责条与重新测评',nav:nav('体质结果',{right:`<span class="ico">${I.share}</span>`}),body:`
+      <div class="card" style="background:linear-gradient(150deg,#0A6F6E,#0E9C9B);color:#fff;border:0">
+        <div class="row between"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">倾向评估 · 非诊断</span><span class="tiny" style="opacity:.7">11-20 测评</span></div>
+        <div class="serif" style="font-size:24px;line-height:1.3;margin-top:6px">气虚质 <span style="font-size:14px;opacity:.8">为主</span></div>
+        <div class="tiny mt4" style="opacity:.8">兼夹：痰湿质 · 平和质偏低</div>
+      </div>
+      <div class="card mt10" style="padding-bottom:2px">
+        <div class="tiny muted">九种体质倾向</div>
+        <svg viewBox="0 0 220 168" style="width:100%;height:172px;margin-top:2px">
+          <g stroke="#E4EFEC" fill="none"><polygon points="110,18 166,50 166,114 110,146 54,114 54,50"/><polygon points="110,42 146,63 146,101 110,122 74,101 74,63"/><polygon points="110,66 126,76 126,88 110,98 94,88 94,76"/></g>
+          <g stroke="#D6E8E4"><line x1="110" y1="18" x2="110" y2="146"/><line x1="54" y1="50" x2="166" y2="114"/><line x1="166" y1="50" x2="54" y2="114"/></g>
+          <polygon points="110,34 148,64 138,102 110,126 70,105 64,60" fill="rgba(14,156,155,.24)" stroke="#0E9C9B" stroke-width="2"/>
+          <g fill="#0A6F7B" font-size="8" text-anchor="middle"><text x="110" y="12">平和</text><text x="178" y="49">气虚</text><text x="178" y="120">痰湿</text><text x="110" y="160">湿热</text><text x="42" y="120">阳虚</text><text x="42" y="49">阴虚</text></g>
+        </svg>
+      </div>
+      <div class="sect-title"><b>分层建议</b><span>仅供自我观察</span></div>
+      <div class="card flat mb6" style="background:#EDF7F1;border-color:#CFE7D9"><div class="tiny" style="color:#3D6B52"><b>先做</b> · 固定早餐与午休，连续 7 天记录精力评分。</div></div>
+      <div class="card flat mb6" style="background:#EFF6FF;border-color:#D8E5FA"><div class="tiny" style="color:#3D5683"><b>再观察</b> · 若疲乏持续 2 周以上，携带记录咨询医生。</div></div>
+      <div class="card flat" style="background:#FFF9E8;border-color:#F0D9A8"><div class="tiny" style="color:#7C6339"><b>不要做</b> · 自行购买补气类产品替代就医。</div></div>
+      <div class="sect-title"><b>关联资讯</b><span>≤6 条 · 编辑已审</span></div>
+      <div class="card" style="padding:2px 12px"><div class="item between"><span style="font-size:12px">总是没力气？先看睡眠与早餐</span><span class="tiny faint">5 分钟 ›</span></div><div class="item between" style="border-bottom:0"><span style="font-size:12px">气虚质人群的运动强度怎么定</span><span class="tiny faint">4 分钟 ›</span></div></div>
+      <div class="row mt10"><button class="btn ghost grow">重新测评</button><button class="btn grow" style="background:#0E9C9B;border-color:#0E9C9B;color:#fff">保存到档案</button></div>
+      ${disclaimer('本结果为倾向评估，不构成诊断结论，不能替代专业医疗建议。')}
+    `},
+    {id:'E7',title:'隐私中心 · 授权与撤回',desc:'授权状态、撤回、清空、导出与注销联动',nav:nav('隐私中心'),body:`
+      <div class="card" style="background:#EFF6F4;border-color:#D2E8E2">
+        <div class="row between"><div><b style="font-size:12.5px;color:#0A6F6E">健康数据授权</b><div class="tiny mt3" style="color:#4A7D78">授权书 v1.2 · 2026-11-01 同意</div></div><span class="pill teal">生效中</span></div>
+      </div>
+      <div class="sect-title"><b>数据控制</b><span>数据归用户</span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><span class="row"><span class="faint">⇩</span><span style="font-size:12.5px">导出我的数据</span></span><span class="tiny faint">JSON · 7 天有效 ›</span></div>
+        <div class="item between"><span class="row"><span class="faint">◇</span><span style="font-size:12.5px">撤回授权</span></span><span class="tiny faint">停止新增 ›</span></div>
+        <div class="item between"><span class="row"><span class="faint">▣</span><span style="font-size:12.5px">清空健康数据</span></span><span class="tiny faint" style="color:#B23B3B">不可恢复 ›</span></div>
+        <div class="item between" style="border-bottom:0"><span class="row"><span class="faint">!</span><span style="font-size:12.5px">注销账号</span></span><span class="tiny faint">联动处理余额 ›</span></div>
+      </div>
+      <div class="sect-title"><b>授权记录</b><span>可追溯</span></div>
+      <div class="timeline">
+        <div class="tl"><div class="when">2026-11-01 10:12</div><div class="what">同意健康数据授权书 v1.2（单独同意）</div></div>
+        <div class="tl"><div class="when">2026-10-20 09:30</div><div class="what">同意隐私政策 v2.1</div></div>
+        <div class="tl"><div class="when">2026-09-15 18:40</div><div class="what">首次建档，完成度 42%</div></div>
+      </div>
+      <div class="notice mt10"><span class="ni">!</span><span>撤回授权后停止新增与推荐，不删除已有数据；清空数据需二次确认，90 天后问卷原始答案自动物理删除。</span></div>
+      <div class="tiny faint center mt12" style="text-align:center;line-height:1.7">平台不提供诊疗、用药决定与代付担保<br>健康信息仅供参考，不能替代专业医疗建议</div>
+    `},
+    {id:'E8',title:'医疗资料上传 · 四入口',desc:'拍照 / 相册 / 文件 / 粘贴文字；医疗资料与 AI 处理单独授权',nav:nav('上传医疗资料',{right:'记录'}),body:`
+      <div class="card" style="background:#FFF9F9;border-color:#F4D2D2">
+        <div class="tiny" style="color:#9C3B3B;font-weight:700">医疗资料单独授权</div>
+        <div class="tiny muted mt3" style="line-height:1.7">病历、检查、影像与处方属敏感个人信息。上传前需单独同意《医疗资料处理授权》与《AI 辅助整理授权》，可随时撤回。</div>
+        <div class="row mt8" style="align-items:flex-start"><span style="width:15px;height:15px;border-radius:4px;background:#0E9C9B;color:#fff;display:grid;place-items:center;font-size:9px;flex:none;margin-top:1px">✓</span><div class="tiny muted" style="line-height:1.65">我已阅读并同意，仅用于我的健康档案与 AI 报告，不用于广告、榜单或对外分享。</div></div>
+      </div>
+      <div class="sect-title"><b>选择上传方式</b><span>单次 ≤10 份</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="card" style="text-align:center;padding:16px 8px"><div style="font-size:24px">▢</div><b style="font-size:12px;display:block;margin-top:4px">拍照</b><div class="tiny faint">病历 / 报告单</div></div>
+        <div class="card" style="text-align:center;padding:16px 8px"><div style="font-size:24px">▣</div><b style="font-size:12px;display:block;margin-top:4px">相册</b><div class="tiny faint">已有图片</div></div>
+        <div class="card" style="text-align:center;padding:16px 8px"><div style="font-size:24px">⇧</div><b style="font-size:12px;display:block;margin-top:4px">文件</b><div class="tiny faint">PDF / JPG / PNG</div></div>
+        <div class="card" style="text-align:center;padding:16px 8px"><div style="font-size:24px">≡</div><b style="font-size:12px;display:block;margin-top:4px">粘贴文字</b><div class="tiny faint">检查结论 / 医嘱</div></div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>上传后自动 OCR 与结构化，低置信字段需你核对；原始文件永久只读留存，可随时删除。</span></div>
+      <div class="sect-title"><b>最近上传</b><span>识别状态</span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><div><div class="tiny" style="font-weight:650">郑大一附院 · 内分泌科病历</div><div class="tiny faint mt2">今天 14:20 · 2 页 · 拍照</div></div><span class="pill amber">待核对</span></div>
+        <div class="item between"><div><div class="tiny" style="font-weight:650">11-28 检验报告</div><div class="tiny faint mt2">今天 13:50 · PDF · 文件</div></div><span class="pill indigo">识别中</span></div>
+        <div class="item between" style="border-bottom:0"><div><div class="tiny" style="font-weight:650">10-20 体检报告</div><div class="tiny faint mt2">10-20 · 8 页 · 相册</div></div><span class="pill green">已归档</span></div>
+      </div>
+      <div class="tiny faint center mt12" style="text-align:center;line-height:1.7">资料加密存储 · 仅本人与授权随访员可见<br>不用于广告、榜单或对外分享</div>
+    `},
+    {id:'E9',title:'识别结果核对 · 低置信字段',desc:'原文缩略图与结构化字段对照；黄色字段必须人工确认',nav:nav('核对识别结果',{right:'转人工'}),body:`
+      <div class="row between"><span class="tiny muted">资料：郑大一附院 · 内分泌科病历</span><span class="pill amber">待核对</span></div>
+      <div class="cover cv-6 mt8" style="height:116px;border-radius:10px"><span class="cv-txt">原始扫描件 · 2 页 · 只读留存</span></div>
+      <div class="sect-title"><b>识别字段</b><span>可修改</span></div>
+      <div class="card">
+        <div class="row between" style="padding:4px 0"><span class="tiny muted">就诊日期</span><span class="tiny" style="font-weight:600">2026-11-28 <span class="pill green">0.98</span></span></div>
+        <div class="row between" style="padding:4px 0"><span class="tiny muted">医院 / 科室</span><span class="tiny" style="font-weight:600">三甲医院 A / 内分泌科</span></div>
+        <div class="row between" style="padding:4px 0"><span class="tiny muted">主诉</span><span class="tiny" style="font-weight:600">复查空腹血糖</span></div>
+        <div class="row between" style="padding:4px 0;background:#FFF9E8;border-radius:6px;padding-left:5px;padding-right:5px"><span class="tiny muted">空腹血糖</span><span class="tiny" style="font-weight:600">6.4 mmol/L <span class="pill amber">0.72 请核对</span></span></div>
+        <div class="row between" style="padding:4px 0"><span class="tiny muted">HbA1c</span><span class="tiny" style="font-weight:600">6.1% <span class="pill green">0.96</span></span></div>
+        <div class="row between" style="padding:4px 0"><span class="tiny muted">TSH</span><span class="tiny" style="font-weight:600">2.8 mIU/L <span class="pill green">0.94</span></span></div>
+      </div>
+      <div class="notice mt10"><span class="ni">!</span><span>黄色字段识别置信度低，请对照原文确认；不确定可「转人工」，不影响资料归档。</span></div>
+      <div class="card mt10" style="background:#F7F8FA"><div class="row between"><span class="tiny muted">结构化结果用途</span><span class="pill teal">仅用于我的健康档案 / AI 报告</span></div><div class="tiny mt3" style="line-height:1.65;color:#5D6862">不生成诊断，不推荐药品；原始文件与结构化结果分开存储。</div></div>
+      <div class="fixed-bottom"><div class="row"><button class="btn ghost grow">重新上传</button><button class="btn grow" style="background:#0E9C9B;border-color:#0E9C9B;color:#fff">确认并归档</button></div></div>
+    `},
+    {id:'E10',title:'AI 健康报告 · 人工审核后查看',desc:'AI 辅助标签、指标摘要、关注项、复查提醒与资料来源',nav:nav('AI 健康报告',{right:`<span class="ico">${I.share}</span>`}),body:`
+      <div class="card" style="background:linear-gradient(150deg,#0A6F6E,#0E9C9B);color:#fff;border:0">
+        <div class="row between"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">AI 辅助生成</span><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">已人工审核</span></div>
+        <div class="serif" style="font-size:20px;line-height:1.35;margin-top:8px">2026-11 健康资料<br>摘要与复查提醒</div>
+        <div class="tiny mt5" style="opacity:.78">基于 8 份资料 · 审核：健康管理员 · 12-02 15:06</div>
+      </div>
+      <div class="sect-title"><b>资料清单</b><span>8 份</span></div>
+      <div class="row" style="gap:5px"><span class="pill teal">病历 2</span><span class="pill teal">检验 4</span><span class="pill teal">体检 2</span><span class="tiny faint">查看原始资料 ›</span></div>
+      <div class="sect-title"><b>指标摘要</b><span>来自原始报告</span></div>
+      <div class="card">
+        <div class="row between" style="padding:4px 0"><span class="tiny muted">空腹血糖</span><span class="tiny" style="font-weight:650">6.2 → 6.4 mmol/L <span class="pill amber">接近上限</span></span></div>
+        <div class="row between" style="padding:4px 0"><span class="tiny muted">HbA1c</span><span class="tiny" style="font-weight:650">6.0% → 6.1%</span></div>
+        <div class="row between" style="padding:4px 0"><span class="tiny muted">TSH</span><span class="tiny" style="font-weight:650">2.8 mIU/L · 正常范围</span></div>
+      </div>
+      <div class="card mt8" style="background:#FFF9E8;border-color:#F0D9A8"><div class="tiny" style="color:#B45309;font-weight:700">需关注</div><div class="tiny mt3" style="color:#7C6339;line-height:1.7">空腹血糖接近上限，建议按医生原定时间复查；本报告不提供用药调整建议。</div></div>
+      <div class="card mt8" style="background:#EDF7F1;border-color:#CFE7D9"><div class="tiny" style="color:#3D6B52;font-weight:700">建议复查</div><div class="tiny mt3" style="color:#3D6B52;line-height:1.7">携带原始报告，按内分泌科医嘱复查；出现不适应提前就医。</div></div>
+      <div class="card mt10" style="background:#F7F8FA">
+        <div class="row between"><span class="tiny muted">资料来源</span><span class="tiny" style="color:#0A7C7B">8 份原始资料 ›</span></div>
+        <div class="tiny mt3" style="line-height:1.7;color:#5D6862">报告由 AI 辅助整理，经健康管理员审核；不构成诊断、处方或治疗建议。</div>
+      </div>
+      <div class="row mt10"><button class="btn ghost grow">补充资料</button><button class="btn grow" style="background:#0E9C9B;border-color:#0E9C9B;color:#fff">查看原始资料</button></div>
+      <div class="tiny faint center mt10" style="text-align:center">不分享到社区 / 不进入榜单 / 可随时关闭 AI 报告</div>
+    `},
+    {id:'E11',title:'设备绑定 · 手表 / 手环 / 微信运动',desc:'设备授权、连接状态、可同步指标与取消授权',nav:nav('设备与数据',{right:'添加设备'}),body:`
+      <div class="hero-teal" style="margin:0 -14px;border-radius:0 0 20px 20px;padding-bottom:18px">
+        <div class="serif" style="font-size:21px;line-height:1.35">连接手表或手环，<br>把日常指标自动记下来</div>
+        <div class="tiny mt5" style="opacity:.78">仅同步你授权的指标 · 默认仅自己可见</div>
+      </div>
+      <div class="sect-title"><b>已连接</b><span>1 台</span></div>
+      <div class="card">
+        <div class="row between"><span class="pill teal">华为手环 8</span><span class="pill green">已连接</span></div>
+        <div class="row top mt6"><div class="grow"><b style="font-size:12.5px">可同步：步数 / 心率 / 睡眠 / 血氧</b><div class="tiny muted mt3">最近同步 14:20 · 成功</div></div><span class="btn xs">管理</span></div>
+        <div class="row mt8" style="gap:5px"><span class="pill teal">步数</span><span class="pill teal">心率</span><span class="pill teal">睡眠</span><span class="pill teal">血氧</span></div>
+      </div>
+      <div class="sect-title"><b>可添加</b><span>按厂商授权</span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><span class="row"><span style="font-size:18px">◫</span><div><div class="tiny" style="font-weight:650">Apple Watch</div><div class="tiny faint mt2">步数 / 心率 / 睡眠</div></div></span><span class="btn xs soft">连接</span></div>
+        <div class="item between"><span class="row"><span style="font-size:18px">◫</span><div><div class="tiny" style="font-weight:650">小米手环</div><div class="tiny faint mt2">步数 / 心率 / 睡眠 / 血氧</div></div></span><span class="btn xs soft">连接</span></div>
+        <div class="item between" style="border-bottom:0"><span class="row"><span style="font-size:18px">微</span><div><div class="tiny" style="font-weight:650">微信运动</div><div class="tiny faint mt2">仅步数 · 不含心率/睡眠/血氧</div></div></span><span class="pill green">已授权</span></div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>设备数据由厂商提供，可能存在误差；仅用于日常观察，不构成医疗诊断。</span></div>
+      <div class="card mt10" style="background:#FBF9F3"><div class="row between"><span class="tiny muted">数据可见范围</span><span class="pill teal">仅自己可见</span></div><div class="row between mt6"><span class="tiny muted">取消全部设备授权</span><span class="tiny" style="color:#B23B3B">停止新增同步 ›</span></div></div>
+      <div class="tiny faint center mt12" style="text-align:center">取消授权不删除已并入的数据，可另行清空</div>
+    `},
+    {id:'E12',title:'设备数据看板 · 趋势与异常标注',desc:'心率 / 睡眠 / 步数 / 血氧；同步状态、异常提示与可见范围',nav:nav('设备数据',{right:'同步'}),body:`
+      <div class="card" style="background:#EFF6F4;border-color:#D2E8E2">
+        <div class="row between"><span class="tiny" style="color:#0A6F6E">华为手环 8 · 最近同步 14:20</span><span class="pill green">成功</span></div>
+        <div class="tiny mt3" style="color:#4A7D78">近 7 天 · 数据来自设备厂商</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+        <div class="card"><div class="row between"><span class="tiny muted">心率均值</span><span class="pill teal">正常</span></div><div class="row mt4" style="align-items:flex-end;gap:3px"><span class="serif" style="font-size:23px;line-height:1">72</span><span class="tiny faint">bpm</span></div><div class="tiny faint mt3">静息 58 · 最高 126</div></div>
+        <div class="card"><div class="row between"><span class="tiny muted">睡眠</span><span class="pill amber">偏低</span></div><div class="row mt4" style="align-items:flex-end;gap:3px"><span class="serif" style="font-size:23px;line-height:1">6.2</span><span class="tiny faint">h</span></div><div class="tiny faint mt3">深睡 1.4h · 昨夜 3.8h</div></div>
+        <div class="card"><div class="row between"><span class="tiny muted">步数</span><span class="pill green">达标</span></div><div class="row mt4" style="align-items:flex-end;gap:3px"><span class="serif" style="font-size:23px;line-height:1">8,420</span><span class="tiny faint">步</span></div><div class="tiny faint mt3">目标 7,000</div></div>
+        <div class="card"><div class="row between"><span class="tiny muted">血氧</span><span class="pill amber">待复测</span></div><div class="row mt4" style="align-items:flex-end;gap:3px"><span class="serif" style="font-size:23px;line-height:1">97</span><span class="tiny faint">%</span></div><div class="tiny faint mt3">昨夜最低 92%</div></div>
+      </div>
+      <div class="card mt10">
+        <div class="row between"><span class="tiny muted">心率趋势 · 近 7 天</span><span class="tiny faint">bpm</span></div>
+        <svg viewBox="0 0 300 86" style="width:100%;height:86px;margin-top:4px">
+          <g stroke="#EEF1EF"><line x1="0" y1="22" x2="300" y2="22"/><line x1="0" y1="48" x2="300" y2="48"/><line x1="0" y1="74" x2="300" y2="74"/></g>
+          <polyline points="0,52 50,46 100,56 150,42 200,48 250,36 300,44" fill="none" stroke="#0E9C9B" stroke-width="2.2" stroke-linecap="round"/>
+          <polygon points="0,52 50,46 100,56 150,42 200,48 250,36 300,44 300,86 0,86" fill="rgba(14,156,155,.1)"/>
+        </svg>
+        <div class="row mt4" style="gap:4px"><span class="pill">心率</span><span class="pill">睡眠</span><span class="pill">步数</span><span class="pill">血氧</span></div>
+      </div>
+      <div class="card mt10" style="background:#FFF9E8;border-color:#F0D9A8"><div class="tiny" style="color:#B45309;font-weight:700">异常标注</div><div class="tiny mt3" style="color:#7C6339;line-height:1.7">昨夜血氧最低 92%、睡眠 3.8h，已标注。建议复测并关注，不构成诊断。</div></div>
+      <div class="card mt10" style="background:#F7F8FA"><div class="row between"><span class="tiny muted">可见范围</span><span class="pill teal">仅自己可见</span></div><div class="row between mt5"><span class="tiny muted">并入健康档案</span><span class="pill green">已开启</span></div><div class="row between mt5"><span class="tiny muted">关闭设备同步</span><span class="tiny" style="color:#B23B3B">停止新增 ›</span></div></div>
+      <div class="tiny faint center mt10" style="text-align:center">设备数据不进入榜单 / 不用于广告</div>
+    `},
+    {id:'E13',title:'微信运动 · 仅步数同步',desc:'授权后拉取步数并解密入库；展示同步状态、最近同步与关闭授权',nav:nav('微信运动',{right:'同步'}),body:`
+      <div class="card" style="background:linear-gradient(150deg,#0A6F6E,#0E9C9B);color:#fff;border:0">
+        <div class="row between"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">微信运动</span><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">已授权</span></div>
+        <div class="row mt6" style="align-items:flex-end;gap:4px"><span class="serif" style="font-size:34px;line-height:1">8,420</span><span class="tiny" style="opacity:.8;padding-bottom:4px">步 · 今天</span></div>
+        <div class="tiny mt4" style="opacity:.78">最近同步 14:00 · 成功 · 自动每日同步</div>
+      </div>
+      <div class="card mt10" style="background:#F1F5FE;border-color:#D8E2F8">
+        <div class="tiny" style="color:#3D5683;font-weight:700">数据范围说明</div>
+        <div class="tiny mt3" style="color:#3D5683;line-height:1.7">微信运动仅提供步数类数据，<b>不包含心率、睡眠、血氧</b>。同步后并入健康档案的「日常活动」。</div>
+      </div>
+      <div class="sect-title"><b>近 7 天步数</b><span>仅步数</span></div>
+      <div class="card">
+        <div class="bars" style="height:110px">
+          ${[['三',62],['四',78],['五',54],['六',92],['日',70],['一',84],['二',66]].map(([d,h],i)=>`<div class="b ${i===5?'hl':''}"><i style="height:${h}%"></i><span>${d}</span></div>`).join('')}
+        </div>
+        <div class="row between mt6"><span class="tiny faint">日均 7,680 步</span><span class="tiny faint">目标 7,000</span></div>
+      </div>
+      <div class="sect-title"><b>同步状态</b><span>最近 3 次</span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><div><div class="tiny" style="font-weight:650">今天 14:00</div><div class="tiny faint mt2">拉取 1 条 · 解密成功</div></div><span class="pill green">成功</span></div>
+        <div class="item between"><div><div class="tiny" style="font-weight:650">昨天 14:00</div><div class="tiny faint mt2">拉取 1 条 · 解密成功</div></div><span class="pill green">成功</span></div>
+        <div class="item between" style="border-bottom:0"><div><div class="tiny" style="font-weight:650">11-30 14:00</div><div class="tiny faint mt2">授权过期 · 已提示重新授权</div></div><span class="pill amber">失败</span></div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><div>关闭授权后停止新增同步；已并入的步数保留，可在隐私中心清空。</div></div>
+      <div class="row mt10"><button class="btn ghost grow">关闭授权</button><button class="btn grow" style="background:#0E9C9B;border-color:#0E9C9B;color:#fff">立即同步</button></div>
+      <div class="tiny faint center mt10" style="text-align:center">步数仅用于日常活动趋势 · 不参与榜单 / 广告</div>
+    `}
+  ]
+});
+/* ================= F · 健康大使 V2 ================= */
+SECTIONS.push({
+  id:'sF', no:'F · 健康大使', title:'大使圈、认证与正向榜单',
+  desc:'V2 扩展：大使圈复用 community_circles（circleType=ambassador）；认证与等级、贡献与榜单只做正向激励。',
+  theme:'green',
+  screens:[
+    {id:'F1',title:'大使圈 · 同城圈主自治',desc:'圈公告、官方精选、挑战赛与大使作品流',nav:nav('大使圈',{right:`<span class="ico">${I.search}</span><span class="ico">${I.more}</span>`}),body:`
+      <div class="cover cv-1" style="height:92px;border-radius:12px"><span class="cv-txt">郑州 · 金水大使圈</span></div>
+      <div class="row between mt8"><div><b style="font-size:14px">金水大使圈</b><div class="tiny muted mt2">386 位大使 · 圈主：赵叔</div></div><span class="btn sm primary">已加入</span></div>
+      <div class="card mt10" style="background:#FBF9F3">
+        <div class="row between"><b style="font-size:11.5px">圈公告</b><span class="tiny faint">圈主 · 12-01</span></div>
+        <div class="tiny muted mt4" style="line-height:1.65">本周挑战：陪 3 位邻居做 5 分钟拉伸。完成即可点亮「邻里陪伴」勋章。</div>
+      </div>
+      <div class="row mt10"><span class="pill green">圈主自治</span><span class="pill amber">官方精选</span><span class="pill rose">挑战赛</span><span class="tiny faint" style="margin-left:auto">发作品 →</span></div>
+      <div class="seg mt10"><span class="on">最新</span><span>精选</span><span>挑战</span></div>
+      <div class="card mt10">
+        <div class="row"><span class="avatar sm gold">赵</span><div class="grow"><div class="tiny" style="font-weight:650">赵叔 <span class="pill amber">金牌</span></div><div class="tiny faint">20 分钟前 · 圈主</div></div><span class="pill green">置顶</span></div>
+        <div style="font-size:12.5px;line-height:1.7;margin-top:7px">广场舞队今天开始练前拉伸，我把三个动作拆开讲了一遍，队里 12 个人都跟上了。</div>
+        <div class="cover cv-2 mt8" style="height:92px"><span class="cv-txt">练前 5 分钟 · 防膝伤</span></div>
+        <div class="row between mt8"><span class="row"><span class="tiny faint">♡ 42</span><span class="tiny faint">◌ 9</span></span><span class="pill"># 组局 · 动</span></div>
+      </div>
+      <div class="card mt8">
+        <div class="row"><span class="avatar sm">王</span><div class="grow"><div class="tiny" style="font-weight:650">王大勇 <span class="pill green">认证</span></div><div class="tiny faint">昨天 · 陪练</div></div></div>
+        <div style="font-size:12.5px;line-height:1.7;margin-top:7px">陪李阿姨走了两圈。她今天主动说想试试一周三次，我把内容卡「膝盖该跑还是走」转给了她。</div>
+        <div class="row between mt8"><span class="row"><span class="tiny faint">♡ 24</span><span class="tiny faint">◌ 6</span></span><span class="pill"># 陪伴记录</span></div>
+      </div>
+      <div class="card mt8" style="border-left:3px solid #EC4899">
+        <div class="row between"><span class="pill rose">挑战</span><span class="tiny faint">小队 3/3</span></div>
+        <div class="ttl" style="font-size:12.5px;font-weight:650;margin-top:5px">7 天早睡挑战 · 家庭 PK</div>
+        <div class="tiny muted mt3">小队进度 5/7 天 · 不设末位公示</div>
+      </div>
+    `},
+    {id:'F2',title:'认证与等级 · 资质与勋章',desc:'体验者→认证→金牌→城市合伙人；陪诊资质（V3）、讲师认证与健康学历',nav:nav('认证与等级',{right:'规则'}),body:`
+      <div class="card" style="background:linear-gradient(150deg,#8A5A18,#C98A2E);color:#fff;border:0">
+        <div class="row between"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">当前梯队</span><span class="tiny" style="opacity:.75">只影响系数，不封锁基础权限</span></div>
+        <div class="serif" style="font-size:25px;line-height:1.3;margin-top:6px">金牌大使</div>
+        <div class="tiny mt4" style="opacity:.82">时间币系数 1.5 · 2026-10-01 晋升</div>
+        <div class="row mt12" style="gap:4px">${['体验者','认证','金牌','城市合伙人'].map((x,i)=>`<div style="flex:1;text-align:center;font-size:8.5px;padding:5px 2px;border-radius:6px;background:${i<=2?'rgba(255,255,255,.9)':'rgba(255,255,255,.18)'};color:${i<=2?'#8A5A18':'#fff'}">${x}${i===3?'<br>二期':''}</div>`).join('')}</div>
+      </div>
+      <div class="sect-title"><b>我的认证</b><span>2 项有效 · 1 项 V3</span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><span class="row"><span class="pill red">陪诊资质</span><span style="font-size:12px">V3 开放后申请 · 需资质 + 投保</span></span><span class="pill gray">未开放</span></div>
+        <div class="item between"><span class="row"><span class="pill indigo">讲师</span><span style="font-size:12px">中级 · 评委会 7/9 票</span></span><span class="pill green">有效</span></div>
+        <div class="item between"><span class="row"><span class="pill amber">健康学历</span><span style="font-size:12px">小学 · 平台能力等级</span></span><span class="pill">非学历</span></div>
+        <div class="item between" style="border-bottom:0"><span class="row"><span class="pill gray">勋章</span><span style="font-size:12px">第一课 / 首次陪伴 / 带人三人</span></span><span class="tiny faint">6 枚 ›</span></div>
+      </div>
+      <div class="notice mt10"><span class="ni">!</span><span>健康学历不是国家学历、不是职业资格；证书到期 30 天前提醒续期，撤销留痕。</span></div>
+      <div class="sect-title"><b>升级到城市合伙人</b><span>二期开放</span></div>
+      <div class="card" style="background:#FBF9F3">
+        <div class="row between" style="padding:4px 0"><span class="tiny">累计服务 ≥ 200h</span><span class="tiny faint">36.5h</span></div>
+        <div class="row between" style="padding:4px 0"><span class="tiny">带人 ≥ 20 人</span><span class="tiny faint">18 人</span></div>
+        <div class="row between" style="padding:4px 0"><span class="tiny">区县运营面试</span><span class="tiny faint">未开始</span></div>
+      </div>
+      <div class="fixed-bottom"><button class="btn ghost block">提交新的认证材料</button></div>
+    `},
+    {id:'F3',title:'贡献与榜单 · 只做正向',desc:'月榜/城市/圈子；只展示前 N 与我的名次，无末位公示',nav:nav('贡献与榜单',{right:'规则'}),body:`
+      <div class="card" style="background:linear-gradient(150deg,#8A5A18,#C98A2E);color:#fff;border:0">
+        <div class="row between"><span class="tiny" style="opacity:.8">我的贡献值</span><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">本月 +320</span></div>
+        <div class="row mt5" style="align-items:flex-end;gap:4px"><span class="serif" style="font-size:34px;line-height:1">1,280</span><span class="tiny" style="opacity:.75;padding-bottom:4px">贡献值</span></div>
+        <div class="tiny mt5" style="opacity:.8">只换权益，不可兑服务时长</div>
+      </div>
+      <div class="seg mt10"><span class="on">大使月榜</span><span>城市榜</span><span>圈子榜</span></div>
+      <div class="card mt10">
+        <div class="row between mb6"><b style="font-size:11.5px">2026 年 12 月 · 前 3 名</b><span class="tiny faint">仅正向展示</span></div>
+        ${rankRow(1,'赵叔','2,860')}
+        ${rankRow(2,'李阿姨','2,410')}
+        ${rankRow(3,'陈工','2,105')}
+        <div class="row between mt8" style="background:#FBF6E9;border-radius:8px;padding:8px"><span class="row"><b style="width:20px;color:#B45309">18</b><span class="avatar sm gold">王</span><span style="font-size:11.5px">王大勇 <span class="pill amber">我</span></span></span><span class="tiny" style="font-weight:650">1,280</span></div>
+      </div>
+      <div class="sect-title"><b>贡献值构成</b><span>明细</span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><span style="font-size:12px">陪伴服务</span><span class="tiny" style="color:#059669">+680</span></div>
+        <div class="item between"><span style="font-size:12px">传播与带人</span><span class="tiny" style="color:#059669">+420</span></div>
+        <div class="item between"><span style="font-size:12px">捐赠公共池</span><span class="tiny" style="color:#DB2777">+180</span></div>
+        <div class="item between" style="border-bottom:0"><span style="font-size:12px">挑战与勋章</span><span class="tiny faint">+0</span></div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>榜单不设末位公示、不做负分排行；健康档案数值永不参与榜单与挑战计算。</span></div>
+      <div class="card mt10" style="background:#F7F8FA"><div class="row between"><span class="tiny muted">我的勋章</span><span class="tiny" style="color:#0B6B4F">6 枚 ›</span></div><div class="row mt6" style="gap:5px"><span class="pill amber">第一课</span><span class="pill green">首次陪伴</span><span class="pill indigo">带人三人</span><span class="pill">早睡 7 天</span></div></div>
+    `}
+  ]
+});
+
+/* ================= G · 组件与状态 ================= */
+SECTIONS.push({
+  id:'sG', no:'G · 组件与状态', title:'组件库与四态规范',
+  desc:'service-card、mission-card、rank-board、免责条、距离/时间胶囊；以及骨架、空、失败、无更多与 Toast / Modal。',
+  theme:'green',
+  screens:[
+    {id:'G1',title:'核心组件库',desc:'服务卡、任务卡、榜单行、徽章、胶囊与固定免责条',nav:nav('组件库',{right:'v6.1'}),body:`
+      <div class="sect-title"><b>service-card</b><span>推广 · 服务</span></div>
+      ${serviceCard()}
+      <div class="sect-title"><b>mission-card</b><span>任务广场 / 首页第二段</span></div>
+      ${missionCard()}
+      <div class="sect-title"><b>rank-board</b><span>只做正向激励</span></div>
+      <div class="card">
+        ${rankRow(1,'赵叔','2,860')}
+        ${rankRow(2,'李阿姨','2,410')}
+        ${rankRow(12,'王大勇','1,280',true)}
+        <div class="tiny faint mt6" style="text-align:center">只展示前 N 与我的名次 · 无末位公示</div>
+      </div>
+      <div class="sect-title"><b>徽章 / 胶囊</b><span>语义统一</span></div>
+      <div class="row wrap" style="gap:5px"><span class="pill gray">体验者</span><span class="pill green">认证大使</span><span class="pill amber">金牌大使</span><span class="pill" style="background:#E7E2F7;color:#5B3FD1">城市合伙人 · 二期</span><span class="pill">⌖ 1.2km</span><span class="pill">◷ 1 小时</span><span class="pill amber">◉ 144 分钟</span></div>
+      <div class="row wrap mt8" style="gap:5px"><span class="pill teal">仅自己可见</span><span class="pill rose">捐赠</span><span class="pill indigo">判断力</span><span class="pill red">陪诊 · 需资质</span></div>
+      <div class="sect-title"><b>免责条</b><span>固定不可关闭</span></div>
+      ${disclaimer()}
+      <div class="sect-title"><b>状态标识</b><span></span></div>
+      <div class="row wrap" style="gap:5px"><span class="pill green">已通过</span><span class="pill amber">机审中</span><span class="pill red">已拦截</span><span class="pill gray">已隐藏</span><span class="pill indigo">人工复核</span></div>
+    `},
+    {id:'G2',title:'交互状态 · Toast / Modal / 四态',desc:'全局反馈规范：轻提示、二次确认、加载与空态',nav:nav('交互状态'),body:`
+      <div class="row between"><span class="tiny muted">① Toast · 轻提示</span><span class="pill gray">1.5s</span></div>
+      <div class="mt6" style="display:flex;justify-content:center"><span style="background:rgba(20,33,27,.92);color:#fff;font-size:11.5px;padding:9px 14px;border-radius:9px">发布成功，已生成分享页</span></div>
+      <div class="row between mt12"><span class="tiny muted">② Modal · 二次确认</span><span class="pill gray">危险操作</span></div>
+      <div class="card mt6" style="border-color:#F4D2D2;background:#FFF9F9">
+        <div class="tiny" style="font-weight:700;color:#9C3B3B">清空健康数据？</div>
+        <div class="tiny muted mt3" style="line-height:1.65">清空后不可恢复，体质问卷原始答案 90 天内物理删除。建议先导出数据。</div>
+        <div class="row mt8"><span class="btn sm ghost grow">先导出</span><span class="btn sm grow" style="background:#B23B3B;border-color:#B23B3B;color:#fff">确认清空</span></div>
+      </div>
+      <div class="row between mt12"><span class="tiny muted">③ 骨架屏</span><span class="pill gray">首屏</span></div>
+      <div class="card mt6"><div class="row"><div class="sk" style="width:52px;height:52px"></div><div class="grow"><div class="sk" style="height:11px;width:70%"></div><div class="sk mt6" style="height:9px;width:92%"></div></div></div></div>
+      <div class="row between mt12"><span class="tiny muted">④ 空态 / 失败 / 无更多</span><span class="pill gray">共用</span></div>
+      <div class="card mt6" style="padding:0"><div class="empty" style="padding:18px 12px"><div class="ico" style="width:42px;height:42px;font-size:18px">⌕</div><b>还没有内容</b><p>换个筛选条件试试。</p></div></div>
+      <div class="card mt6" style="padding:0"><div class="empty" style="padding:18px 12px"><div class="ico" style="width:42px;height:42px;font-size:18px">!</div><b>加载失败</b><p>网络开小差了。</p><span class="btn xs primary mt6">重试</span></div></div>
+      <div class="tiny faint mt10" style="text-align:center">— 已经到底了 —</div>
+    `}
+  ]
+});
+/* ================= H · v6.2 增补 ================= */
+SECTIONS.push({
+  id:'sH', no:'H · v6.2 增补', title:'三本账、互评、实名、继承与分佣',
+  desc:'依据 v6.2 手册 1.7 / 26.4 / 27.8 / 29.6 / 31 / 32.4 / 32.5 增量补齐 C 端能力。v6.1 既有页面与视觉不改，仅追加新屏与修订相关文案。',
+  theme:'green',
+  screens:[
+    {id:'H1',title:'三本账总览 · 能力 / 时间 / 数据',desc:'三账独立、跨账只读不写；统一切换入口与唯一写入口',nav:nav('三本账',{right:'规则'}),body:`
+      <div class="card dark">
+        <div class="row between"><span class="pill" style="background:rgba(255,255,255,.16);color:#fff">健康银行</span><span class="tiny" style="color:#A8B7AE">三账独立</span></div>
+        <div class="serif" style="font-size:19px;margin-top:6px;color:#fff">能力账 · 时间账 · 数据账</div>
+        <div class="tiny mt4" style="color:#A8B7AE;line-height:1.7">三账各有独立集合与唯一写入口；任何域不得直接写另一本账。跨账写必须调用对方域接口并留 refType / refId 证据。</div>
+      </div>
+      <div class="sect-title"><b>我的三本账</b><span>统一切换</span></div>
+      <div class="card" style="border-left:3px solid #1D4ED8">
+        <div class="row between"><span class="pill indigo">能力账</span><span class="tiny faint">本人 · 运营脱敏读</span></div>
+        <div class="row mt8" style="align-items:flex-end;gap:4px"><span class="serif" style="font-size:24px;line-height:1;color:#1D4ED8">小学</span><span class="tiny faint">健康学历</span></div>
+        <div class="tiny muted mt4">训练 44% · 7 维 5/7 · 认证 2 项</div>
+        <div class="row between mt8"><span class="tiny faint">写入口 api-kongdi / api-ambassador</span><span class="btn xs soft" style="color:#1D4ED8">查看 ›</span></div>
+      </div>
+      <div class="card mt8" style="border-left:3px solid #B45309">
+        <div class="row between"><span class="pill amber">时间账</span><span class="tiny faint">本人 · 时间审计只读</span></div>
+        <div class="row mt8" style="align-items:flex-end;gap:4px"><span class="serif" style="font-size:24px;line-height:1;color:#8A3E07">12.5</span><span class="tiny faint">小时 · 已存</span></div>
+        <div class="tiny muted mt4">可兑 6.0h · 已捐 6.5h · 锁定 0h</div>
+        <div class="row between mt8"><span class="tiny faint">唯一写入口 api-timebank / api-redeem</span><span class="btn xs soft" style="color:#8A3E07">查看 ›</span></div>
+      </div>
+      <div class="card mt8" style="border-left:3px solid #0E9C9B">
+        <div class="row between"><span class="pill teal">数据账</span><span class="tiny faint">仅本人 · 后台不可见</span></div>
+        <div class="row mt8" style="align-items:flex-end;gap:4px"><span class="serif" style="font-size:24px;line-height:1;color:#0A7C7B">68%</span><span class="tiny faint">档案完成度</span></div>
+        <div class="tiny muted mt4">指标 126 条 · 体质 1 次 · 授权 2 项</div>
+        <div class="row between mt8"><span class="tiny faint">写入口 api-health-profile / api-health-constitution</span><span class="btn xs soft" style="color:#0A7C7B">查看 ›</span></div>
+      </div>
+      <div class="notice mt10"><span class="ni">!</span><span>三类禁止：能力等级抵扣时间币 / 现金；时间币兑换健康数据；健康数值进入榜单 / 竞技。</span></div>
+    `},
+    {id:'H2',title:'能力账户 · 学历与 7 维进度',desc:'健康学历、7 维进度、训练与认证、能力标签；不可兑换时间币',theme:'indigo',nav:nav('能力账户',{right:'规则'}),body:`
+      <div class="seg"><span class="on">能力账</span><span>时间账</span><span>数据账</span></div>
+      <div class="card mt10" style="background:linear-gradient(150deg,#173DA8,#2A5AD6);color:#fff;border:0">
+        <div class="row between"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">当前级别</span><span class="tiny" style="opacity:.75">平台能力等级</span></div>
+        <div class="row mt6" style="align-items:flex-end;gap:5px"><span class="serif" style="font-size:30px;line-height:1">小学</span><span class="tiny" style="opacity:.75;padding-bottom:4px">健康学历</span></div>
+        <div class="tiny mt5" style="opacity:.8">8 / 18 个 21 天习惯 · 6 维各一个 + 判断力入门</div>
+        <div class="progress mt10" style="background:rgba(255,255,255,.22)"><i style="width:44%;background:#fff"></i></div>
+      </div>
+      <div class="notice mt8"><span class="ni">!</span><span>这是平台能力等级，不是国家学历、不是职业资格；不得用于对外资质宣称。</span></div>
+      <div class="sect-title"><b>7 维能力进度</b><span>封闭枚举</span></div>
+      <div class="card">
+        ${[['判断力',72],['吃',58],['动',64],['睡',41],['管',36],['文',52],['住',28]].map(([n,p])=>`<div class="row between" style="padding:5px 0"><span class="tiny" style="width:44px">${n}</span><div class="progress grow" style="height:5px"><i style="width:${p}%;background:#1D4ED8"></i></div><span class="tiny faint" style="width:34px;text-align:right">${p}%</span></div>`).join('')}
+        <div class="tiny faint mt6">每维配套一课一测与情景自测；后台不可新增维度，只能新增主题。</div>
+      </div>
+      <div class="sect-title"><b>训练与认证</b><span>能力账写入口</span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><span class="row"><span class="pill indigo">讲师</span><span style="font-size:12px">中级 · 评委会 7/9 票</span></span><span class="pill green">有效</span></div>
+        <div class="item between"><span class="row"><span class="pill red">陪诊</span><span style="font-size:12px">V3 开放后申请 · 需资质 + 投保</span></span><span class="pill gray">未开放</span></div>
+        <div class="item between" style="border-bottom:0"><span class="row"><span class="pill amber">健康学历</span><span style="font-size:12px">小学 · 非学历 / 非职业资格</span></span><span class="tiny faint">升级条件 ›</span></div>
+      </div>
+      <div class="sect-title"><b>能力标签</b><span>可多值</span></div>
+      <div class="row wrap" style="gap:5px"><span class="pill green">传播</span><span class="pill green">陪聊</span><span class="pill green">陪练</span><span class="pill">组局</span><span class="pill gray">陪诊 · V3</span><span class="pill indigo">讲师</span></div>
+      <div class="notice mt10"><span class="ni">!</span><span>能力等级不可兑换时间币或现金；运营不得手工改级，只能补录训练记录后由系统重算。</span></div>
+    `},
+    {id:'H3',title:'数据账户 · 时间轴与导出撤回',desc:'健康数据时间轴、导出、撤回、清空；仅本人可见',theme:'teal',nav:nav('数据账户',{right:'隐私中心'}),body:`
+      <div class="seg"><span>能力账</span><span>时间账</span><span class="on">数据账</span></div>
+      <div class="card mt10" style="background:linear-gradient(150deg,#0A6F6E,#0E9C9B);color:#fff;border:0">
+        <div class="row between"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">数据账</span><span class="tiny" style="opacity:.78">仅本人可见</span></div>
+        <div class="row mt6" style="align-items:flex-end;gap:5px"><span class="serif" style="font-size:30px;line-height:1">68%</span><span class="tiny" style="opacity:.8;padding-bottom:4px">档案完成度</span></div>
+        <div class="stat4 mt10" style="color:#fff">
+          <div class="s"><div class="n">126</div><div class="k" style="color:rgba(255,255,255,.7)">指标</div></div>
+          <div class="s"><div class="n">1</div><div class="k" style="color:rgba(255,255,255,.7)">体质</div></div>
+          <div class="s"><div class="n">2</div><div class="k" style="color:rgba(255,255,255,.7)">授权</div></div>
+          <div class="s"><div class="n">0</div><div class="k" style="color:rgba(255,255,255,.7)">跨主体共享</div></div>
+        </div>
+      </div>
+      <div class="sect-title"><b>数据时间轴</b><span>可追溯</span></div>
+      <div class="timeline">
+        <div class="tl"><div class="when">2026-12-01 08:20</div><div class="what">录入血压 118/76 · 手动 · 仅本人</div></div>
+        <div class="tl"><div class="when">2026-11-28 14:20</div><div class="what">上传检验报告 · 单项授权 · 已归档</div></div>
+        <div class="tl"><div class="when">2026-11-20 10:05</div><div class="what">体质测评完成 · 气虚质 · 建议分层</div></div>
+        <div class="tl"><div class="when">2026-11-01 10:12</div><div class="what">同意健康数据授权书 v1.2（单独同意）</div></div>
+        <div class="tl"><div class="when">2026-09-15 18:40</div><div class="what">首次建档 · 完成度 42%</div></div>
+      </div>
+      <div class="sect-title"><b>数据控制</b><span>数据归用户</span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><span class="row"><span class="faint">⇩</span><span style="font-size:12.5px">导出我的数据</span></span><span class="tiny faint">JSON · 7 天有效 ›</span></div>
+        <div class="item between"><span class="row"><span class="faint">◇</span><span style="font-size:12.5px">撤回授权</span></span><span class="tiny faint">停止新增 ›</span></div>
+        <div class="item between" style="border-bottom:0"><span class="row"><span class="faint">▣</span><span style="font-size:12.5px">清空健康数据</span></span><span class="tiny faint" style="color:#B23B3B">需二次确认 ›</span></div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>导出与撤回均只作用于本人数据；撤回不删除已有数据；数据账不跨主体共享，后台不可见个人明细。</span></div>
+    `},
+    {id:'H4',title:'大使侧回评 · 7 天窗口与超时不可评',desc:'服务方回评 1–5 星；剩余时间、逾期 partner_expired、不影响入账',nav:nav('回评',{right:'规则'}),body:`
+      <div class="card">
+        <div class="row between"><span class="pill green">已结算 settled</span><span class="tiny faint">SR-0931</span></div>
+        <div class="ttl" style="font-size:13px;font-weight:650;margin-top:6px">陪李阿姨小区快走 1 小时</div>
+        <div class="tiny muted mt4">12-01 10:42 · 实际 1.2h · 入账 2.4h（一半捐拆分）</div>
+      </div>
+      <div class="card mt8" style="background:#FBF9F3">
+        <div class="row"><span class="avatar sm">李</span><div class="grow"><div class="tiny" style="font-weight:650">李阿姨 · 被服务方评价</div><div class="tiny" style="color:#E7A93B">★★★★★</div><div class="tiny muted mt2">走得很稳，下次还约。</div></div></div>
+      </div>
+      <div class="card mt8" style="background:#FFF8EC;border-color:#EFD9B8">
+        <div class="row between"><span class="tiny" style="color:#8A3E07;font-weight:700">回评窗口</span><span class="pill amber">剩余 5 天 12 小时</span></div>
+        <div class="tiny muted mt3">窗口 7 天（后台可配 1–30 天）· 进入 settled 时快照 reviewWindowDaysSnapshot</div>
+      </div>
+      <div class="sect-title"><b>给被服务方回评</b><span>仅服务方</span></div>
+      <div class="card">
+        <div class="row" style="justify-content:center;padding:6px 0"><span style="color:#E7A93B;font-size:16px;letter-spacing:3px">★★★★☆</span></div>
+        <textarea class="textarea mt6" rows="3" placeholder="这次服务中，对方的配合与沟通怎么样？">李阿姨很配合，提前在楼下等；下次会提醒她带水。</textarea>
+        <button class="btn primary block mt10">提交回评</button>
+        <div class="tiny faint center mt6" style="text-align:center">一次性提交 · 逾期不可补</div>
+      </div>
+      <div class="card mt10" style="opacity:.86">
+        <div class="row between"><span class="tiny" style="font-weight:650">11-18 陪张叔叔聊 30 分钟</span><span class="pill gray">已超时 · 不可回评</span></div>
+        <div class="tiny muted mt3">回评窗口已结束 · reviewStatus=partner_expired</div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>回评仅服务方（acceptorOpenid）可提交；不改变账本、不回退入账；双方评价与时间戳用于争议取证。</span></div>
+    `},
+    {id:'H5',title:'微信实名授权 · 不采集身份证',desc:'默认微信授权；只保存脱敏票据号；未实名 403 引导',nav:nav('微信实名授权',{right:'帮助'}),body:`
+      <div class="hero-green" style="margin:0 -14px;border-radius:0 0 22px 22px;padding-bottom:22px">
+        <div class="tiny" style="opacity:.75">实名统一走微信授权</div>
+        <div class="serif" style="font-size:23px;line-height:1.35;margin-top:5px">授权一次，用于建档与认证</div>
+        <div class="tiny mt6" style="opacity:.78">平台不采集、不存储身份证号与影像</div>
+      </div>
+      <div class="card mt14">
+        <div class="row top" style="gap:8px"><span class="pill green">1</span><div class="grow"><b style="font-size:12px">微信授权</b><div class="tiny muted mt2">在微信内完成实名核验，平台只收核验结果。</div></div></div>
+        <div class="row top mt8" style="gap:8px"><span class="pill green">2</span><div class="grow"><b style="font-size:12px">回执校验</b><div class="tiny muted mt2">校验通过后写入 realNameVerified 与脱敏票据号。</div></div></div>
+        <div class="row top mt8" style="gap:8px"><span class="pill green">3</span><div class="grow"><b style="font-size:12px">前置放行</b><div class="tiny muted mt2">健康建档、讲师认证、陪诊资质提交前自动校验。</div></div></div>
+      </div>
+      <div class="sect-title"><b>授权范围</b><span>最小必要</span></div>
+      <div class="card">
+        <div class="tiny" style="line-height:1.9">✓ 仅获取实名核验结果与脱敏票据号<br>✓ 仅用于建档 / 认证 / 陪诊资质前置校验<br>✕ 不获取身份证影像与号码明文<br>✕ 不用于广告、榜单或对外分享</div>
+      </div>
+      <div class="card mt10" style="background:#FBF9F3">
+        <div class="row top"><span style="width:16px;height:16px;border-radius:4px;background:#0B6B4F;color:#fff;display:grid;place-items:center;font-size:9px;flex:none;margin-top:1px">✓</span><div class="tiny muted" style="line-height:1.7">我已阅读并同意 <b style="color:#0B6B4F">《实名授权说明 v1.0》</b>，知悉可随时撤回。</div></div>
+        <button class="btn primary block mt12">去微信授权</button>
+        <div class="tiny center mt10" style="text-align:center;color:#0B6B4F">暂不实名，继续浏览 →</div>
+      </div>
+      <div class="notice mt10"><span class="ni">!</span><span>未实名访问建档 / 认证 / 陪诊资质写操作返回 403 realname_required；默认 realNameMethod=wechat，后台可切但本期仅微信能力可用。</span></div>
+    `},
+    {id:'H6',title:'实名状态 · 脱敏票据号与撤回',desc:'已实名状态、票据号脱敏展示、用途与撤回影响',nav:nav('实名状态'),body:`
+      <div class="card" style="background:#E8F3EC;border-color:#C9E4D6">
+        <div class="row between"><span class="pill green">已实名</span><span class="tiny faint">微信授权</span></div>
+        <div class="row mt8" style="align-items:flex-end;gap:5px"><span class="serif" style="font-size:22px;line-height:1;color:#0B6B4F">已授权</span><span class="tiny faint">2026-11-01 10:12</span></div>
+        <div class="card flat mt8" style="background:#fff">
+          <div class="kv"><span class="k">脱敏票据号</span><span class="v" style="font-family:ui-monospace,Consolas,monospace">RN-9F3A****61C2</span></div>
+          <div class="kv"><span class="k">实名方式</span><span class="v">微信授权（realNameMethod=wechat）</span></div>
+          <div class="kv" style="border-bottom:0"><span class="k">身份证号 / 影像</span><span class="v" style="color:#0B6B4F">平台未采集</span></div>
+        </div>
+      </div>
+      <div class="sect-title"><b>实名用途</b><span>前置校验</span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between"><span style="font-size:12px">健康建档</span><span class="pill green">已放行</span></div>
+        <div class="item between"><span style="font-size:12px">讲师认证</span><span class="pill green">已放行</span></div>
+        <div class="item between" style="border-bottom:0"><span style="font-size:12px">陪诊资质（V3）</span><span class="pill gray">V3 开放后</span></div>
+      </div>
+      <div class="sect-title"><b>授权记录</b><span>可追溯</span></div>
+      <div class="timeline">
+        <div class="tl"><div class="when">2026-11-01 10:12</div><div class="what">微信实名授权成功，写入脱敏票据号</div></div>
+        <div class="tl"><div class="when">2026-11-01 10:12</div><div class="what">health-build 前置校验通过</div></div>
+        <div class="tl"><div class="when">2026-10-30 16:40</div><div class="what">未实名尝试建档 · 403 realname_required</div></div>
+      </div>
+      <div class="card mt10" style="background:#FFF9F9;border-color:#F4D2D2">
+        <div class="row between"><b style="font-size:12px;color:#9C3B3B">撤回实名授权</b><span class="btn xs" style="background:#B23B3B;color:#fff;border-color:#B23B3B">撤回</span></div>
+        <div class="tiny muted mt4" style="line-height:1.7">撤回后，后续建档与认证写操作返回 403；已有数据按可删除 / 可导出规则处理，不回溯已实名结果。</div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>后台仅可查看脱敏票据号，不可见身份证号与影像；切换实名方式只影响后续校验入口。</span></div>
+    `},
+    {id:'H7',title:'递减转捐 · 3–5 年窗口与本人同意',desc:'时间资产递减需本人同意；继承仅按手册口径呈现',theme:'amber',nav:nav('递减与继承',{right:'协议'}),body:`
+      <div class="card" style="background:linear-gradient(150deg,#8A3E07,#B45309);color:#fff;border:0">
+        <div class="row between"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">时间资产</span><span class="tiny" style="opacity:.78">需本人同意</span></div>
+        <div class="serif" style="font-size:20px;line-height:1.35;margin-top:6px">满 3–5 年后<br>未使用部分按年递减转捐</div>
+        <div class="tiny mt5" style="opacity:.8">默认 5 年 · 转捐部分计入贡献值</div>
+      </div>
+      <div class="sect-title"><b>选择窗口</b><span>默认 5 年</span></div>
+      <div class="seg"><span>3 年</span><span>4 年</span><span class="on">5 年</span></div>
+      <div class="card mt8">
+        <div class="row between"><span class="tiny">当前可兑</span><span class="tiny" style="font-weight:650">6.0h</span></div>
+        <div class="row between mt4"><span class="tiny">递减起算</span><span class="tiny faint">同意之日满 5 年</span></div>
+        <div class="row between mt4"><span class="tiny">每年转入公共池</span><span class="tiny faint">按年递减（示例）</span></div>
+        <div class="divider"></div>
+        <div class="row top"><span style="width:16px;height:16px;border-radius:4px;background:#B45309;color:#fff;display:grid;place-items:center;font-size:9px;flex:none;margin-top:1px">✓</span><div class="tiny muted" style="line-height:1.7">我同意满 <b>5 年</b>后，未使用部分按年递减转入公共池；已捐部分不可撤回。</div></div>
+      </div>
+      <div class="sect-title"><b>继承</b><span>按手册口径</span></div>
+      <div class="card" style="background:#FBF9F3">
+        <div class="tiny" style="line-height:1.8">可继承：按《用户协议》约定处理，仅限可兑余额；已捐部分不可撤回。<br>本期只做「可撤回 + 可导出 + 账本哈希链」；不提供代管、转让与提现。</div>
+      </div>
+      <div class="notice mt10"><span class="ni">!</span><span>未同意或未满 declineStartAfterYears（3–5 年窗口）一律不执行；满期由 api-timebank.timer 执行并写 decline_transfer 分录。</span></div>
+      <div class="row mt10"><button class="btn ghost grow">撤回同意</button><button class="btn amber grow">保存同意</button></div>
+      <div class="tiny faint center mt8" style="text-align:center">撤回同意即时生效；未到窗口不执行递减</div>
+    `},
+    {id:'H8',title:'我的收益 · 课程分成与服务分成',desc:'讲师 / 服务者查看佣金流水与结算单；好物 V4 接入',theme:'amber',nav:nav('我的收益',{right:'规则'}),body:`
+      <div class="seg"><span class="on">课程分成</span><span>服务分成</span><span>好物 · V4</span></div>
+      <div class="card mt10" style="background:linear-gradient(150deg,#8A5A18,#C98A2E);color:#fff;border:0">
+        <div class="row between"><span class="tiny" style="opacity:.8">本月应计</span><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">人民币 · 分</span></div>
+        <div class="row mt5" style="align-items:flex-end;gap:4px"><span class="serif" style="font-size:30px;line-height:1">¥1,260.00</span></div>
+        <div class="row between mt10"><span class="tiny" style="opacity:.82">已结算 ¥840.00</span><span class="tiny" style="opacity:.82">待结算 ¥420.00</span></div>
+      </div>
+      <div class="sect-title"><b>计提流水</b><span>只增不改</span></div>
+      <div class="card" style="padding:2px 12px">
+        <div class="item between" style="align-items:flex-start"><div class="grow"><div class="tiny" style="font-weight:650">课程《膝盖该跑还是走》</div><div class="tiny faint mt3">订单 ¥199.00 · 平台 30% ¥59.70 · 2026-12</div></div><div style="text-align:right"><div class="tiny" style="color:#059669;font-weight:700">¥139.30</div><div class="tiny faint">应计 accrued</div></div></div>
+        <div class="item between" style="align-items:flex-start"><div class="grow"><div class="tiny" style="font-weight:650">上门陪练 · 人民币单</div><div class="tiny faint mt3">订单 ¥150.00 · 平台费 ¥15.00 · 2026-11</div></div><div style="text-align:right"><div class="tiny" style="color:#059669;font-weight:700">¥135.00</div><div class="tiny faint">已结算 settled</div></div></div>
+        <div class="item between" style="align-items:flex-start;border-bottom:0"><div class="grow"><div class="tiny" style="font-weight:650">课程《睡个好觉的 3 个杠杆》</div><div class="tiny faint mt3">退款冲正 · 2026-11 · 追加 reversal</div></div><div style="text-align:right"><div class="tiny" style="color:#B23B3B;font-weight:700">−¥69.30</div><div class="tiny faint">冲正 reversed</div></div></div>
+      </div>
+      <div class="sect-title"><b>结算单</b><span>线下打款登记</span></div>
+      <div class="card">
+        <div class="row between"><span class="pill amber">2026-11</span><span class="pill green">paid</span></div>
+        <div class="row between mt6"><span class="tiny" style="font-weight:650">ST-202611-0031</span><span class="tiny">实付 ¥840.00</span></div>
+        <div class="tiny faint mt3">打款流水号 · 线下登记 · 本期不支持线上提现</div>
+      </div>
+      <div class="card mt10" style="border-style:dashed;background:#FBF9F3">
+        <div class="row between"><span class="pill gray">好物佣金</span><span class="tiny faint">V4 接入 SKU</span></div>
+        <div class="tiny muted mt3">本期只落分佣规则与台账字段，不产生好物订单。</div>
+      </div>
+      <div class="notice mt10"><span class="ni">i</span><span>佣金只记人民币（分），不折时间币；时间币兑换 / 捐赠不产生佣金；仅本人可看（commission.read_own）。</span></div>
+    `},
+    {id:'H9',title:'陪诊 · V3 专业版才开放',desc:'V1 / V2 不开放；资质 + 投保 + 留痕；不提供诊疗意见',nav:nav('陪诊 · V3 开放'),body:`
+      <div class="card" style="background:linear-gradient(150deg,#9C3B3B,#C24A4A);color:#fff;border:0">
+        <div class="row between"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">陪诊专项</span><span class="tiny" style="opacity:.78">E-17</span></div>
+        <div class="serif" style="font-size:21px;line-height:1.35;margin-top:6px">V1 / V2 暂不开放<br>V3 专业版开放</div>
+        <div class="tiny mt5" style="opacity:.8">需资质 + 平台投保 + 双方确认 + 全程留痕</div>
+      </div>
+      <div class="sect-title"><b>分期</b><span>按闭环完整度</span></div>
+      <div class="card">
+        <div class="row between" style="padding:5px 0"><span class="tiny">V1 闭环版</span><span class="tiny faint">学 → 陪 → 记 → 兑 → 带</span></div>
+        <div class="row between" style="padding:5px 0"><span class="tiny">V2 规模版</span><span class="tiny faint">圈子 / 榜单 / 讲师认证</span></div>
+        <div class="row between" style="padding:5px 0;background:#FFF8EC;border-radius:7px;padding-left:7px;padding-right:7px"><span class="tiny" style="font-weight:650;color:#8A3E07">V3 专业版</span><span class="tiny" style="color:#8A3E07">陪诊 / 组局 / 圈子自治</span></div>
+      </div>
+      <div class="sect-title"><b>开放条件</b><span>缺一不可</span></div>
+      <div class="card">
+        <div class="tiny" style="line-height:1.9">✓ 陪诊资质 clinic_qual 有效（过期即停单）<br>✓ 平台投保有效 · 接单时写入资质与保单快照<br>✓ 双方确认 + 到院 / 离院时间留痕<br>✓ 探针 P8 通过 + 法务与保险书面确认</div>
+      </div>
+      <div class="card mt10" style="background:#FFF9F9;border-color:#F4D2D2">
+        <div class="tiny" style="color:#9C3B3B;font-weight:700">固定免责文案</div>
+        <div class="tiny muted mt3" style="line-height:1.7">陪诊人员提供陪同与流程协助，不提供诊疗意见、不做用药决定、不代付代取药；身体不适请及时就医。</div>
+      </div>
+      <div class="row mt10"><button class="btn ghost grow">先看陪聊 / 陪练</button><button class="btn primary grow">开放提醒我</button></div>
+      <div class="notice mt10"><span class="ni">i</span><span>V1 / V2 任务广场与兑换目录不返回陪诊类型（A2-05）；不出现「随 V2 上线」。</span></div>
+    `}
+  ]
+});
+/*__SCREENS__*/
+
+/* ================== 渲染 ================== */
+(function render(){
+  const g = document.getElementById('gallery');
+  g.innerHTML = SECTIONS.map(sec => `
+    <section class="sec" id="${sec.id}">
+      <div class="sec-head">
+        <div><div class="no">${sec.no}</div><h2>${sec.title}</h2></div>
+        <p>${sec.desc}</p>
+      </div>
+      ${sec.flow ? sec.flow : `<div class="grid ${sec.cols||''}">${sec.screens.map(s=>phone(s,{theme:sec.theme||'green',tabbar:s.tabbar||''})).join('')}</div>`}
+      ${sec.after||''}
+    </section>`).join('');
+})();
+
+/* 放大查看 */
+(function zoom(){
+  const z=document.getElementById('zoom'), zb=document.getElementById('zoomBody'), cap=document.getElementById('zoomCap');
+  document.getElementById('gallery').addEventListener('click',e=>{
+    const card=e.target.closest('.pcard'); if(!card) return;
+    const p=card.querySelector('.phone'); if(!p) return;
+    zb.innerHTML=''; zb.appendChild(p.cloneNode(true));
+    cap.textContent=card.dataset.title||'';
+    z.classList.add('on'); document.body.style.overflow='hidden';
+  });
+  const close=()=>{z.classList.remove('on');document.body.style.overflow='';zb.innerHTML=''};
+  document.getElementById('zoomClose').addEventListener('click',close);
+  z.addEventListener('click',e=>{if(e.target===z)close()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+})();
+</script>
+</body>
+</html>

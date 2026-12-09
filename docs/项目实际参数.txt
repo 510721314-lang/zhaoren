@@ -1,0 +1,45 @@
+## 1. 微信基础库版本
+- `project.config.json:6` →`"libVersion": "3.4.10"` （开发者工具编译/调试基础库）。
+- 小程序 可运行的最低基础库 是在 mp 后台「设置→基本设置」配置的，仓内读不到，需你去后台确认（仓内只见 3.4.10）。
+## 2. CloudBase 云环境 ID
+- `miniprogram/envList.js:3` →`CLOUD_ENV: 'cloud1-d9gkefwcp5c777088'` （`app.js:21` 用它`wx.cloud.init` ）。
+## 3. CloudBase JS SDK 版本
+- 小程序端 ：用基础库内置的`wx.cloud` ，无独立 npm 版本号。
+- 云函数端 ：`wx-server-sdk` ——多数函数`package.json` 写`"latest"` （如 demand-match/blog-action），根`devDependencies` 为`^4.0.2` 。
+## 4. 项目目录结构
+
+c:\zhaoren\
+├─ miniprogram\        小程序（pages-v2\、components\、utils\、config\）
+├─ cloudfunctions\     云函数（含 admin-web 网关）+ _shared 共享规范源
+├─ admin-web-frontend\ 后台前端（Vue + Vite）
+├─ scripts\            29 道门禁校验脚本
+├─ tests\e2e\          IDE/自动化测试
+├─ docs\               台账（HANDOFF/CHANGELOG/REGISTRY/deploy-log/tech-debt）
+└─ .trae\              规则 + 技能
+
+## 5. 状态管理方案
+- 原生小程序，无 Vuex/MobX 等第三方状态库。
+- `app.js``globalData` 存登录态/角色；`wx.storage` 做缓存；`utils/bootstrap.js` 负责启动引导与`isLoggedIn()` ；登出需 storage +`globalData` 双通道（`clearLoginUser` ）。页面内用`data` /`setData` 。
+## 6. UI 组件库
+- 小程序端 ：无 Vant/WeUI 等第三方库，全部自研——`miniprogram/components/` 下 26 个组件（`ui-card` /`ui-empty` /`ui-skeleton` /`ui-cell` /`tag-chip` /`order-progress` /`demand-card` /`tm-template-card` /`safety-card` 等），仅`mp-html` 用于富文本。
+- admin-web-frontend ：Vue3 + Vite；具体 UI 组件库（如 Element Plus）仓内未直读确认， 待确认 。
+## 7. 特殊业务约束（来自规则附录 A，精要）
+1. 订单 13 态状态机 （S0…S10.5，含 S2_5 改期中间态），非法流转服务端拒绝并记日志；
+2. 超时：S1 15 分钟、S0 30 分钟、S3.5 24h、S5 后 48h 默认 4 星；
+3. 信用分：初始 800/满分 1000/及格 600/冻结线 400，<600 禁止下单与接单；
+4. 四确认 8 位（时间/地点/内容/费用×双方），改项被接受后该项双方置确认；
+5. IM：四确认前仅系统模板消息，之后自由文本且过安全检测；
+6. AA 费用平台不代收，需勾选《线下费用自理承诺书》；
+7. 金额一律用「分」 （双整数，展示除 100）；
+8. 无真实支付，全部走`payment-mock` ，打`is_mock=true` ；
+9. 紧急求助 platform_event(P0)；
+10. 青少年 18-22 岁单笔上限 200 元（服务端校验）；
+11. 场景白名单以`admin_config.scene_list` （实测 9 个）为准；
+12. 超时未评价默认 4 星「系统默认评价」。
+## 8. TRAE 使用偏好
+- 最小改动 ：默认 ≤3 文件/30 行，超限先说；禁止顺手重构/格式化。
+- 先说后做 ：改前给根因（`文件:行号` ）+ 改动清单 + 影响面 + 风险 + 回归清单；高危区（app.json/云函数/登录态/接口字段）必须先问。
+- 取证纪律 ：结论带`文件:行号` ，云端以回读为准，不臆造字段。
+- 人工边界 ：提审、加购、支付、真机扫码、后台点击等 AI 不代做；commit/push 需你批准（已多次按需授权）。
+- 语言/格式 ：全程中文，固定【结论】→【根因】→【改动】→【风险】→【回归】→【需你确认】。
+- 不主动引导提审 ，仅在你是主动问起时回应。

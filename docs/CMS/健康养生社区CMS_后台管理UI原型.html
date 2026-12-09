@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>健康养生资讯 CMS · 运营端 UI 原型</title>
+<style>
+:root{
+  --brand:#0E9F6E; --brand-hover:#0B8A5E; --brand-light:#E8F7F1; --brand-dark:#065F46;
+  --page:#F4F6F8; --card:#FFFFFF; --border:#E5E7EB; --border-strong:#D1D5DB;
+  --t1:#111827; --t2:#374151; --t3:#6B7280; --t4:#9CA3AF;
+  --warn-bg:#FFF9E8; --warn-line:#F5A524; --danger:#DC2626; --danger-bg:#FEF2F2;
+  --info:#2563EB; --info-bg:#EFF6FF; --purple:#7C3AED; --purple-bg:#F5F3FF;
+  --radius:12px; --radius-img:8px;
+  --shadow:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);
+  --shadow-lg:0 8px 24px rgba(16,24,40,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--page);color:var(--t2);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;outline:none}
+input,select,textarea{font-family:inherit;outline:none}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:4px}
+
+/* ===== 顶栏 ===== */
+.topbar{height:56px;background:#fff;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 20px;position:fixed;top:0;left:0;right:0;z-index:50}
+.logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;color:var(--t1)}
+.logo-mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#0E9F6E,#34D399);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
+.env-tag{margin-left:14px;padding:2px 8px;border-radius:10px;background:var(--warn-bg);color:#B45309;
+  font-size:11px;font-weight:600;border:1px solid #FDE68A}
+.quota{margin-left:auto;display:flex;align-items:center;gap:16px}
+.quota-item{font-size:12px;color:var(--t3)}
+.quota-item b{color:var(--t1);font-size:13px}
+.quota-bar{width:72px;height:5px;background:#E5E7EB;border-radius:3px;overflow:hidden;margin-top:3px}
+.quota-bar i{display:block;height:100%;background:var(--brand);border-radius:3px}
+.role-switch{display:flex;align-items:center;gap:8px;padding-left:16px;border-left:1px solid var(--border)}
+.role-switch label{font-size:12px;color:var(--t3)}
+.role-switch select{padding:6px 10px;border:1px solid var(--border-strong);border-radius:8px;font-size:13px;
+  color:var(--t1);background:#fff;font-weight:600;cursor:pointer}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--brand-light);color:var(--brand-dark);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+
+/* ===== 布局 ===== */
+.layout{display:flex;padding-top:56px;min-height:100vh}
+.sidebar{width:212px;background:#fff;border-right:1px solid var(--border);position:fixed;top:56px;bottom:0;
+  left:0;padding:12px 8px;overflow-y:auto}
+.nav-group{font-size:11px;color:var(--t4);font-weight:600;padding:14px 10px 6px;letter-spacing:.5px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;
+  color:var(--t2);font-size:13.5px;transition:.15s;margin-bottom:2px}
+.nav-item:hover{background:#F3F4F6}
+.nav-item.on{background:var(--brand-light);color:var(--brand-dark);font-weight:600}
+.nav-item .ico{width:18px;text-align:center;font-size:15px;flex-shrink:0}
+.nav-item .badge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;min-width:17px;height:17px;
+  border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 5px;font-weight:600}
+.nav-item.lock{opacity:.45}
+.nav-item.lock::after{content:'二期';margin-left:auto;font-size:9px;background:#F3F4F6;color:var(--t4);
+  padding:1px 5px;border-radius:4px}
+.main{flex:1;margin-left:212px;padding:20px 24px 40px;min-width:0}
+.crumb{font-size:12px;color:var(--t3);margin-bottom:14px}
+.crumb b{color:var(--t1)}
+.page-title{font-size:20px;font-weight:700;color:var(--t1);display:flex;align-items:center;gap:10px}
+.page-sub{font-size:13px;color:var(--t3);margin-top:4px}
+
+/* ===== 通用组件 ===== */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-h{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.card-h h3{font-size:15px;font-weight:700;color:var(--t1)}
+.card-h .sub{font-size:12px;color:var(--t3);font-weight:400}
+.card-b{padding:18px}
+.card-b.np{padding:0}
+.btn{padding:8px 15px;border-radius:8px;font-size:13px;font-weight:600;background:#fff;color:var(--t2);
+  border:1px solid var(--border-strong);transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.btn-primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn-primary:hover{background:var(--brand-hover);border-color:var(--brand-hover);color:#fff}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-danger:hover{background:#B91C1C;border-color:#B91C1C;color:#fff}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--brand);padding:4px 8px}
+.btn-ghost:hover{background:var(--brand-light)}
+.btn-sm{padding:5px 11px;font-size:12px;border-radius:6px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;
+  background:#F3F4F6;color:var(--t2);white-space:nowrap}
+.tag-green{background:var(--brand-light);color:var(--brand-dark)}
+.tag-blue{background:var(--info-bg);color:var(--info)}
+.tag-orange{background:var(--warn-bg);color:#B45309}
+.tag-red{background:var(--danger-bg);color:var(--danger)}
+.tag-gray{background:#F3F4F6;color:var(--t3)}
+.tag-purple{background:var(--purple-bg);color:var(--purple)}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:5px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--t1);margin-bottom:6px}
+.field label .req{color:var(--danger);margin-left:2px}
+.field .hint{font-size:11.5px;color:var(--t3);margin-top:5px;line-height:1.5}
+.inp,select.inp,textarea.inp{width:100%;padding:8px 11px;border:1px solid var(--border-strong);border-radius:8px;
+  font-size:13.5px;color:var(--t1);background:#fff;transition:.15s}
+.inp:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(14,159,110,.12)}
+textarea.inp{resize:vertical;min-height:80px;line-height:1.6}
+.inp:disabled,.inp[readonly]{background:#F9FAFB;color:var(--t3);cursor:not-allowed}
+.inp.lock-field{background:var(--warn-bg);border-color:#FDE68A;color:#B45309;font-size:12px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:10px 14px;font-size:12px;font-weight:600;color:var(--t3);background:#F9FAFB;
+  border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid #F1F3F5;font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#FAFBFC}
+.empty{padding:48px;text-align:center;color:var(--t4)}
+.empty div{font-size:32px;margin-bottom:8px}
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px}
+.stat{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:15px 17px;box-shadow:var(--shadow)}
+.stat .lb{font-size:12px;color:var(--t3);display:flex;align-items:center;gap:6px}
+.stat .vl{font-size:25px;font-weight:700;color:var(--t1);margin-top:6px;letter-spacing:-.5px}
+.stat .vl small{font-size:13px;font-weight:500;color:var(--t3);margin-left:3px}
+.stat .df{font-size:11.5px;margin-top:4px}
+.up{color:var(--brand)} .down{color:var(--danger)}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar .spacer{flex:1}
+.filter-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;background:#fff;
+  border:1px solid var(--border);border-radius:var(--radius);margin-bottom:14px}
+.filter-bar select,.filter-bar input{padding:7px 10px;border:1px solid var(--border-strong);border-radius:8px;
+  font-size:13px;color:var(--t1);background:#fff}
+.filter-bar select:focus,.filter-bar input:focus{border-color:var(--brand)}
+.chip{padding:4px 11px;border-radius:14px;font-size:12.5px;background:#fff;border:1px solid var(--border-strong);
+  color:var(--t2);cursor:pointer;transition:.15s}
+.chip:hover{border-color:var(--brand)}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.split{display:grid;gap:18px}
+.split-2{grid-template-columns:1fr 1fr}
+.split-3{grid-template-columns:1.4fr 1fr}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tab{padding:9px 15px;font-size:13.5px;color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;
+  margin-bottom:-1px;font-weight:500;display:flex;align-items:center;gap:6px}
+.tab:hover{color:var(--t1)}
+.tab.on{color:var(--brand);border-bottom-color:var(--brand);font-weight:700}
+.tab .n{background:#F3F4F6;color:var(--t3);font-size:10px;padding:1px 5px;border-radius:8px;font-weight:600}
+.tab.on .n{background:var(--brand-light);color:var(--brand-dark)}
+.switch{position:relative;display:inline-block;width:40px;height:22px}
+.switch input{opacity:0;width:0;height:0}
+.switch i{position:absolute;inset:0;background:#D1D5DB;border-radius:22px;transition:.2s;cursor:pointer}
+.switch i::before{content:'';position:absolute;width:18px;height:18px;left:2px;top:2px;background:#fff;
+  border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked + i{background:var(--brand)}
+.switch input:checked + i::before{transform:translateX(18px)}
+.switch input:disabled + i{opacity:.4;cursor:not-allowed}
+.notice{padding:11px 14px;border-radius:8px;font-size:12.5px;line-height:1.6;display:flex;gap:9px;
+  background:var(--warn-bg);border:1px solid #FDE68A;color:#92400E;margin-bottom:16px}
+.notice.info{background:var(--info-bg);border-color:#BFDBFE;color:#1E40AF}
+.notice.danger{background:var(--danger-bg);border-color:#FECACA;color:#991B1B}
+.notice b{font-weight:700}
+.pager{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;font-size:12.5px;color:var(--t3)}
+.pager-btns{display:flex;gap:4px}
+.pg{min-width:30px;height:30px;padding:0 8px;border:1px solid var(--border-strong);background:#fff;border-radius:6px;
+  font-size:12.5px;color:var(--t2)}
+.pg.on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600}
+.grant{display:flex;align-items:center;gap:6px;padding:6px 9px;border-radius:7px;font-size:12.5px;
+  background:#F9FAFB;border:1px solid var(--border)}
+.grant.y{background:var(--brand-light);border-color:#BBF7D0;color:var(--brand-dark);font-weight:600}
+.grant.n{color:var(--t4)}
+.modal-mask{position:fixed;inset:0;background:rgba(16,24,40,.5);z-index:100;display:flex;align-items:center;
+  justify-content:center;padding:24px;backdrop-filter:blur(2px)}
+.modal{background:#fff;border-radius:14px;box-shadow:var(--shadow-lg);max-width:520px;width:100%;
+  max-height:86vh;overflow:auto}
+.modal-h{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center}
+.modal-h h3{font-size:16px;font-weight:700;color:var(--t1)}
+.modal-h button{margin-left:auto;background:none;color:var(--t3);font-size:20px;line-height:1}
+.modal-b{padding:20px}
+.modal-f{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+.hide{display:none!important}
+.timeline{position:relative;padding-left:24px}
+.timeline::before{content:'';position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--border)}
+.tl-item{position:relative;padding-bottom:16px}
+.tl-item:last-child{padding-bottom:0}
+.tl-item::before{content:'';position:absolute;left:-21px;top:5px;width:10px;height:10px;border-radius:50%;
+  background:#fff;border:2px solid var(--brand)}
+.tl-item.wait::before{border-color:var(--border-strong)}
+.tl-item.rej::before{border-color:var(--danger)}
+.tl-t{font-size:13px;font-weight:600;color:var(--t1)}
+.tl-m{font-size:11.5px;color:var(--t3);margin-top:2px}
+.kv{display:grid;grid-template-columns:88px 1fr;gap:9px 12px;font-size:13px}
+.kv dt{color:var(--t3);font-size:12.5px}
+.kv dd{color:var(--t1);word-break:break-all}
+.editor-mini{border:1px solid var(--border-strong);border-radius:8px;overflow:hidden}
+.editor-bar{display:flex;gap:2px;padding:6px 8px;background:#F9FAFB;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.editor-bar button{width:26px;height:26px;background:#fff;border:1px solid var(--border);border-radius:5px;
+  font-size:12px;color:var(--t2);font-weight:600}
+.editor-bar button:hover{border-color:var(--brand);color:var(--brand)}
+.editor-bar .sp{flex:1}
+.editor-body{min-height:280px;padding:14px;font-size:13.5px;line-height:1.85;color:var(--t1);background:#fff}
+.editor-body p{margin-bottom:10px}
+.editor-body .ph{color:var(--t4)}
+.ad-card{background:#FBFBF8;border:1.5px dashed #E7E4D8;border-radius:10px;padding:12px;position:relative}
+.ad-badge{position:absolute;top:-1px;right:-1px;background:#EDEFF2;color:#6B7280;font-size:10px;
+  padding:2px 7px;border-radius:0 9px 0 9px;font-weight:600}
+.ad-meta{font-size:11px;color:var(--t4);margin-top:8px;display:flex;justify-content:space-between}
+.case{background:#fff;border:1px solid var(--border);border-radius:10px;padding:13px;margin-bottom:10px}
+.case-h{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.case-h .id{font-size:11px;color:var(--t4);font-family:ui-monospace,Menlo,monospace}
+.case pre{background:#F9FAFB;border:1px solid var(--border);border-radius:7px;padding:10px;font-size:11.5px;
+  color:var(--t2);overflow-x:auto;line-height:1.6;margin-top:8px;font-family:ui-monospace,Menlo,monospace}
+.heat{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-family:ui-monospace,Menlo,monospace}
+.heat.h3{background:var(--danger-bg);color:var(--danger)}
+.heat.h2{background:var(--warn-bg);color:#B45309}
+.heat.h1{background:#F3F4F6;color:var(--t3)}
+.pill-list{display:flex;flex-wrap:wrap;gap:6px}
+.ver-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--border)}
+.ver-row:last-child{border-bottom:none}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;
+  padding:11px 20px;border-radius:10px;font-size:13px;z-index:200;box-shadow:var(--shadow-lg);
+  display:flex;align-items:center;gap:8px}
+.bc{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--t3);flex-wrap:wrap}
+.bc span{color:var(--t4)}
+.bc b{color:var(--brand-dark)}
+.mini-chart{display:flex;align-items:flex-end;gap:6px;height:110px;padding-top:8px}
+.mini-chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.mini-chart .bar{width:100%;max-width:34px;background:linear-gradient(180deg,#34D399,#0E9F6E);border-radius:5px 5px 0 0;
+  position:relative;transition:.2s}
+.mini-chart .bar:hover{opacity:.85}
+.mini-chart .lb{font-size:10.5px;color:var(--t4);white-space:nowrap}
+.mini-chart .vv{font-size:10px;color:var(--t3);font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- ============ 顶栏 ============ -->
+<div class="topbar">
+  <div class="logo"><div class="logo-mark">养</div>健康养生资讯 CMS<span class="env-tag">个人版 · 2027-03-05 到期</span></div>
+  <div class="quota">
+    <div class="quota-item" style="text-align:right">
+      调用次数余量 <b>11.2 万</b> / 20 万
+      <div class="quota-bar"><i style="width:44%;background:#F5A524"></i></div>
+    </div>
+    <div class="role-switch">
+      <label>当前角色</label>
+      <select id="roleSel" onchange="switchRole()">
+        <option value="editor">编辑 · editor</option>
+        <option value="chief_editor">主编 · chief_editor</option>
+        <option value="publisher" selected>总编 · publisher</option>
+        <option value="community_operator">社区运营 · community_operator</option>
+        <option value="sysadmin">系统管理员 · sysadmin</option>
+      </select>
+      <div class="avatar" id="avatar">总</div>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+<!-- ============ 侧栏 ============ -->
+<div class="sidebar" id="sidebar"></div>
+
+<!-- ============ 主区 ============ -->
+<div class="main" id="main"></div>
+</div>
+
+<script>
+/* ============================================================
+   权限点矩阵（对齐手册 3.3 / 附录 B）
+   ============================================================ */
+/* ===== v5.0 新增权限点（手册 3.3 / 19.4）===== */
+const UGC_PERMS=['ugc.post.top','ugc.post.featured','ugc.post.delete','ugc.comment.delete','ugc.review.human',
+  'ugc.report.handle','ugc.user.ban','ugc.circle.manage','ugc.topic.manage','ugc.announce','ugc.words.manage',
+  'ugc.config.manage','ugc.feature.toarticle','service.ref.manage','service.stats.read'];
+const HEALTH_PERMS=['health.config.manage','health.rule.manage','health.stats.read','health.consent.gate'];
+/* 注：健康域**刻意不设** health.data.read —— 后台任何角色都不得查看个人健康数据，
+   只有 k 匿名聚合（n<5 不出数）。见手册 20.4「这是有意的设计，不是遗漏」。 */
+
+const PERMS = {
+  editor:['article.create','article.submit','draft.claim','draft.save','draft.submit','crawl.source','audit.read',
+    'ugc.feature.toarticle'],
+  chief_editor:['article.create','article.submit','article.review.l2','article.medical_review','draft.claim','draft.save','draft.submit',
+    'draft.review.l2','draft.approve','crawl.source','base.category','base.tag','base.author','words.sensitive','words.adlaw',
+    'audit.read','ad.manage','ad.audit','ad.offline',
+    'ugc.post.top','ugc.post.featured','ugc.post.delete','ugc.comment.delete','ugc.review.human','ugc.report.handle',
+    'ugc.user.ban','ugc.circle.manage','ugc.topic.manage','ugc.announce','ugc.words.manage','ugc.feature.toarticle',
+    'service.stats.read','health.stats.read'],
+  publisher:['article.create','article.submit','article.review.l2','article.medical_review','article.review.l3','article.publish',
+    'article.offline','article.recall','draft.claim','draft.save','draft.submit','draft.review.l2','draft.approve',
+    'crawl.source','crawl.config','crawl.timer','base.category','base.tag','base.author','words.sensitive','words.adlaw',
+    'audit.read','user.manage','ad.manage','ad.audit','ad.offline',
+    'ugc.post.top','ugc.post.featured','ugc.post.delete','ugc.comment.delete','ugc.review.human','ugc.report.handle',
+    'ugc.user.ban','ugc.circle.manage','ugc.topic.manage','ugc.announce','ugc.words.manage','ugc.config.manage',
+    'ugc.feature.toarticle','service.ref.manage','service.stats.read',
+    'health.stats.read','health.rule.manage'],
+  community_operator:['audit.read','ugc.post.top','ugc.post.featured','ugc.post.delete','ugc.comment.delete',
+    'ugc.review.human','ugc.report.handle','ugc.user.ban','ugc.circle.manage','ugc.topic.manage','ugc.announce',
+    'ugc.feature.toarticle','service.stats.read'],
+  sysadmin:['*']
+};
+const ALL_PERMS=['article.create','article.submit','article.review.l2','article.medical_review','article.review.l3','article.publish',
+  'article.offline','article.recall','draft.claim','draft.save','draft.submit','draft.review.l2','draft.approve',
+  'crawl.source','crawl.config','crawl.timer','base.category','base.tag','base.author','words.sensitive','words.adlaw',
+  'audit.read','user.manage','ad.manage','ad.audit','ad.offline',
+  ...UGC_PERMS,...HEALTH_PERMS];
+const PERM_LABEL={
+  'article.create':'原创建稿','article.submit':'提交审核','article.review.l2':'复审(L2)','article.medical_review':'医学复核签署',
+  'article.review.l3':'终审(L3)','article.publish':'发布','article.offline':'下架','article.recall':'撤回',
+  'draft.claim':'认领备选稿','draft.save':'清洗保存','draft.submit':'备选稿提交','draft.review.l2':'备选稿复审',
+  'draft.approve':'备选稿终审发布','crawl.source':'采集源管理','crawl.config':'采集配置','crawl.timer':'采集定时器',
+  'base.category':'分类维护','base.tag':'标签维护','base.author':'作者维护','words.sensitive':'疗效词维护',
+  'words.adlaw':'广告法词维护','audit.read':'审计查阅','user.manage':'内容账号管理',
+  'ad.manage':'广告新建/编辑','ad.audit':'广告审核','ad.offline':'广告一键下架',
+  'ugc.post.top':'帖子置顶','ugc.post.featured':'帖子加精','ugc.post.delete':'删帖','ugc.comment.delete':'删评论',
+  'ugc.review.human':'机审复核裁决','ugc.report.handle':'举报处理','ugc.user.ban':'禁言/封禁',
+  'ugc.circle.manage':'圈子管理','ugc.topic.manage':'话题管理','ugc.announce':'社区公告',
+  'ugc.words.manage':'社区词表维护','ugc.config.manage':'社区运行参数','ugc.feature.toarticle':'精选转稿',
+  'service.ref.manage':'服务卡片维护','service.stats.read':'导流统计',
+  'health.config.manage':'健康域开关/期限','health.rule.manage':'体质计分规则','health.stats.read':'健康聚合看板(n<5不出数)',
+  'health.consent.gate':'授权书发布闸门(E-12)'
+};
+const ROLE_NAME={editor:'编辑',chief_editor:'主编',publisher:'总编',community_operator:'社区运营',sysadmin:'系统管理员'};
+const ROLE_DESC={
+  editor:'认领备选稿、清洗改写、提交审核；UGC 精选转稿加工',
+  chief_editor:'PGC 复审 + 医学复核；UGC 人审复核、举报裁定',
+  publisher:'终审发布、下架、撤回、采集配置、账号管理、健康域规则',
+  community_operator:'UGC 日常治理：置顶/加精/删帖、举报、禁言封禁、圈子话题维护',
+  sysadmin:'账号与配置维护（含 community_config），不做业务审核'
+};
+let ROLE='publisher';
+const can=p=>ROLE==='sysadmin'||PERMS[ROLE].includes(p);
+
+/* ============================================================
+   导航（含权限点门禁）
+   ============================================================ */
+const NAV=[
+  {g:'内容生产',items:[
+    {id:'list',ico:'📰',t:'资讯列表',perm:'article.create'},
+    {id:'edit',ico:'✍️',t:'编辑与发布',perm:'article.create'},
+    {id:'review',ico:'✅',t:'三级审核台',perm:'article.review.l2',badge:()=>TODO.l2+TODO.l3+TODO.med},
+    {id:'draft',ico:'📥',t:'采集备选稿',perm:'draft.claim',badge:()=>DRAFTS.filter(d=>d.status==='pending').length},
+  ]},
+  {g:'运营配置',items:[
+    {id:'crawl',ico:'🕷️',t:'采集管理',perm:'crawl.source'},
+    {id:'ads',ico:'📢',t:'广告管理',perm:'ad.manage'},
+    {id:'base',ico:'🗂️',t:'基础数据',perm:'base.category'},
+  ]},
+  {g:'社区运营（UGC）',items:[
+    {id:'ureview',ico:'🤖',t:'机审与人审队列',perm:'ugc.review.human',badge:()=>UQ.filter(u=>u.st==='machine'||u.st==='human').length},
+    {id:'upost',ico:'📝',t:'帖子管理',perm:'ugc.post.top'},
+    {id:'ucomment',ico:'💬',t:'评论管理',perm:'ugc.comment.delete'},
+    {id:'report',ico:'🚩',t:'举报处理台',perm:'ugc.report.handle',badge:()=>REPORTS.filter(r=>r.st==='open').length},
+    {id:'punish',ico:'🔨',t:'处罚台',perm:'ugc.user.ban'},
+    {id:'circle',ico:'⭕',t:'圈子与话题',perm:'ugc.circle.manage'},
+    {id:'service',ico:'🤝',t:'找个人帮忙对接',perm:'service.stats.read'},
+  ]},
+  {g:'健康域（档案/体质）',items:[
+    {id:'hgate',ico:'🔒',t:'授权闸门 E-12',perm:'health.consent.gate'},
+    {id:'hstat',ico:'📊',t:'匿名聚合看板',perm:'health.stats.read'},
+    {id:'hrule',ico:'⚖️',t:'体质计分规则',perm:'health.rule.manage'},
+    {id:'hconf',ico:'🗄️',t:'保存期限与加密',perm:'health.config.manage'},
+  ]},
+  {g:'系统',items:[
+    {id:'users',ico:'👥',t:'角色与账号',perm:'user.manage'},
+    {id:'audit',ico:'📋',t:'审计日志',perm:'audit.read'},
+    {id:'perm',ico:'🔐',t:'权限矩阵',perm:null},
+    {id:'fsm',ico:'🔀',t:'状态机',perm:null},
+    {id:'case',ico:'🧪',t:'验收场景',perm:null},
+    {id:'reader',ico:'📱',t:'读者端预览',perm:null,ext:true},
+  ]}
+];
+
+/* ============================================================
+   种子数据
+   ============================================================ */
+const CATS=[
+  {id:'c1',name:'四季养生',level:1,parentId:null,order:1,status:1,kids:[
+    {id:'c1-1',name:'春季养肝',level:2,order:1,kids:[{id:'c1-1-1',name:'春困调理'},{id:'c1-1-2',name:'升发阳气'}]},
+    {id:'c1-2',name:'夏季祛湿',level:2,order:2,kids:[{id:'c1-2-1',name:'三伏贴'},{id:'c1-2-2',name:'消暑饮食'}]},
+    {id:'c1-3',name:'秋冬进补',level:2,order:3,kids:[{id:'c1-3-1',name:'膏方'}]}]},
+  {id:'c2',name:'体质调理',level:1,parentId:null,order:2,status:1,kids:[
+    {id:'c2-1',name:'气虚体质',level:2,order:1,kids:[{id:'c2-1-1',name:'补气食疗'},{id:'c2-1-2',name:'起居建议'}]},
+    {id:'c2-2',name:'湿热体质',level:2,order:2,kids:[]}]},
+  {id:'c3',name:'食疗药膳',level:1,parentId:null,order:3,status:1,kids:[
+    {id:'c3-1',name:'药食同源',level:2,order:1,kids:[{id:'c3-1-1',name:'山药'},{id:'c3-1-2',name:'枸杞'}]},
+    {id:'c3-2',name:'四季汤水',level:2,order:2,kids:[]}]},
+  {id:'c4',name:'日常起居',level:1,parentId:null,order:4,status:1,kids:[
+    {id:'c4-1',name:'睡眠',level:2,order:1,kids:[]},{id:'c4-2',name:'拉伸运动',level:2,order:2,kids:[]}]},
+  {id:'c5',name:'疾病预防',level:1,parentId:null,order:5,status:1,kids:[
+    {id:'c5-1',name:'三高管理',level:2,order:1,kids:[{id:'c5-1-1',name:'高血压饮食'}]},
+    {id:'c5-2',name:'季节流感',level:2,order:2,kids:[]}]}
+];
+const TAGS=['艾草','八段锦','失眠','祛湿','枸杞','血压','颈椎','脾胃','三伏贴','穴位'];
+const AUTHORS=[
+  {id:'a1',name:'李文博',title:'主任医师',org:'省中医院',cert:'1411****0087',status:1},
+  {id:'a2',name:'王静怡',title:'营养科副主任医师',org:'市第一医院',cert:'1101****0233',status:1},
+  {id:'a3',name:'编辑部',title:'—',org:'本站原创',cert:'—',status:1}
+];
+let ARTS=[
+  {id:'art_10086',name:'三伏天祛湿指南：从饮食到起居的完整方案',cat:'c1-2',tags:['祛湿','三伏贴'],author:'a1',
+   status:'published',risk:'normal',top:1,order:0,views:12840,readMin:6,audience:'成年人',caution:'孕妇及慢性病患者请遵医嘱',
+   pt:'2026-11-28 09:00',src:'原创',cover:'#0E9F6E',l2:'u_chief',l3:'u_pub',med:null,
+   summary:'三伏天是祛湿的黄金窗口期，本文从饮食、起居、穴位三方面给出可落地的调理方案。'},
+  {id:'art_10085',name:'高血压患者冬季饮食的五个关键调整',cat:'c5-1-1',tags:['血压'],author:'a2',
+   status:'published',risk:'sensitive',top:0,order:0,views:8621,readMin:5,audience:'中老年',caution:'降压药不可自行停用，饮食调整需配合监测',
+   pt:'2026-11-27 14:30',src:'原创',cover:'#2563EB',l2:'u_chief',l3:'u_pub',med:'u_chief',
+   summary:'冬季血压普遍升高，限盐、补钾、控脂、温饮、规律进餐是五个可操作的调整方向。'},
+  {id:'art_10084',name:'春困不是懒：从肝气郁结说起',cat:'c1-1-1',tags:['失眠'],author:'a1',
+   status:'scheduled',risk:'normal',top:0,order:0,views:0,readMin:4,audience:'全体',caution:'',
+   pt:'2026-12-03 07:30',src:'原创',cover:'#7C3AED',l2:'u_chief',l3:'u_pub',med:null,
+   summary:'春季困倦多与肝气疏泄不畅相关，作息与饮食微调即可明显改善。'},
+  {id:'art_10083',name:'穴位按摩缓解颈椎不适（图文）',cat:'c4-2',tags:['颈椎','穴位'],author:'a1',
+   status:'final_review',risk:'sensitive',top:0,order:0,views:0,readMin:7,audience:'久坐人群',caution:'颈椎病急性期禁止自行按摩',
+   pt:'',src:'采集·改写',cover:'#F5A524',l2:'u_chief',l3:null,med:null,
+   summary:'风池、肩井、天宗三穴配合热敷，可缓解轻度颈肩紧张。',srcSite:'健康时报',srcUrl:'https://www.example.com/neck.html',cr:'rewrite'},
+  {id:'art_10082',name:'药食同源清单：厨房里的八味中药',cat:'c3-1',tags:['山药','枸杞'],author:'a2',
+   status:'reviewing',risk:'normal',top:0,order:0,views:0,readMin:8,audience:'全体',caution:'药材用量需辨证',
+   pt:'',src:'原创',cover:'#DC2626',l2:null,l3:null,med:null,
+   summary:'山药、枸杞、陈皮、茯苓等八味食材的日常用法与禁忌一次讲清。'},
+  {id:'art_10081',name:'八段锦入门：四个动作改善久坐腰背',cat:'c4-2',tags:['八段锦'],author:'a3',
+   status:'rejected',risk:'normal',top:0,order:0,views:0,readMin:5,audience:'办公人群',caution:'',
+   pt:'',src:'原创',cover:'#6B7280',l2:'u_chief',l3:null,med:null,
+   summary:'双手托天理三焦等四式动作分解。',rej:'缺少权威出处，且动作描述与国家标准版不一致，请核对后重提。'},
+  {id:'art_10080',name:'秋冬膏方怎么选：先辨体质再谈进补',cat:'c1-3-1',tags:[],author:'a1',
+   status:'offline',risk:'sensitive',top:0,order:0,views:3240,readMin:6,audience:'中老年',caution:'膏方须由中医师辨证开具',
+   pt:'2026-11-20 10:00',src:'原创',cover:'#0891B2',l2:'u_chief',l3:'u_pub',med:'u_chief',
+   summary:'膏方不是保健品，辨证错误反而伤身。',offReason:'配方表述存在个体差异风险，暂下架复核。'},
+  {id:'art_10079',name:'夏季消暑饮品自制三款',cat:'c1-2-2',tags:['祛湿'],author:'a3',
+   status:'draft',risk:'normal',top:0,order:0,views:0,readMin:3,audience:'全体',caution:'',
+   pt:'',src:'原创',cover:'#65A30D',l2:null,l3:null,med:null,summary:'酸梅汤、冬瓜茶、荷叶粥的家常做法。'}
+];
+let DRAFTS=[
+  {id:'dp_2001',rawTitle:'三伏天祛湿的饮食调理方法有哪些',cleanTitle:'',status:'editing',owner:'me',ver:2,
+   site:'健康时报',url:'https://www.example.com/a/2001',cr:'rewrite',risk:'normal',sim:0.18,qlt:86,
+   fetched:'2026-11-30 10:12',imgs:4,mig:true,hash:'9f2c…a81',appr:false,med:null,pubId:null},
+  {id:'dp_2002',rawTitle:'冬季高血压患者饮食注意事项（专家建议）',cleanTitle:'',status:'reviewing',owner:'me',ver:1,
+   site:'生命时报',url:'https://www.example.com/a/2002',cr:'keep_only',risk:'sensitive',sim:0.31,qlt:79,
+   fetched:'2026-11-30 10:12',imgs:2,mig:true,hash:'3ad7…e02',appr:false,med:null,pubId:null},
+  {id:'dp_2003',rawTitle:'久坐族颈椎保健操图解',cleanTitle:'',status:'pending',owner:null,ver:0,
+   site:'人民健康网',url:'https://www.example.com/a/2003',cr:'rewrite',risk:'normal',sim:0.09,qlt:91,
+   fetched:'2026-11-30 10:13',imgs:8,mig:false,hash:'c1e4…77b',appr:false,med:null,pubId:null},
+  {id:'dp_2004',rawTitle:'失眠的中医调理思路',cleanTitle:'',status:'pending',owner:null,ver:0,
+   site:'中国中医药报',url:'https://www.example.com/a/2004',cr:'keep_only',risk:'normal',sim:0.42,qlt:68,
+   fetched:'2026-11-30 10:13',imgs:1,mig:false,hash:'88ba…3d1',appr:false,med:null,pubId:null},
+  {id:'dp_2005',rawTitle:'某品牌保健品宣称"根治关节炎"',cleanTitle:'',status:'rejected',owner:'me',ver:1,
+   site:'未知来源',url:'https://www.example.com/a/2005',cr:'full',risk:'normal',sim:0.05,qlt:22,
+   fetched:'2026-11-29 16:40',imgs:6,mig:false,hash:'0d92…af5',appr:false,med:null,pubId:null,
+   rej:'命中广告法红线词「根治」；且版权策略为 full 但无授权证明。永久驳回（终态）。'}
+];
+let SOURCES=[
+  {id:'s1',name:'健康时报',url:'https://www.example.com',type:'列表页抓取',cron:'30 分钟',enabled:true,lastOk:'2026-11-30 10:12',fails:0,robots:'2026-11-29 快照',cr:'keep_only',quota:'≤20 条/日'},
+  {id:'s2',name:'生命时报',url:'https://www.example.org',type:'RSS',cron:'30 分钟',enabled:true,lastOk:'2026-11-30 10:12',fails:0,robots:'2026-11-29 快照',cr:'keep_only',quota:'≤20 条/日'},
+  {id:'s3',name:'人民健康网',url:'https://www.example.net',type:'列表页抓取',cron:'30 分钟',enabled:true,lastOk:'2026-11-30 10:13',fails:1,robots:'2026-11-28 快照',cr:'keep_only',quota:'≤15 条/日'},
+  {id:'s4',name:'中国中医药报',url:'https://www.example.cn',type:'RSS',cron:'30 分钟',enabled:true,lastOk:'2026-11-30 10:13',fails:0,robots:'2026-11-29 快照',cr:'keep_only',quota:'≤10 条/日'},
+  {id:'s5',name:'某健康自媒体',url:'https://www.unknown-x.com',type:'列表页抓取',cron:'—',enabled:false,lastOk:'—',fails:3,robots:'抓取失败：无 Allow 规则',cr:'keep_only',quota:'已自动暂停'}
+];
+let CRAWL_LOGS=[
+  {t:'2026-11-30 10:13:02',src:'人民健康网',act:'batch',total:6,ins:2,dup:3,fail:1,msg:'1 条正文提取失败（需人工）'},
+  {t:'2026-11-30 10:12:41',src:'健康时报',act:'batch',total:8,ins:2,dup:5,fail:1,msg:'1 条图片转存超时'},
+  {t:'2026-11-30 10:12:20',src:'生命时报',act:'batch',total:5,ins:2,dup:3,fail:0,msg:'—'},
+  {t:'2026-11-30 09:43:11',src:'中国中医药报',act:'batch',total:4,ins:1,dup:3,fail:0,msg:'—'},
+  {t:'2026-11-30 09:13:05',src:'某健康自媒体',act:'batch',total:0,ins:0,dup:0,fail:1,msg:'连续 3 次失败 → 自动暂停 + 企业微信告警'}
+];
+const SENS_WORDS=['根治','治愈','特效','包好','药到病除','延年益寿','排毒养颜','抗癌','降糖不用药'];
+const ADLAW_WORDS=['国家级','最高级','最佳','第一品牌','销量冠军','纯天然无副作用','祖传秘方','无效退款','百分百有效'];
+let ADUSERS=[
+  {id:'u1',name:'editor01',role:'editor',perms:'继承角色',quota:10,used:3,status:1,last:'2026-11-30 14:22',scope:'content'},
+  {id:'u2',name:'chief01',role:'chief_editor',perms:'继承角色',quota:30,used:11,status:1,last:'2026-11-30 15:48',scope:'content'},
+  {id:'u3',name:'publisher01',role:'publisher',perms:'+words.adlaw',quota:50,used:17,status:1,last:'2026-11-30 16:05',scope:'content'},
+  {id:'u4',name:'audit01',role:'chief_editor',perms:'—',quota:30,used:0,status:0,last:'2026-11-25 09:10',scope:'content'}
+];
+let ADS=[
+  {id:'ad1',name:'养生堂维生素D软胶囊',adv:'康健药业',ind:'食品保健',qual:{type:'食品经营许可证',no:'JY1440****0021',exp:'2027-05-31',ok:true},
+   slot:'reader_list_feed_3',status:'running',pri:8,fd:3,fs:1,imp:48210,clk:361,start:'2026-11-01',end:'2026-12-31',
+   warn:false},
+  {id:'ad2',name:'某某中医院三伏贴预约',adv:'某某中医院',ind:'健康医疗',qual:{type:'医疗广告审查证明',no:'粤医广审(文)2026-1182',exp:'2026-12-06',ok:true},
+   slot:'reader_detail_bottom',status:'running',pri:9,fd:1,fs:1,imp:12980,clk:204,start:'2026-11-15',end:'2026-12-15',warn:true},
+  {id:'ad3',name:'智能血压计家用款',adv:'康泰器械',ind:'医疗器械',qual:{type:'医疗器械广告审查表',no:'械广审(文)2026-0441',exp:'2026-10-31',ok:false},
+   slot:'reader_detail_inline',status:'paused',pri:5,fd:1,fs:1,imp:0,clk:0,start:'2026-11-20',end:'2027-01-20',warn:false,
+   pauseReason:'资质已于 2026-10-31 到期，系统自动暂停'},
+  {id:'ad4',name:'××减肥茶（待审）',adv:'××商贸',ind:'食品保健',qual:{type:'食品经营许可证',no:'JY1440****0099',exp:'2027-02-28',ok:true},
+   slot:'reader_search_2',status:'pending',pri:6,fd:2,fs:1,imp:0,clk:0,start:'2026-12-05',end:'2027-03-05',warn:false,
+   rej:null}
+];
+const SLOTS=[
+  {id:'reader_list_feed_3',pos:'列表信息流第 3 位',rule:'3 次/人/日，每 10 条最多 1 条',n:3},
+  {id:'reader_detail_inline',pos:'详情正文第 2 段后',rule:'1 次/篇，正文 <300 字不展示',n:1},
+  {id:'reader_detail_bottom',pos:'详情底部条幅',rule:'1 次/人/日，可关闭',n:1},
+  {id:'reader_search_2',pos:'搜索结果第 2 位',rule:'2 次/人/日，结果 <3 条不展示',n:2}
+];
+let AUDITS=[
+  {id:1,t:'2026-11-30 16:05:22',op:'publisher01',role:'publisher',act:'article.publish',biz:'article:art_10084',ok:1,token:'ct_8fa2…',ip:'10.12.3.41'},
+  {id:2,t:'2026-11-30 15:47:03',op:'chief01',role:'chief_editor',act:'article.medical_review',biz:'article:art_10085',ok:1,token:'ct_7c10…',ip:'10.12.3.38'},
+  {id:3,t:'2026-11-30 15:12:44',op:'editor01',role:'editor',act:'draft.claim',biz:'draft:dp_2003',ok:0,token:'ct_6be9…',ip:'10.12.3.22',msg:'409 已被 u_editor02 认领'},
+  {id:4,t:'2026-11-30 14:58:19',op:'editor01',role:'editor',act:'draft.save',biz:'draft:dp_2001',ok:1,token:'ct_5ad4…',ip:'10.12.3.22'},
+  {id:5,t:'2026-11-30 14:31:07',op:'unknown',role:'—',act:'article.submit',biz:'article:art_10082',ok:0,token:'ct_4f01…',ip:'10.12.3.99',msg:'403 广告法红线词「延年益寿」命中'},
+  {id:6,t:'2026-11-30 11:02:55',op:'publisher01',role:'publisher',act:'article.offline',biz:'article:art_10080',ok:1,token:'ct_3e88…',ip:'10.12.3.41'},
+  {id:7,t:'2026-11-30 10:13:02',op:'system',role:'system',act:'crawl.timer',biz:'crawl:batch',ok:1,token:'—',ip:'—'},
+  {id:8,t:'2026-11-30 09:20:41',op:'publisher01',role:'publisher',act:'ad.offline',biz:'ad:ad_old_01',ok:1,token:'ct_2ab7…',ip:'10.12.3.41'},
+  {id:9,t:'2026-11-29 18:44:12',op:'chief01',role:'chief_editor',act:'article.review.l2',biz:'article:art_10083',ok:1,token:'ct_1c92…',ip:'10.12.3.38'},
+  {id:10,t:'2026-11-29 16:40:33',op:'editor01',role:'editor',act:'draft.submit',biz:'draft:dp_2005',ok:0,token:'ct_0de5…',ip:'10.12.3.22',msg:'400 ad_law_words 命中「根治」'}
+];
+const TODO={l2:2,l3:1,med:1};
+
+/* ============================================================
+   工具
+   ============================================================ */
+const ST={
+  draft:['gray','草稿'],reviewing:['orange','复审中'],final_review:['blue','终审中'],
+  scheduled:['purple','待发布'],published:['green','已发布'],rejected:['red','已驳回'],offline:['gray','已下架'],
+  pending:['orange','待认领'],editing:['blue','编辑中'],rejected_final:['red','永久驳回']
+};
+const ADST={draft:['gray','草稿'],pending:['orange','待审核'],approved:['blue','已通过'],running:['green','投放中'],
+  paused:['orange','已暂停'],expired:['gray','已过期'],offline:['red','已下架']};
+const stTag=(s,m={})=>{const [c,t]=ST[s]||['gray',s];return `<span class="tag tag-${c}">${m.dot===false?'':'<span class="dot" style="background:currentColor"></span>'}${t}</span>`};
+const adTag=s=>{const [c,t]=ADST[s]||['gray',s];return `<span class="tag tag-${c}"><span class="dot" style="background:currentColor"></span>${t}</span>`};
+const riskTag=r=>r==='sensitive'?`<span class="tag tag-red">敏感 · 需医学复核</span>`:`<span class="tag tag-gray">普通</span>`;
+const catPath=id=>{for(const a of CATS)for(const b of (a.kids||[])){if(b.id===id)return `${a.name} / ${b.name}`;
+  for(const c of (b.kids||[]))if(c.id===id)return `${a.name} / ${b.name} / ${c.name}`;}
+  for(const a of CATS)if(a.id===id)return a.name;return '—';};
+const authorName=id=>(AUTHORS.find(a=>a.id===id)||{name:'—'}).name;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let TOAST_T;
+function toast(msg,type=''){
+  document.querySelectorAll('.toast').forEach(e=>e.remove());
+  const d=document.createElement('div');d.className='toast';
+  d.innerHTML=(type==='err'?'⛔ ':'✓ ')+msg;document.body.appendChild(d);
+  clearTimeout(TOAST_T);TOAST_T=setTimeout(()=>d.remove(),2400);
+}
+function deny(perm,what){
+  toast(`无权限 ${perm}：当前角色「${ROLE_NAME[ROLE]}」不可执行「${what}」`,'err');
+}
+/* 权限守卫：无权限则返回 true 并提示 */
+function guard(perm,what){ if(!can(perm)){deny(perm,what);return true;} return false; }
+
+/* ============================================================
+   路由
+   ============================================================ */
+let PAGE='list';
+function go(p){ PAGE=p; render(); window.scrollTo({top:0}); }
+function switchRole(){
+  ROLE=document.getElementById('roleSel').value;
+  document.getElementById('avatar').textContent={editor:'编',chief_editor:'主',publisher:'总',community_operator:'社',sysadmin:'管'}[ROLE];
+  // 越权保护：当前页无权限则回退
+  const item=NAV.flatMap(g=>g.items).find(i=>i.id===PAGE);
+  if(item && item.perm && !can(item.perm)) PAGE='list';
+  render();
+  toast(`已切换为 ${ROLE_NAME[ROLE]}，界面按权限点重渲染`);
+}
+
+function render(){
+  // 侧栏
+  const sb=document.getElementById('sidebar');
+  sb.innerHTML=NAV.map(g=>{
+    const items=g.items.map(i=>{
+      const locked=i.perm && !can(i.perm);
+      const bd=i.badge?i.badge():0;
+      return `<div class="nav-item ${PAGE===i.id?'on':''} ${locked?'lock':''}" onclick="${locked?`deny('${i.perm}','进入${i.t}')`:`go('${i.id}')`}">
+        <span class="ico">${i.ico}</span>${i.t}${bd>0?`<span class="badge">${bd}</span>`:''}</div>`;
+    }).join('');
+    return `<div class="nav-group">${g.g}</div>${items}`;
+  }).join('');
+
+  const fn={list:pgList,edit:pgEdit,review:pgReview,draft:pgDraft,crawl:pgCrawl,ads:pgAds,base:pgBase,
+    ureview:pgUReview,upost:pgUPost,ucomment:pgUComment,report:pgReport,punish:pgPunish,
+    circle:pgCircle,service:pgService,
+    hgate:pgHGate,hstat:pgHStat,hrule:pgHRule,hconf:pgHConf,
+    users:pgUsers,audit:pgAudit,perm:pgPerm,fsm:pgFsm,case:pgCase,reader:pgReader}[PAGE];
+  document.getElementById('main').innerHTML=fn();
+  if(PAGE==='edit') bindEditor();
+}
+
+/* ============================================================
+   页面 1 · 资讯列表
+   ============================================================ */
+let LQ={status:'',cat:'',risk:'',kw:'',src:''};
+function pgList(){
+  const rows=ARTS.filter(a=>
+    (!LQ.status||a.status===LQ.status)&&(!LQ.risk||a.risk===LQ.risk)&&
+    (!LQ.cat||a.cat===LQ.cat||a.cat.startsWith(LQ.cat+'-'))&&
+    (!LQ.src||a.src.startsWith(LQ.src))&&
+    (!LQ.kw||a.name.includes(LQ.kw)||a.id.includes(LQ.kw)));
+  const cnt=s=>ARTS.filter(a=>a.status===s).length;
+  const catOpts=(sel,all)=>`<option value="">${all}</option>`+CATS.map(c=>
+    `<option value="${c.id}" ${sel===c.id?'selected':''}>${c.name}</option>`).join('');
+  return `
+  <div class="crumb">内容生产 / <b>资讯列表</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">📰 资讯列表</div>
+    <div class="page-sub">集合 <code>health_articles</code> ｜ 客户端 <code>read:true / write:false</code>，所有写操作仅经云函数</div></div>
+    <div style="margin-left:auto;display:flex;gap:10px">
+      <button class="btn" onclick="toast('已导出 CSV（当前筛选结果 ${rows.length} 条）')">⬇ 导出</button>
+      <button class="btn btn-primary" onclick="${can('article.create')?"go('edit')":"deny('article.create','新建原创稿')"}">＋ 新建原创稿</button>
+    </div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="lb">📌 已发布</div><div class="vl">${cnt('published')}<small>篇</small></div>
+      <div class="df up">本周新增 2 篇</div></div>
+    <div class="stat"><div class="lb">🕒 待发布（定时）</div><div class="vl" style="color:var(--purple)">${cnt('scheduled')}<small>篇</small></div>
+      <div class="df">最近 12-03 07:30</div></div>
+    <div class="stat"><div class="lb">🔍 审核中</div><div class="vl" style="color:var(--warn-line)">${cnt('reviewing')+cnt('final_review')}<small>篇</small></div>
+      <div class="df down">1 篇含敏感标记</div></div>
+    <div class="stat"><div class="lb">👁 7 日阅读</div><div class="vl">2.27<small>万</small></div>
+      <div class="df up">↑ 12.4%</div></div>
+    <div class="stat"><div class="lb">⚠️ 已下架</div><div class="vl" style="color:var(--t3)">${cnt('offline')}<small>篇</small></div>
+      <div class="df">保留数据不删除</div></div>
+  </div>
+
+  <div class="filter-bar">
+    <select onchange="LQ.status=this.value;render()">
+      <option value="">全部状态</option>
+      ${['draft','reviewing','final_review','scheduled','published','rejected','offline'].map(s=>
+        `<option value="${s}" ${LQ.status===s?'selected':''}>${ST[s][1]}（${cnt(s)}）</option>`).join('')}
+    </select>
+    <select onchange="LQ.cat=this.value;render()">${catOpts(LQ.cat,'全部一级分类')}</select>
+    <select onchange="LQ.risk=this.value;render()">
+      <option value="">全部风险</option>
+      <option value="sensitive" ${LQ.risk==='sensitive'?'selected':''}>敏感（需医学复核）</option>
+      <option value="normal" ${LQ.risk==='normal'?'selected':''}>普通</option>
+    </select>
+    <select onchange="LQ.src=this.value;render()">
+      <option value="">全部来源</option>
+      <option value="原创" ${LQ.src==='原创'?'selected':''}>原创</option>
+      <option value="采集" ${LQ.src==='采集'?'selected':''}>采集改写</option>
+    </select>
+    <input placeholder="🔎 标题 / 稿件 ID" value="${esc(LQ.kw)}" oninput="LQ.kw=this.value" onkeydown="if(event.key==='Enter')render()" style="width:180px">
+    <div style="flex:1"></div>
+    <button class="btn btn-sm" onclick="LQ={status:'',cat:'',risk:'',kw:'',src:''};render()">重置</button>
+  </div>
+
+  <div class="card"><div class="card-b np">
+    <table>
+      <thead><tr>
+        <th style="width:38px"><input type="checkbox" onclick="toast('已选当前页 ${rows.length} 条')"></th>
+        <th>稿件</th><th>分类</th><th>状态</th><th>风险</th><th>来源</th><th>阅读</th><th>发布时间</th><th style="width:180px">操作</th>
+      </tr></thead>
+      <tbody>${rows.map(a=>`
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>
+            <div style="display:flex;gap:10px;align-items:flex-start">
+              <div style="width:44px;height:32px;border-radius:6px;background:${a.cover};opacity:.85;flex-shrink:0"></div>
+              <div style="min-width:0">
+                <div style="font-weight:600;color:var(--t1);line-height:1.4">${esc(a.name)}
+                  ${a.top?'<span class="tag tag-orange" style="margin-left:4px">置顶</span>':''}</div>
+                <div style="font-size:11.5px;color:var(--t4);margin-top:2px;font-family:ui-monospace,Menlo,monospace">${a.id} ｜ ${authorName(a.author)} ｜ ${a.readMin} 分钟</div>
+              </div>
+            </div>
+          </td>
+          <td><div style="font-size:12.5px">${catPath(a.cat)}</div></td>
+          <td>${stTag(a.status)}</td>
+          <td>${riskTag(a.risk)}</td>
+          <td><span class="tag tag-gray">${a.src}</span></td>
+          <td style="font-variant-numeric:tabular-nums">${a.views?a.views.toLocaleString():'—'}</td>
+          <td style="font-size:12.5px;color:var(--t3)">${a.pt||'—'}</td>
+          <td>
+            <button class="btn btn-ghost btn-sm" onclick="go('edit')">编辑</button>
+            <button class="btn btn-ghost btn-sm" onclick="toast('预览在新标签页打开（读者端视图）')">预览</button>
+            ${a.status==='published'
+              ? `<button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="${can('article.offline')?`confirmOffline('${a.id}')`:`deny('article.offline','下架')`}">下架</button>`
+              : a.status==='offline'
+              ? `<button class="btn btn-ghost btn-sm" onclick="${can('article.publish')?`toast('已上架 ${a.id}')`:`deny('article.publish','上架')`}">上架</button>`
+              : `<button class="btn btn-ghost btn-sm" onclick="toast('撤回需二次确认并清空医学签署，重建 L2 待办')">撤回</button>`}
+          </td>
+        </tr>`).join('')}
+        ${rows.length===0?'<tr><td colspan="9"><div class="empty"><div>🗒️</div>没有符合条件的稿件</div></td></tr>':''}
+      </tbody>
+    </table>
+    <div class="pager">
+      <span>共 <b>${rows.length}</b> 条 ｜ 每页 20 条 ｜ 列表只投影列表字段，正文大字段不查询</span>
+      <div class="pager-btns">
+        <button class="pg" disabled>‹</button><button class="pg on">1</button>
+        <button class="pg" onclick="toast('第 2 页')">2</button><button class="pg">›</button>
+      </div>
+    </div>
+  </div></div>`;
+}
+function confirmOffline(id){
+  openModal('下架确认',`
+    <div class="notice danger">⛔ <div>下架后读者端立即不可见，<b>数据保留不删除</b>。恢复需重新走审核流程。</div></div>
+    <div class="field"><label>下架原因<span class="req">*</span></label>
+      <textarea class="inp" id="offReason" placeholder="必填，将写入 audit_logs 并可在审计日志中检索"></textarea></div>
+    <div class="kv"><dt>稿件</dt><dd>${esc((ARTS.find(a=>a.id===id)||{}).name||'')}</dd>
+      <dt>影响范围</dt><dd>小程序列表 / 详情 / 搜索结果，全部缓存同步失效</dd></div>`,
+    [{t:'取消',c:'btn',f:closeModal},
+     {t:'确认下架',c:'btn btn-danger',f:()=>{const r=document.getElementById('offReason').value.trim();
+       if(!r){toast('下架原因为必填项','err');return;}
+       const a=ARTS.find(x=>x.id===id);a.status='offline';a.offReason=r;
+       closeModal();render();toast(`已下架 ${id}，1 分钟内全端失效，已写审计`);}}]);
+}
+
+/* ============================================================
+   页面 2 · 编辑与发布
+   ============================================================ */
+let CUR=null, DIRTY=false;
+function pgEdit(){
+  if(!CUR) CUR=JSON.parse(JSON.stringify(ARTS[7]));
+  const a=CUR;
+  const isFlow=['reviewing','final_review','scheduled','published','offline'].includes(a.status);
+  return `
+  <div class="crumb">内容生产 / 资讯列表 / <b>${a.status==='draft'?'新建原创稿':'编辑稿件'}</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">✍️ 编辑与发布
+      <span class="tag tag-gray" style="font-size:11px">${a.id}</span>${stTag(a.status)}</div>
+    <div class="page-sub">左：内容编辑 ｜ 右：发布面板。<b>流程字段不在可编辑控件中出现</b>，由云函数状态机写入</div></div>
+    <div style="margin-left:auto;display:flex;gap:10px" id="actionBar"></div>
+  </div>
+
+  ${a.status==='rejected'&&a.rej?`<div class="notice danger">⛔ <div><b>驳回意见（${authorName(a.l2)||'审核人'}）：</b>${esc(a.rej)}
+    <br>驳回后稿件回到 <code>draft</code>，可修改后重新提交。</div></div>`:''}
+  ${a.status==='offline'&&a.offReason?`<div class="notice">⚠️ <div><b>下架原因：</b>${esc(a.offReason)}</div></div>`:''}
+  ${a.risk==='sensitive'?`<div class="notice">🩺 <div><b>敏感稿：</b>命中疗效词，<code>riskLevel=sensitive</code>。
+    未经「医学复核签署」（<code>article.medical_review</code>）不得进入终审 → 发布。</div></div>`:''}
+
+  <div class="split split-3">
+    <!-- 左：编辑器 -->
+    <div class="card">
+      <div class="editor-mini" style="border:none;border-radius:0">
+        <div style="padding:14px 16px;border-bottom:1px solid var(--border)">
+          <input class="inp" id="fTitle" value="${esc(a.name)}" oninput="CUR.name=this.value;markDirty()"
+            placeholder="标题（必填，建议 12–30 字）" style="font-size:17px;font-weight:700;border:none;padding:6px 0">
+          <input class="inp" id="fSum" value="${esc(a.summary)}" oninput="CUR.summary=this.value;markDirty()"
+            placeholder="摘要（列表页与分享卡片展示，≤80 字）" style="border:none;padding:6px 0;font-size:13px;color:var(--t2)">
+        </div>
+        <div class="editor-bar">
+          <button title="加粗">B</button><button title="斜体"><i>I</i></button><button title="标题">H</button>
+          <button title="列表">≣</button><button title="链接">🔗</button><button title="图片">🖼</button>
+          <button title="视频">▶</button><button title="表格">▦</button><button title="代码">&lt;/&gt;</button>
+          <div class="sp"></div>
+          <button title="撤销">↺</button><button title="重做">↻</button>
+          <span style="font-size:11px;color:var(--t4);align-self:center;padding-right:6px">富文本白名单 ｜ 粘贴自动净化</span>
+        </div>
+        <div class="editor-body" contenteditable="true" id="fBody" oninput="markDirty()">
+          <p>三伏天是一年中湿气最容易积聚、也最容易排出的窗口期。很多人一到夏天就觉得身体沉重、早起困难、食欲不振，这多半与湿气有关。</p>
+          <p>从中医角度看，"湿"有内外之分：外湿多因久居潮湿、贪凉饮冷；内湿则多与脾胃运化无力相关。调理需饮食、起居、穴位三管齐下。</p>
+          <p class="ph">（正文继续…支持图文混排，图片上传后自动转存云存储并加水印）</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右：发布面板 -->
+    <div class="card" style="align-self:start;position:sticky;top:76px">
+      <div class="card-h"><h3>发布面板</h3><span class="sub">提交前必须完整</span></div>
+      <div class="card-b">
+        <div class="field">
+          <label>三级分类<span class="req">*</span></label>
+          <select class="inp" onchange="CUR.cat=this.value;markDirty()">
+            <option value="">请选择</option>
+            ${CATS.map(c=>`<optgroup label="${c.name}">
+              ${(c.kids||[]).map(b=>`<option value="${b.id}" ${CUR.cat===b.id?'selected':''}>　${b.name}</option>
+                ${(b.kids||[]).map(k=>`<option value="${k.id}" ${CUR.cat===k.id?'selected':''}>　　${k.name}</option>`).join('')}`).join('')}
+            </optgroup>`).join('')}
+          </select>
+          <div class="hint">已选：<b>${catPath(CUR.cat)}</b> ｜ 一级 5 类固定，二级 ≤8，三级 ≤12</div>
+        </div>
+
+        <div class="field"><label>标签（跨层级）</label>
+          <div class="pill-list">${TAGS.map(t=>`<span class="chip ${CUR.tags.includes(t)?'on':''}"
+            onclick="toggleTag('${t}')">${t}</span>`).join('')}</div>
+        </div>
+
+        <div class="split split-2" style="gap:12px">
+          <div class="field"><label>署名作者<span class="req">*</span></label>
+            <select class="inp" onchange="CUR.author=this.value;markDirty()">
+              ${AUTHORS.map(x=>`<option value="${x.id}" ${CUR.author===x.id?'selected':''}>${x.name} · ${x.title}</option>`).join('')}
+            </select></div>
+          <div class="field"><label>封面图<span class="req">*</span></label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <div style="width:56px;height:40px;border-radius:6px;background:${CUR.cover};border:1px solid var(--border)"></div>
+              <button class="btn btn-sm" onclick="toast('打开云存储素材选择器')">选择图片</button>
+            </div>
+            <div class="hint">自动压缩 + 加水印，转存为 <code>cloud://</code> fileID</div>
+          </div>
+        </div>
+
+        <div class="split split-2" style="gap:12px">
+          <div class="field"><label>预计阅读</label>
+            <input class="inp" value="${CUR.readMin} 分钟" oninput="markDirty()">
+            <div class="hint">按正文字数自动估算</div></div>
+          <div class="field"><label>适宜人群</label>
+            <input class="inp" value="${esc(CUR.audience)}" oninput="CUR.audience=this.value;markDirty()"></div>
+        </div>
+
+        <div class="field"><label>禁忌 / 提示语</label>
+          <textarea class="inp" style="min-height:56px" oninput="CUR.caution=this.value;markDirty()"
+            placeholder="读者端详情页以警示条呈现（底 #FFF9E8 + 竖线 #F5A524）">${esc(CUR.caution)}</textarea>
+        </div>
+
+        <div class="split split-2" style="gap:12px">
+          <div class="field"><label>发布时间</label>
+            <select class="inp" onchange="setSchedule(this.value)">
+              <option value="now" ${CUR.status!=='scheduled'?'selected':''}>审核通过后立即发布</option>
+              <option value="sch" ${CUR.status==='scheduled'?'selected':''}>定时发布（指定时间）</option>
+            </select></div>
+          <div class="field"><label>定时时间</label>
+            <input class="inp" type="datetime-local" id="fSch" value="2026-12-03T07:30"
+              ${CUR.status==='scheduled'?'':'disabled'} oninput="markDirty()">
+            <div class="hint">定时器 <code>api-publish-scheduler</code> 每 5 分钟扫描</div></div>
+        </div>
+
+        <div class="field"><label>置顶与排序</label>
+          <div style="display:flex;gap:14px;align-items:center">
+            <label style="display:flex;gap:7px;align-items:center;font-size:13px;font-weight:400;cursor:pointer">
+              <input type="checkbox" ${CUR.top?'checked':''} onchange="CUR.top=this.checked;markDirty()"> 栏目内置顶</label>
+            <input class="inp" type="number" value="${CUR.order}" style="width:78px" oninput="CUR.order=this.value" title="排序权重">
+          </div>
+        </div>
+
+        <div style="border-top:1px dashed var(--border);margin:16px 0 14px"></div>
+        <div style="font-size:12px;font-weight:700;color:var(--t1);margin-bottom:10px;display:flex;align-items:center;gap:6px">
+          🧾 来源与版权 ${CUR.src.startsWith('采集')?'<span class="tag tag-orange">采集稿</span>':'<span class="tag tag-gray">原创稿</span>'}</div>
+        ${CUR.src.startsWith('采集')?`
+        <dl class="kv" style="grid-template-columns:76px 1fr;font-size:12.5px">
+          <dt>原始站点</dt><dd>${esc(CUR.srcSite||'—')}</dd>
+          <dt>原文链接</dt><dd style="color:var(--info);word-break:break-all">${esc(CUR.srcUrl||'—')}</dd>
+          <dt>版权策略</dt><dd><span class="tag tag-orange">rewrite · 二次改写</span></dd>
+          <dt>authorization</dt><dd>${CUR.cr==='full'?'<span class="tag tag-red">需上传授权证明</span>':'<span class="tag tag-green">无需授权凭证</span>'}</dd>
+          <dt>rawHtml</dt><dd style="color:var(--t3)">仅后台可见，读者端只用净化后 content</dd>
+        </dl>
+        <div class="notice info" style="margin-top:12px">ℹ️ <div>采集稿发布时执行事务：建文章 → 双向回写备选稿 → 关闭待办 → 写审计</div></div>
+        `:`
+        <div class="field" style="margin-bottom:0"><label>原创声明</label>
+          <div style="font-size:12.5px;color:var(--t3)">本站原创，署名作者资质证书号仅后台可见，读者端不返回。</div></div>`}
+
+        <div style="border-top:1px dashed var(--border);margin:16px 0 10px"></div>
+        <div style="font-size:12px;font-weight:700;color:var(--t1);margin-bottom:9px">🤖 提交前自动检查</div>
+        <div style="display:flex;flex-direction:column;gap:7px;font-size:12.5px">
+          <div style="color:var(--brand)">✓ 必填字段：标题 / 正文 / 分类 / 封面</div>
+          <div style="color:var(--brand)">✓ 微信 <code>msgSecCheck</code> 文本检测：pass</div>
+          <div style="color:var(--warn-line)">⚠ 疗效词命中 1 处「祛湿」→ <code>riskLevel=sensitive</code>，将转医学复核</div>
+          <div style="color:var(--danger)">✗ 广告法红线词：未命中（命中将 400 拒绝并附法条依据）</div>
+        </div>
+
+        <div style="border-top:1px dashed var(--border);margin:16px 0 10px"></div>
+        <div style="font-size:12px;font-weight:700;color:var(--t1);margin-bottom:9px">🔀 流程轨迹（只读）</div>
+        <div class="timeline">
+          <div class="tl-item"><div class="tl-t">草稿创建</div><div class="tl-m">editor01 ｜ 2026-11-29 17:02 ｜ v1</div></div>
+          <div class="tl-item wait"><div class="tl-t">提交审核 → L2 待办</div><div class="tl-m">待执行 ｜ SLA 24h</div></div>
+          <div class="tl-item wait"><div class="tl-t">医学复核签署</div><div class="tl-m">敏感稿必需 ｜ SLA 24h</div></div>
+          <div class="tl-item wait"><div class="tl-t">终审 L3 → 发布</div><div class="tl-m">待执行 ｜ SLA 12h</div></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function toggleTag(t){
+  if(guard('article.create','修改标签'))return;
+  CUR.tags=CUR.tags.includes(t)?CUR.tags.filter(x=>x!==t):[...CUR.tags,t];render();
+}
+function setSchedule(v){
+  if(guard('article.create','修改发布时间'))return;
+  CUR.status=v==='sch'?'scheduled':'draft';document.getElementById('fSch').disabled=(v!=='sch');markDirty();
+}
+function markDirty(){DIRTY=true;renderActionBar();}
+function bindEditor(){renderActionBar();}
+function renderActionBar(){
+  const bar=document.getElementById('actionBar');if(!bar)return;
+  const a=CUR, s=a.status;
+  const B=(t,perm,fn,cls='btn')=>`<button class="${cls}" onclick="${can(perm)?fn:`deny('${perm}','${t}')`}">${t}</button>`;
+  let h='';
+  if(s==='draft'||s==='rejected') h=B('保存草稿','article.create',"toast('草稿已保存（version+1）')")+
+    B('提交审核','article.submit',"doSubmit()",'btn btn-primary');
+  else if(s==='reviewing') h=`<span class="tag tag-orange">等待主编复审</span>`+
+    B('撤回','article.recall',"toast('已撤回至草稿，签署信息清空')");
+  else if(s==='final_review') h=`<span class="tag tag-blue">等待终审</span>`;
+  else if(s==='scheduled') h=B('取消定时','article.publish',"toast('已取消定时，回到终审通过态')")+
+    B('立即发布','article.publish',"doPublish()",'btn btn-primary');
+  else if(s==='published') h=B('撤回','article.recall',"toast('撤回：清空签署 + 重建 L2 待办')")+
+    B('下架','article.offline',`confirmOffline('${a.id}')`,'btn btn-danger');
+  else if(s==='offline') h=B('重新上架','article.publish',"toast('重新上架需重新走审核')",'btn btn-primary');
+  bar.innerHTML=h;
+}
+function doSubmit(){
+  const errs=[];
+  if(!CUR.cat)errs.push('三级分类未选');
+  if(!CUR.cover)errs.push('封面图缺失');
+  if(!CUR.summary)errs.push('摘要为空');
+  if(errs.length){toast('发布前置校验失败：'+errs.join('、'),'err');return;}
+  CUR.status='reviewing';CUR.risk='sensitive';
+  TODO.l2++;render();toast('已提交：双词表扫描完成，敏感稿转医学复核，L2 待办已创建');
+}
+function doPublish(){CUR.status='published';CUR.pt='2026-11-30 16:20';CUR.views=0;render();
+  toast('已发布：清缓存 + ES 建索引 + 订阅消息推送（事务外异步）');}
+
+/* ============================================================
+   页面 3 · 三级审核台
+   ============================================================ */
+let RT='l2';
+function pgReview(){
+  const me={l2:'主编复审',l3:'总编终审',med:'医学复核'}[RT]||'';
+  const list=ARTS.filter(a=>(RT==='l2'&&a.status==='reviewing')||(RT==='l3'&&a.status==='final_review')||
+    (RT==='med'&&a.status==='final_review'&&a.risk==='sensitive'&&!a.med)||
+    (RT==='mine'&&(a.l2==='me'||a.l3==='me'||a.med==='me'))||
+    (RT==='sla'&&['reviewing','final_review'].includes(a.status)));
+  const permMap={l2:'article.review.l2',l3:'article.review.l3',med:'article.medical_review',mine:'audit.read',sla:'audit.read'};
+  const slaOf=a=>a.status==='reviewing'?{h:'已等 6.2 小时',lv:'ok'}:{h:'已等 13.5 小时',lv:'warn'};
+  return `
+  <div class="crumb">内容生产 / <b>三级审核台</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">✅ 三级审核台</div>
+    <div class="page-sub">待办集合 <code>review_tasks</code> ｜ 节点：<code>l2 → medical(条件) → l3 → done</code> ｜ SLA：复审 24h、终审 12h</div></div>
+    <div style="margin-left:auto;font-size:12.5px;color:var(--t3)">超时自动提醒 + 后台红点，按 V3.1 条款升级</div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="lb">🟠 待复审 L2</div><div class="vl" style="color:var(--warn-line)">${TODO.l2}</div><div class="df">权限点 article.review.l2</div></div>
+    <div class="stat"><div class="lb">🔵 待终审 L3</div><div class="vl" style="color:var(--info)">${TODO.l3}</div><div class="df down">1 篇超 12h SLA</div></div>
+    <div class="stat"><div class="lb">🩺 待医学签署</div><div class="vl" style="color:var(--danger)">${TODO.med}</div><div class="df">敏感稿强制卡点</div></div>
+    <div class="stat"><div class="lb">⏱ 平均审核时长</div><div class="vl">4.8<small>h</small></div><div class="df up">↓ 0.6h 环比</div></div>
+    <div class="stat"><div class="lb">📊 审核积压</div><div class="vl" style="color:${TODO.l2+TODO.l3+TODO.med>15?'var(--danger)':'var(--t1)'}">${TODO.l2+TODO.l3+TODO.med}<small>/20</small></div>
+      <div class="df">阈值 20 触发告警</div></div>
+  </div>
+
+  <div class="card"><div class="tabs" style="padding:0 14px;margin-bottom:0">
+    ${[['l2','待复审',TODO.l2],['l3','待终审',TODO.l3],['med','医学复核',TODO.med],['mine','我参与的',4],['sla','超时预警',1]]
+      .map(([k,t,n])=>`<div class="tab ${RT===k?'on':''}" onclick="RT='${k}';render()">${t}<span class="n">${n}</span></div>`).join('')}
+  </div>
+  <div class="card-b np">
+    ${list.length===0?`<div class="empty"><div>🎉</div>该队列已清空</div>`:`<table>
+      <thead><tr><th>稿件</th><th>分类</th><th>提交人</th><th>风险</th><th>进入时间 / SLA</th><th style="width:230px">操作</th></tr></thead>
+      <tbody>${list.map(a=>{const s=slaOf(a);return `<tr>
+        <td><div style="font-weight:600;color:var(--t1)">${esc(a.name)}</div>
+          <div style="font-size:11.5px;color:var(--t4);font-family:ui-monospace,Menlo,monospace">${a.id} ｜ ${a.src}</div></td>
+        <td style="font-size:12.5px">${catPath(a.cat)}</td>
+        <td style="font-size:12.5px">editor01</td>
+        <td>${riskTag(a.risk)}</td>
+        <td><div style="font-size:12.5px">2026-11-30 09:4x</div>
+          <div style="font-size:11.5px;color:${s.lv==='warn'?'var(--danger)':'var(--t3)'}">${s.h}</div></td>
+        <td>
+          ${RT==='l2'?`<button class="btn btn-primary btn-sm" onclick="${can('article.review.l2')?`reviewPass('${a.id}')`:`deny('article.review.l2','复审通过')`}">复审通过</button>
+            <button class="btn btn-sm" onclick="${can('article.review.l2')?`reviewReject('${a.id}')`:`deny('article.review.l2','驳回')`}">驳回</button>`
+          :RT==='l3'?`<button class="btn btn-primary btn-sm" onclick="${can('article.review.l3')?`l3Pass('${a.id}')`:`deny('article.review.l3','终审通过')`}">终审通过</button>
+            <button class="btn btn-sm" onclick="${can('article.review.l3')?`reviewReject('${a.id}')`:`deny('article.review.l3','终审驳回')`}">退回复审</button>`
+          :RT==='med'?`<button class="btn btn-primary btn-sm" onclick="${can('article.medical_review')?`medPass('${a.id}')`:`deny('article.medical_review','医学签署')`}">🩺 签署通过</button>
+            <button class="btn btn-sm" onclick="${can('article.medical_review')?`reviewReject('${a.id}')`:`deny('article.medical_review','签署驳回')`}">驳回</button>`
+          :`<button class="btn btn-ghost btn-sm" onclick="go('edit')">查看</button>`}
+          <button class="btn btn-ghost btn-sm" onclick="showFlow('${a.id}')">流程</button>
+        </td></tr>`})}
+      </tbody></table>`}
+  </div></div>
+
+  <div class="notice info" style="margin-top:16px">🔒 <div><b>审核断言（每次迁移强制）：</b>
+    <code>notSelf</code> 复审人≠作者、终审人≠复审人 ｜ <code>medicalIfSensitive</code> 敏感稿未签署不得发布 ｜
+    <code>meta</code> 必须有分类与封面 ｜ <code>version</code> 乐观锁 ｜ <code>clientToken</code> 幂等。<br>
+    本期用 <code>review_tasks</code> 固化三级节点；<b>转交、会签、申诉、抽检为二期能力</b>，字段 <code>l2Operator/l3Operator/medicalOperator</code> 已预留。</div></div>`;
+}
+function showFlow(id){
+  openModal('流程时间线 · '+id,`
+    <div class="timeline">
+      <div class="tl-item"><div class="tl-t">editor01 提交</div><div class="tl-m">2026-11-30 09:42 ｜ action: article.submit ｜ 双词表扫描完成</div></div>
+      <div class="tl-item"><div class="tl-t">系统：命中疗效词</div><div class="tl-m">riskLevel 置为 sensitive，追加医学复核节点</div></div>
+      <div class="tl-item"><div class="tl-t">进入 L2 待办</div><div class="tl-m">owner: chief01 ｜ SLA 24h ｜ enterTime 2026-11-30 09:42</div></div>
+      <div class="tl-item wait"><div class="tl-t">医学复核签署</div><div class="tl-m">待 chief01 签署（本期医师职责并入主编，R3 已接受风险）</div></div>
+      <div class="tl-item wait"><div class="tl-t">L3 终审</div><div class="tl-m">待 publisher01 ｜ SLA 12h</div></div>
+      <div class="tl-item wait"><div class="tl-t">published</div><div class="tl-m">timer: api-publish-scheduler（5min）</div></div>
+    </div>`,[{t:'关闭',c:'btn',f:closeModal}]);
+}
+function reviewPass(id){openModal('复审通过',`
+  <div class="notice">📝 <div>通过后进入 <b>${'final_review'}</b>；若稿件 <code>riskLevel=sensitive</code>，还需医学复核签署才能进入终审。</div></div>
+  <div class="field"><label>审核意见（可选）</label><textarea class="inp" id="rvNote" placeholder="将写入 review_tasks 与 audit_logs"></textarea></div>`,
+  [{t:'取消',c:'btn',f:closeModal},{t:'确认通过',c:'btn btn-primary',f:()=>{
+    const a=ARTS.find(x=>x.id===id);a.status='final_review';a.l2='me';
+    if(a.risk==='sensitive')TODO.med++;TODO.l2--;
+    closeModal();render();toast(`已复审通过 ${id}`+(a.risk==='sensitive'?'，敏感稿追加医学复核待办':''));}}]);}
+function l3Pass(id){openModal('终审通过',`
+  <div class="field"><label>发布方式</label>
+    <select class="inp" id="l3Mode"><option value="now">立即发布</option><option value="sch">定时发布（指定时间）</option></select></div>
+  <div class="field"><label>定时时间</label><input class="inp" type="datetime-local" id="l3Time" value="2026-12-03T07:30"></div>
+  <div class="notice info">ℹ️ <div>断言 <code>notSelf</code>：终审人 ≠ 复审人。当前终审 publisher01、复审 chief01，校验通过。</div></div>`,
+  [{t:'取消',c:'btn',f:closeModal},{t:'确认终审',c:'btn btn-primary',f:()=>{
+    const a=ARTS.find(x=>x.id===id);const m=document.getElementById('l3Mode').value;
+    a.status=m==='now'?'published':'scheduled';a.l3='me';a.pt=m==='now'?'2026-11-30 16:20':'2026-12-03 07:30';
+    TODO.l3--;closeModal();render();toast(m==='now'?`已终审并发布 ${id}`:`已终审，定时 ${a.pt} 由定时器自动发布`);}}]);}
+function medPass(id){openModal('医学复核签署',`
+  <div class="notice danger">🩺 <div>签署意味着<b>医学内容合规责任</b>。当前角色「${ROLE_NAME[ROLE]}」，权限点 <code>article.medical_review</code>。<br>
+    已知风险 R3：医师复核并入主编，二期可拆出独立医师角色，<b>状态机与接口无需改动</b>。</div></div>
+  <div class="field"><label>签署结论</label>
+    <select class="inp"><option>内容符合医学常识，无疗效承诺</option><option>已修订表述后通过</option></select></div>
+  <div class="field"><label>签署意见<span class="req">*</span></label><textarea class="inp" placeholder="必填，写入 medicalOperator 与审计"></textarea></div>`,
+  [{t:'取消',c:'btn',f:closeModal},{t:'确认签署',c:'btn btn-primary',f:()=>{
+    const a=ARTS.find(x=>x.id===id);a.med='me';TODO.med--;closeModal();render();toast(`已医学签署 ${id}，可进入终审`);}}]);}
+function reviewReject(id){openModal('驳回稿件',`
+  <div class="field"><label>驳回意见<span class="req">*</span></label>
+    <textarea class="inp" id="rjNote" placeholder="必填。文章驳回回 rejected 可重新编辑；备选稿「永久驳回」为终态"></textarea></div>
+  <div style="font-size:12px;color:var(--t3)">预设理由：
+    <span class="chip" onclick="document.getElementById('rjNote').value='缺少权威出处'">缺少权威出处</span>
+    <span class="chip" onclick="document.getElementById('rjNote').value='存在疗效承诺表述'">疗效承诺</span>
+    <span class="chip" onclick="document.getElementById('rjNote').value='医学表述与指南不一致'">表述不一致</span></div>`,
+  [{t:'取消',c:'btn',f:closeModal},{t:'确认驳回',c:'btn btn-danger',f:()=>{
+    const v=document.getElementById('rjNote').value.trim();if(!v){toast('驳回意见为必填','err');return;}
+    const a=ARTS.find(x=>x.id===id);a.status='draft';a.rej=v;TODO.l2=Math.max(0,TODO.l2-1);TODO.med=Math.max(0,TODO.med-1);
+    closeModal();render();toast(`已驳回 ${id}，稿件回到草稿态`);}}]);}
+
+/* ============================================================
+   页面 4 · 采集备选稿
+   ============================================================ */
+let DQ='all';
+function pgDraft(){
+  const list=DRAFTS.filter(d=>DQ==='all'||d.status===DQ);
+  const cnt=s=>DRAFTS.filter(d=>d.status===s).length;
+  return `
+  <div class="crumb">运营配置 / 采集 / <b>备选稿</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">📥 采集备选稿</div>
+    <div class="page-sub">集合 <code>draft_pool</code> ｜ 原始 <code>rawHtml</code> 与清洗后 <code>cleanHtml</code> 双份保留，<b>清洗永不覆盖原文</b></div></div>
+    <div style="margin-left:auto;display:flex;gap:10px">
+      <button class="btn" onclick="go('crawl')">采集配置</button>
+      <button class="btn btn-primary" onclick="${can('crawl.source')?"toast('已向 api-crawl 提交 single 任务')":`deny('crawl.source','手动抓取')`}">↓ 手动抓取</button>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    ${[['all','全部',DRAFTS.length],['pending','待认领',cnt('pending')],['editing','编辑中',cnt('editing')],
+       ['reviewing','待审核',cnt('reviewing')],['rejected','永久驳回',cnt('rejected')]]
+      .map(([k,t,n])=>`<span class="chip ${DQ===k?'on':''}" onclick="DQ='${k}';render()">${t} ${n}</span>`).join('')}
+    <div style="flex:1"></div>
+    <span style="font-size:12px;color:var(--t3)">去重：<code>sourceUrl</code> 唯一 + <code>contentHash</code> + <code>simHash</code> 三级</span>
+  </div>
+
+  <div class="card"><div class="card-b np"><table>
+    <thead><tr><th>标题</th><th>来源 / 版权</th><th>质量</th><th>相似度</th><th>状态</th><th>负责人</th><th style="width:210px">操作</th></tr></thead>
+    <tbody>${list.map(d=>`
+      <tr>
+        <td style="max-width:330px">
+          <div style="font-weight:600;color:var(--t1);line-height:1.4">${esc(d.cleanTitle||d.rawTitle)}</div>
+          ${d.cleanTitle?`<div style="font-size:11.5px;color:var(--t4);margin-top:2px">原文：${esc(d.rawTitle)}</div>`:''}
+          <div style="font-size:11.5px;color:var(--t4);margin-top:3px;font-family:ui-monospace,Menlo,monospace">${d.id} ｜ v${d.ver} ｜ ${d.imgs} 图 ${d.mig?'· 已转存':'· 未转存'} ｜ ${d.fetched}</div>
+          ${d.rej?`<div style="font-size:11.5px;color:var(--danger);margin-top:4px">⛔ ${esc(d.rej)}</div>`:''}
+        </td>
+        <td><div style="font-size:12.5px">${d.site}</div>
+          <span class="tag tag-${d.cr==='full'?'red':d.cr==='rewrite'?'orange':'gray'}" style="margin-top:4px">${d.cr}</span>
+          ${d.risk==='sensitive'?'<span class="tag tag-red" style="margin-top:4px">敏感</span>':''}</td>
+        <td><div style="display:flex;align-items:center;gap:6px">
+          <div style="width:42px;height:5px;background:#E5E7EB;border-radius:3px;overflow:hidden">
+            <i style="display:block;height:100%;width:${d.qlt}%;background:${d.qlt>75?'var(--brand)':d.qlt>50?'var(--warn-line)':'var(--danger)'}"></i></div>
+          <b style="font-size:12.5px">${d.qlt}</b></div></td>
+        <td><span class="heat ${d.sim>0.35?'h3':d.sim>0.15?'h2':'h1'}">${(d.sim*100).toFixed(0)}%</span>
+          <div style="font-size:10.5px;color:var(--t4);margin-top:2px">${d.sim>0.35?'疑似重复':d.sim>0.15?'需改写':'可为原创素材'}</div></td>
+        <td>${stTag(d.status==='rejected'?'rejected_final':d.status)}</td>
+        <td style="font-size:12.5px">${d.owner==='me'?'<b>我</b>':d.owner?'u_editor02':'<span style="color:var(--t4)">未认领</span>'}</td>
+        <td>
+          ${d.status==='pending'?`<button class="btn btn-primary btn-sm" onclick="${can('draft.claim')?`claim('${d.id}')`:`deny('draft.claim','认领备选稿')`}">认领</button>`
+            :d.status==='editing'?`<button class="btn btn-primary btn-sm" onclick="go('edit')">清洗编辑</button>
+              <button class="btn btn-ghost btn-sm" onclick="${can('draft.claim')?`release('${d.id}')`:`deny('draft.claim','释放认领')`}">释放</button>`
+            :d.status==='reviewing'?`<button class="btn btn-sm" onclick="go('review')">查看审核</button>`
+            :`<button class="btn btn-ghost btn-sm" onclick="toast('终态不可操作，可查看原文快照')">原文快照</button>`}
+          <button class="btn btn-ghost btn-sm" onclick="showDraft('${d.id}')">对比</button>
+        </td></tr>`).join('')}
+      ${list.length===0?'<tr><td colspan="7"><div class="empty"><div>📭</div>该状态下暂无备选稿</div></td></tr>':''}
+    </tbody></table></div></div>
+
+  <div class="notice" style="margin-top:16px">⚖️ <div><b>版权三档策略：</b>
+    <code>keep_only</code> 仅摘要 + 署名 + 原文链接（默认）｜ <code>rewrite</code> 二次改写 ｜
+    <code>full</code> 全文转载须上传授权证明。<br>
+    <b>采集合规：</b>仅白名单域名 ｜ robots 抓取原文快照 + 7 天刷新，最长前缀匹配、同长 Allow 优先 ｜ 限速 ≥5s/域名 ｜ 不抓付费与登录后内容 ｜ 隐私字段入库即脱敏。</div></div>`;
+}
+function claim(id){const d=DRAFTS.find(x=>x.id===id);
+  // 模拟竞态：条件更新
+  if(id==='dp_2003'){toast('409 认领失败：u_editor02 已先行认领（条件更新拦截）','err');
+    addAudit('editor01','draft.claim','draft:'+id,0,'409 已被 u_editor02 认领');render();return;}
+  d.status='editing';d.owner='me';render();toast(`已认领 ${id}，进入 editing（version 锁生效）`);}
+function release(id){const d=DRAFTS.find(x=>x.id===id);d.status='pending';d.owner=null;render();toast(`已释放 ${id}，回到待认领`);}
+function showDraft(id){
+  const d=DRAFTS.find(x=>x.id===id);
+  openModal('原文 / 清洗稿对比 · '+id,`
+    <div class="split split-2" style="gap:14px">
+      <div><div style="font-size:12px;font-weight:700;color:var(--t3);margin-bottom:7px">RAW（原始，只读）</div>
+        <div style="border:1px solid var(--border);border-radius:8px;padding:11px;font-size:12.5px;max-height:260px;overflow:auto;background:#F9FAFB">
+          <b>${esc(d.rawTitle)}</b>
+          <p style="margin-top:8px;color:var(--t2)">${d.cr==='keep_only'?'（keep_only 策略：仅保留摘要与署名，不落地正文）':'正文原始 HTML 已去脚本留档，含广告位、分享按钮等噪声节点…'}</p>
+          <p style="margin-top:8px;color:var(--t4);font-size:11.5px">sourceUrl: ${esc(d.url)}<br>contentHash: ${d.hash}<br>抓取时间: ${d.fetched}</p>
+        </div></div>
+      <div><div style="font-size:12px;font-weight:700;color:var(--brand-dark);margin-bottom:7px">CLEAN（清洗后，可编辑）</div>
+        <div style="border:1px solid var(--brand);border-radius:8px;padding:11px;font-size:12.5px;max-height:260px;overflow:auto">
+          <b>${esc(d.cleanTitle||'（尚未清洗，认领后在此生成标题）')}</b>
+          <p style="margin-top:8px">${d.cleanTitle?'已净化：白名单标签过滤、去空行、统一编码、'+(d.mig?'图片已转存云存储 + 水印':'')+'、隐私字段脱敏。':'—'}</p>
+        </div></div>
+    </div>
+    <div class="notice info" style="margin-top:14px">ℹ️ <div>自动富化：TF-IDF/TextRank 关键词 ｜ 自动摘要 ｜ 自动分类建议 ｜ 敏感词预扫描 ｜ 疑似旧闻标记。<br>
+      去重判定：SimHash 汉明距离 ≤3 视为重复，保留来源权重高、发布早的一条，其余挂 <code>duplicate_of</code>。</div></div>`,
+    [{t:'关闭',c:'btn',f:closeModal}]);
+}
+
+/* ============================================================
+   页面 5 · 采集管理
+   ============================================================ */
+function pgCrawl(){
+  const enabled=SOURCES.filter(s=>s.enabled).length;
+  return `
+  <div class="crumb">运营配置 / <b>采集管理</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">🕷️ 采集管理</div>
+    <div class="page-sub">云函数 <code>api-crawl</code>（<code>invoke:false</code>）｜ 定时器 <b>每 30 分钟</b>，单次消费 ≤10 条，失败重试 3 次</div></div>
+    <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
+      <span style="font-size:12.5px;color:var(--t3)">采集总开关</span>
+      <label class="switch"><input type="checkbox" checked ${can('crawl.config')?'':'disabled'}
+        onclick="${can('crawl.config')?"toast('采集总开关已切换')":`deny('crawl.config','切换采集总开关')`}"><i></i></label>
+      <button class="btn btn-primary btn-sm" onclick="${can('crawl.source')?"toast('打开新增采集源表单')":`deny('crawl.source','新增采集源')`}">＋ 采集源</button>
+    </div>
+  </div>
+
+  <div class="notice">🔕 <div><b>本期默认 <code>enabled=false</code>：</b>集合与代码先落地，采集源逐条白名单开通。
+    新增定时器成本 ≈ <code>api-crawl</code> 48 次/日 + <code>api-publish-scheduler</code> 288 次/日 ≈ <b>+1.0 万次/月</b>，部署前须回读套餐余量。</div></div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="lb">🌐 白名单源</div><div class="vl">${enabled}<small>/ ${SOURCES.length}</small></div><div class="df">1 个已自动暂停</div></div>
+    <div class="stat"><div class="lb">📥 今日入库</div><div class="vl">7<small>条</small></div><div class="df">去重丢弃 14 条（66%）</div></div>
+    <div class="stat"><div class="lb">⚠️ 抓取失败</div><div class="vl" style="color:var(--danger)">3<small>条</small></div><div class="df">1 条正文提取失败待人工</div></div>
+    <div class="stat"><div class="lb">🕒 平均延迟</div><div class="vl">38<small>分</small></div><div class="df">源发布 → 入库</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px"><div class="card-h"><h3>采集源白名单</h3>
+    <span class="sub">robots 快照 7 天刷新 ｜ 限速 ≥5s/域名 ｜ 失败熔断</span></div>
+  <div class="card-b np"><table>
+    <thead><tr><th>采集源</th><th>类型</th><th>频率</th><th>版权策略</th><th>配额</th><th>robots</th><th>健康度</th><th style="width:130px">操作</th></tr></thead>
+    <tbody>${SOURCES.map(s=>`
+      <tr${s.enabled?'':' style="background:#FFFCFC"'}>
+        <td><div style="font-weight:600;color:var(--t1)">${s.name}</div>
+          <div style="font-size:11.5px;color:var(--t4);word-break:break-all">${s.url}</div></td>
+        <td><span class="tag tag-gray">${s.type}</span></td>
+        <td style="font-size:12.5px">${s.cron}</td>
+        <td><span class="tag tag-${s.cr==='full'?'red':'orange'}">${s.cr}</span></td>
+        <td style="font-size:12.5px">${s.quota}</td>
+        <td style="font-size:11.5px;color:${s.fails>=3?'var(--danger)':'var(--t3)'}">${s.robots}</td>
+        <td><div style="font-size:11.5px">最近成功 ${s.lastOk}</div>
+          <div style="font-size:11.5px;color:${s.fails>=3?'var(--danger)':'var(--t3)'}">连续失败 ${s.fails} 次 ${s.fails>=3?'→ 已自动暂停':''}</div></td>
+        <td>
+          <label class="switch" title="启用/停用" onclick="${can('crawl.config')?"":`event.preventDefault();deny('crawl.config','切换采集源状态')`}">
+            <input type="checkbox" ${s.enabled?'checked':''}><i></i></label>
+          <button class="btn btn-ghost btn-sm" onclick="${can('crawl.source')?"toast('打开选择器与字段映射配置')":`deny('crawl.source','编辑采集源配置')`}">配置</button>
+          <button class="btn btn-ghost btn-sm" onclick="toast('已入队单条抓取任务')">抓取</button>
+        </td></tr>`).join('')}
+    </tbody></table></div></div>
+
+  <div class="card"><div class="card-h"><h3>采集任务日志</h3><span class="sub">集合 <code>crawl_logs</code></span></div>
+  <div class="card-b np"><table>
+    <thead><tr><th>时间</th><th>来源</th><th>动作</th><th>抓取</th><th>入库</th><th>去重</th><th>失败</th><th>说明</th></tr></thead>
+    <tbody>${CRAWL_LOGS.map(l=>`<tr>
+      <td style="font-size:12px;font-variant-numeric:tabular-nums">${l.t}</td>
+      <td style="font-size:12.5px">${l.src}</td>
+      <td><span class="tag tag-gray">${l.act}</span></td>
+      <td style="text-align:right;font-variant-numeric:tabular-nums">${l.total}</td>
+      <td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--brand);font-weight:600">${l.ins}</td>
+      <td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--t3)">${l.dup}</td>
+      <td style="text-align:right;font-variant-numeric:tabular-nums;color:${l.fail?'var(--danger)':'var(--t3)'}">${l.fail}</td>
+      <td style="font-size:12px;color:${l.fail?'var(--danger)':'var(--t3)'}">${l.msg}</td></tr>`).join('')}
+    </tbody></table></div></div>
+
+  <div class="card" style="margin-top:18px"><div class="card-h"><h3>选择器与字段映射</h3>
+    <span class="sub">规则内嵌 <code>crawl_sources</code>（本期不做规则版本表）</span></div>
+  <div class="card-b"><div class="split split-2" style="gap:16px">
+    <div>
+      <div class="field"><label>列表页选择器</label>
+        <input class="inp" value="ul.news-list > li" ${can('crawl.config')?'':'readonly'}></div>
+      <div class="field"><label>详情选择器 · 标题</label>
+        <input class="inp" value="h1.article-title" ${can('crawl.config')?'':'readonly'}></div>
+      <div class="field"><label>详情选择器 · 正文</label>
+        <input class="inp" value="div.article-body" ${can('crawl.config')?'':'readonly'}></div>
+      <div class="field" style="margin-bottom:0"><label>排除区域</label>
+        <input class="inp" value=".ad-slot, .share-bar, script, style" ${can('crawl.config')?'':'readonly'}></div>
+    </div>
+    <div>
+      <div class="field"><label>字段映射</label>
+        <div style="border:1px solid var(--border);border-radius:8px;overflow:hidden">
+          <table style="font-size:12.5px">
+            <thead><tr><th>目标字段</th><th>取值规则</th></tr></thead>
+            <tbody>
+              <tr><td><code>rawTitle</code></td><td>h1.article-title ｜ trim</td></tr>
+              <tr><td><code>cleanSummary</code></td><td>meta[name=description] ｜ 截断 80</td></tr>
+              <tr><td><code>rawHtml</code></td><td>div.article-body ｜ 白名单过滤</td></tr>
+              <tr><td><code>author</code></td><td>span.author ｜ 正则「文／(.*)」</td></tr>
+              <tr><td><code>sourceSite</code></td><td>常量：健康时报</td></tr>
+              <tr><td><code>publishTime</code></td><td>time[datetime] ｜ 解析失败则用抓取时间</td></tr>
+            </tbody></table></div></div>
+      <div class="field" style="margin-bottom:0"><label>附件策略</label>
+        <div style="display:flex;flex-direction:column;gap:7px;font-size:12.5px">
+          <label style="font-weight:400;display:flex;gap:7px;align-items:center"><input type="checkbox" checked ${can('crawl.config')?'':'disabled'}> 图片下载转存云存储 + 加水印</label>
+          <label style="font-weight:400;display:flex;gap:7px;align-items:center"><input type="checkbox" checked ${can('crawl.config')?'':'disabled'}> 剔除 &lt;80px 图片（logo / 图标）</label>
+          <label style="font-weight:400;display:flex;gap:7px;align-items:center"><input type="checkbox" ${can('crawl.config')?'':'disabled'}> 视频仅存外链（不转码）</label>
+          <label style="font-weight:400;display:flex;gap:7px;align-items:center"><input type="checkbox" checked ${can('crawl.config')?'':'disabled'}> 剥离原站脚本与广告节点</label>
+        </div></div>
+    </div>
+  </div></div></div>`;
+}
+
+/* ============================================================
+   页面 6 · 广告管理
+   ============================================================ */
+let AQ='all';
+function pgAds(){
+  const list=ADS.filter(a=>AQ==='all'||a.status===AQ||(AQ==='warn'&&a.warn));
+  const crt=a=>a.imp?((a.clk/a.imp*100).toFixed(2)+'%'):'—';
+  const totalImp=ADS.reduce((s,a)=>s+a.imp,0),totalClk=ADS.reduce((s,a)=>s+a.clk,0);
+  return `
+  <div class="crumb">运营配置 / <b>广告管理</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">📢 广告管理</div>
+    <div class="page-sub">集合 <code>ad_slots</code> / <code>ads</code> / <code>ad_stats_daily</code> / <code>ad_events</code>（命名与拆分<b>待规格阶段定稿</b>）</div></div>
+    <div style="margin-left:auto"><button class="btn btn-primary" onclick="${can('ad.manage')?"openAdForm()":`deny('ad.manage','新建广告')`}">＋ 新建广告</button></div>
+  </div>
+
+  <div class="notice danger">⛔ <div><b>健康类广告为合规最高风险项（R8）：</b>
+    健康医疗 / 食品保健必须上传资质（医疗广告审查证明 / 食品经营许可证）+ 编号 + 有效期，<b>到期自动暂停</b> ｜
+    提交前过广告法词表，红线词拒绝 ｜ 「广告」标识三重呈现 ｜ 禁止伪装成资讯、禁止疗效承诺与绝对化表述 ｜
+    <b>任意后台角色可一键下架</b>（必填原因 + 写审计 + 1 分钟内全端停投 + 缓存失效），恢复需重新审核。</div></div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="lb">🟢 投放中</div><div class="vl">${ADS.filter(a=>a.status==='running').length}<small>/ ${ADS.length}</small></div>
+      <div class="df down">1 条资质 6 天后到期</div></div>
+    <div class="stat"><div class="lb">👁 今日曝光</div><div class="vl">${totalImp.toLocaleString()}</div><div class="df up">↑ 8.1%</div></div>
+    <div class="stat"><div class="lb">👆 今日点击</div><div class="vl">${totalClk.toLocaleString()}</div><div class="df up">↑ 3.4%</div></div>
+    <div class="stat"><div class="lb">📈 整体 CTR</div><div class="vl">${(totalClk/totalImp*100).toFixed(2)}<small>%</small></div><div class="df">行业基准 0.6–1.2%</div></div>
+    <div class="stat"><div class="lb">⚠️ 待处理</div><div class="vl" style="color:var(--warn-line)">2</div><div class="df">1 待审 · 1 资质过期暂停</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px"><div class="card-h"><h3>广告位定义</h3>
+    <span class="sub">频次「本地缓存 + 服务端按 adId+openid+日 校验」双控</span></div>
+  <div class="card-b np"><table>
+    <thead><tr><th>广告位 ID</th><th>位置</th><th>投放规则</th><th>当前填充</th></tr></thead>
+    <tbody>${SLOTS.map(s=>{const inUse=ADS.filter(a=>a.slot===s.id&&a.status==='running').length;
+      return `<tr><td><code style="font-size:12.5px;color:var(--brand-dark)">${s.id}</code></td>
+      <td style="font-size:12.5px">${s.pos}</td>
+      <td style="font-size:12.5px;color:var(--t3)">${s.rule}</td>
+      <td><span class="tag ${inUse?'tag-green':'tag-gray'}">${inUse} 条在投</span></td></tr>`}).join('')}
+    </tbody></table></div></div>
+
+  <div class="filter-bar">
+    ${[['all','全部',ADS.length],['running','投放中',ADS.filter(a=>a.status==='running').length],
+       ['pending','待审核',ADS.filter(a=>a.status==='pending').length],['paused','已暂停',ADS.filter(a=>a.status==='paused').length],
+       ['warn','⚠️ 资质预警',ADS.filter(a=>a.warn).length]]
+      .map(([k,t,n])=>`<span class="chip ${AQ===k?'on':''}" onclick="AQ='${k}';render()">${t} ${n}</span>`).join('')}
+  </div>
+
+  <div class="card"><div class="card-b np"><table>
+    <thead><tr><th>广告素材</th><th>广告位</th><th>资质</th><th>状态</th><th>曝光</th><th>点击</th><th>CTR</th><th style="width:200px">操作</th></tr></thead>
+    <tbody>${list.map(a=>`
+      <tr>
+        <td><div style="display:flex;gap:10px;align-items:flex-start">
+          <div class="ad-card" style="width:132px;padding:9px;flex-shrink:0">
+            <span class="ad-badge">广告</span>
+            <div style="height:38px;border-radius:6px;background:linear-gradient(135deg,#E8F7F1,#D1FAE5);margin-bottom:6px"></div>
+            <div style="font-size:11px;font-weight:600;color:var(--t1);line-height:1.3">${esc(a.name)}</div>
+            <div class="ad-meta"><span>广告 · 举报</span><span>P${a.pri}</span></div>
+          </div>
+          <div style="min-width:0">
+            <div style="font-size:12.5px">投放方：<b>${esc(a.adv)}</b></div>
+            <div style="font-size:11.5px;color:var(--t4);margin-top:2px">${esc(a.ind)} ｜ ${a.start} ~ ${a.end}</div>
+            <div style="font-size:11.5px;color:var(--t4)">频次 ${a.fd} 次/人/日 · 每会话 ${a.fs} 次</div>
+            ${a.pauseReason?`<div style="font-size:11.5px;color:var(--warn-line);margin-top:3px">⏸ ${a.pauseReason}</div>`:''}
+          </div></div></td>
+        <td><code style="font-size:11px">${a.slot}</code></td>
+        <td><div style="font-size:11.5px">${a.qual.type}</div>
+          <div style="font-size:11px;color:${a.qual.ok?'var(--t3)':'var(--danger)'}">${a.qual.no}<br>有效期至 ${a.qual.exp}
+            ${a.warn?'<span class="tag tag-orange" style="margin-top:2px">7 天内到期</span>':''}
+            ${a.qual.ok?'':'<span class="tag tag-red" style="margin-top:2px">已过期</span>'}</div></td>
+        <td>${adTag(a.status)}</td>
+        <td style="text-align:right;font-variant-numeric:tabular-nums">${a.imp.toLocaleString()}</td>
+        <td style="text-align:right;font-variant-numeric:tabular-nums">${a.clk.toLocaleString()}</td>
+        <td style="text-align:right;font-weight:600">${crt(a)}</td>
+        <td>
+          ${a.status==='pending'?`<button class="btn btn-primary btn-sm" onclick="${can('ad.audit')?`adAudit('${a.id}')`:`deny('ad.audit','广告审核')`}">审核</button>`
+            :a.status==='running'?`<button class="btn btn-sm" onclick="toast('已暂停投放')">暂停</button>`
+            :a.status==='paused'&&!a.qual.ok?`<button class="btn btn-sm" disabled title="资质过期不可恢复">恢复</button>`
+            :a.status==='paused'?`<button class="btn btn-sm" onclick="toast('已恢复投放')">恢复</button>`:''}
+          <button class="btn btn-ghost btn-sm" onclick="adStats('${a.id}')">数据</button>
+          <button class="btn btn-ghost btn-sm" style="color:var(--danger)"
+            onclick="${can('ad.offline')?`adOffline('${a.id}')`:`deny('ad.offline','一键下架')`}">一键下架</button>
+        </td></tr>`).join('')}
+    </tbody></table></div></div>
+
+  <div class="split split-2" style="margin-top:18px">
+    <div class="card"><div class="card-h"><h3>近 7 日曝光趋势</h3></div><div class="card-b">
+      <div class="mini-chart">
+        ${[['11/24',38200],['11/25',41500],['11/26',39800],['11/27',44600],['11/28',47100],['11/29',45900],['11/30',48210]]
+          .map(([d,v])=>`<div class="col"><div class="vv">${(v/10000).toFixed(1)}w</div>
+            <div class="bar" style="height:${v/48210*78}%"></div><div class="lb">${d}</div></div>`).join('')}
+      </div></div></div>
+    <div class="card"><div class="card-h"><h3>广告位填充效率</h3></div><div class="card-b np"><table>
+      <thead><tr><th>广告位</th><th>曝光</th><th>CTR</th><th>频次耗尽</th></tr></thead>
+      <tbody>
+        <tr><td><code style="font-size:11.5px">reader_list_feed_3</code></td><td>48,210</td><td><b>0.75%</b></td><td>1,204 人次</td></tr>
+        <tr><td><code style="font-size:11.5px">reader_detail_bottom</code></td><td>12,980</td><td><b>1.57%</b></td><td>386 人次</td></tr>
+        <tr><td><code style="font-size:11.5px">reader_detail_inline</code></td><td>0</td><td>—</td><td>资质暂停</td></tr>
+        <tr><td><code style="font-size:11.5px">reader_search_2</code></td><td>0</td><td>—</td><td>待审核</td></tr>
+      </tbody></table></div></div>
+  </div>`;
+}
+function openAdForm(){
+  openModal('新建广告',`
+    <div class="notice">📋 <div>提交后状态 <code>pending</code>，需 <code>ad.audit</code> 审核；资质未上传或已过期<b>不得 audit_pass</b>。</div></div>
+    <div class="split split-2" style="gap:14px">
+      <div class="field"><label>广告名称<span class="req">*</span></label><input class="inp" placeholder="如：养生堂维生素D软胶囊"></div>
+      <div class="field"><label>投放方<span class="req">*</span></label><input class="inp" placeholder="广告主主体名称"></div>
+    </div>
+    <div class="split split-2" style="gap:14px">
+      <div class="field"><label>行业分类<span class="req">*</span></label>
+        <select class="inp"><option>健康医疗</option><option>食品保健</option><option>医疗器械</option><option>其他</option></select>
+        <div class="hint">健康医疗 / 食品保健强制上传资质</div></div>
+      <div class="field"><label>广告位<span class="req">*</span></label>
+        <select class="inp">${SLOTS.map(s=>`<option value="${s.id}">${s.id}（${s.pos}）</option>`).join('')}</select></div>
+    </div>
+    <div class="field"><label>资质证明<span class="req">*</span></label>
+      <div style="display:flex;gap:10px">
+        <select class="inp" style="flex:1"><option>医疗广告审查证明</option><option>食品经营许可证</option><option>医疗器械广告审查表</option></select>
+        <input class="inp" style="flex:1" placeholder="证书编号">
+        <input class="inp" type="date" style="width:150px" title="有效期">
+      </div>
+      <div class="hint">到期前 7 天提醒，<b>到期自动暂停投放</b></div></div>
+    <div class="split split-2" style="gap:14px">
+      <div class="field"><label>素材图片<span class="req">*</span></label>
+        <div style="border:1.5px dashed var(--border-strong);border-radius:8px;padding:18px;text-align:center;color:var(--t4);font-size:12.5px">
+          ＋ 上传（自动校验尺寸，云存储 fileID）</div></div>
+      <div class="field"><label>落地页<span class="req">*</span></label>
+        <input class="inp" placeholder="https:// ｜ 发布前校验可达性">
+        <div class="hint">禁止跳转到资讯详情页，禁止伪装成内容</div></div>
+    </div>
+    <div class="split split-3" style="gap:14px">
+      <div class="field"><label>优先级</label><input class="inp" type="number" value="5" min="1" max="10"></div>
+      <div class="field"><label>每日频次</label><input class="inp" type="number" value="3"></div>
+      <div class="field"><label>每会话频次</label><input class="inp" type="number" value="1"></div>
+    </div>
+    <div class="field" style="margin-bottom:0"><label>文案合规自检</label>
+      <div style="font-size:12.5px;display:flex;flex-direction:column;gap:5px">
+        <div style="color:var(--brand)">✓ 未命中广告法红线词（国家级/最高级/最佳/根治…）</div>
+        <div style="color:var(--brand)">✓ 无疗效承诺与绝对化表述</div>
+        <div style="color:var(--brand)">✓ 「广告」角标 + 独立底色虚线边框 + 「广告·举报」信息行</div>
+      </div></div>`,
+  [{t:'取消',c:'btn',f:closeModal},{t:'提交审核',c:'btn btn-primary',f:()=>{closeModal();toast('已提交，状态 pending，等待 ad.audit 审核');}}]);
+}
+function adAudit(id){const a=ADS.find(x=>x.id===id);
+  openModal('广告审核 · '+a.name,`
+    <div class="split split-2" style="gap:14px">
+      <dl class="kv" style="grid-template-columns:70px 1fr;font-size:12.5px">
+        <dt>投放方</dt><dd>${esc(a.adv)}</dd><dt>行业</dt><dd>${esc(a.ind)}</dd>
+        <dt>广告位</dt><dd><code style="font-size:11.5px">${a.slot}</code></dd>
+        <dt>资质</dt><dd>${a.qual.type}<br>${a.qual.no}<br>至 ${a.qual.exp}</dd>
+        <dt>排期</dt><dd>${a.start} ~ ${a.end}</dd>
+        <dt>频次</dt><dd>${a.fd} 次/人/日</dd>
+      </dl>
+      <div><div style="font-size:12px;font-weight:700;color:var(--t3);margin-bottom:7px">素材预览</div>
+        <div class="ad-card"><span class="ad-badge">广告</span>
+          <div style="height:70px;border-radius:6px;background:linear-gradient(135deg,#E8F7F1,#D1FAE5)"></div>
+          <div style="font-size:12px;font-weight:600;margin-top:7px">${esc(a.name)}</div>
+          <div class="ad-meta"><span>广告 · 举报</span><span>${esc(a.adv)}</span></div></div>
+        <div class="notice info" style="margin-top:12px">ℹ️ <div>落地页可达性校验通过；文案无红线词。</div></div></div>
+    </div>`,
+  [{t:'驳回',c:'btn btn-danger',f:()=>{closeModal();toast('已驳回，回到草稿态，可修改后重提');}},
+   {t:'审核通过',c:'btn btn-primary',f:()=>{a.status='approved';closeModal();render();toast('已通过，按排期 '+(a.start)+' 自动开投');}}]);}
+function adOffline(id){
+  openModal('一键下架',`
+    <div class="notice danger">⛔ <div><b>立即停止全端投放</b>：任意后台角色可执行，1 分钟内缓存失效，
+      需重新审核才能恢复。此操作<b>强制写审计</b>。</div></div>
+    <div class="field"><label>下架原因<span class="req">*</span></label>
+      <textarea class="inp" id="adOffR" placeholder="必填"></textarea>
+      <div style="font-size:12px;color:var(--t3);margin-top:6px">预设：
+        ${['广告主资质异常','用户投诉','内容违规','投放方要求暂停'].map(t=>`<span class="chip" onclick="document.getElementById('adOffR').value='${t}'">${t}</span>`).join(' ')}</div></div>`,
+  [{t:'取消',c:'btn',f:closeModal},{t:'确认下架',c:'btn btn-danger',f:()=>{
+    if(!document.getElementById('adOffR').value.trim()){toast('下架原因为必填','err');return;}
+    ADS.find(x=>x.id===id).status='offline';closeModal();render();toast('已全端下架，审计已记录');}}]);}
+function adStats(id){const a=ADS.find(x=>x.id===id);
+  openModal('投放数据 · '+a.name,`
+    <div class="stat-row" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">
+      <div class="stat"><div class="lb">曝光</div><div class="vl">${a.imp.toLocaleString()}</div></div>
+      <div class="stat"><div class="lb">点击</div><div class="vl">${a.clk.toLocaleString()}</div></div>
+      <div class="stat"><div class="lb">CTR</div><div class="vl">${a.imp?(a.clk/a.imp*100).toFixed(2):'0.00'}<small>%</small></div></div>
+    </div>
+    <div class="mini-chart">
+      ${[['11/24',6200],['11/25',7100],['11/26',6800],['11/27',7500],['11/28',7900],['11/29',7600],['11/30',8210]]
+        .map(([d,v])=>`<div class="col"><div class="vv">${(v/1000).toFixed(1)}k</div>
+          <div class="bar" style="height:${v/8210*78}%"></div><div class="lb">${d}</div></div>`).join('')}
+    </div>
+    <div class="notice info" style="margin-top:14px">ℹ️ <div>明细表 <code>ad_events</code> 建议配 TTL；聚合表 <code>ad_stats_daily</code> 按
+      <code>adId+slotId+date</code> 唯一。曝光定义：素材可见 ≥1 秒，前端上报、服务端按 <code>adId+openid+日</code> 去重。</div></div>`,
+  [{t:'关闭',c:'btn',f:closeModal},{t:'导出 Excel',c:'btn btn-primary',f:()=>{closeModal();toast('已导出近 30 日投放数据');}}]);}
+
+/* ============================================================
+   页面 7 · 基础数据
+   ============================================================ */
+let BT='cat';
+function pgBase(){
+  const tab=(k,t)=>`<div class="tab ${BT===k?'on':''}" onclick="BT='${k}';render()">${t}</div>`;
+  const body={cat:baseCat,tag:baseTag,author:baseAuthor,word:baseWord}[BT]();
+  return `
+  <div class="crumb">运营配置 / <b>基础数据</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">🗂️ 基础数据</div>
+    <div class="page-sub">三级分类 ｜ 标签（跨层级关联）｜ 作者（证书号仅后台可见）｜ 疗效词 / 广告法词</div></div>
+  </div>
+  <div class="card"><div class="tabs" style="padding:0 14px;margin-bottom:0">
+    ${tab('cat','三级分类')}${tab('tag','标签')}${tab('author','作者 / 署名')}${tab('word','敏感词与广告法词')}
+  </div><div class="card-b">${body}</div></div>`;
+}
+function baseCat(){
+  const row=(c,d=0)=>`<tr>
+    <td style="padding-left:${14+d*22}px">
+      ${d===0?'<span style="color:var(--brand)">📁</span>':d===1?'<span style="color:var(--t3)">├ 📂</span>':'<span style="color:var(--t4)">└ ·</span>'}
+      <b style="color:var(--t1);margin-left:5px">${c.name}</b>
+      ${d===0?'<span class="tag tag-green" style="margin-left:6px">一级固定</span>':''}</td>
+    <td><span class="tag tag-gray">L${c.level}</span></td>
+    <td style="font-size:12.5px;color:var(--t3)">${c.id}</td>
+    <td style="font-size:12.5px">${c.order}</td>
+    <td style="font-size:12.5px">${c.status?'<span class="tag tag-green">启用</span>':'<span class="tag tag-gray">停用</span>'}</td>
+    <td><button class="btn btn-ghost btn-sm" onclick="${d<2?can('base.category')?"toast('打开新增下级分类')":`deny('base.category','新增分类')`:`toast('三级为最末级，不可再下沉')`}">＋ 下级</button>
+      <button class="btn btn-ghost btn-sm" onclick="${d===0&&c.name==='四季养生'?`toast('一级 5 类为业务定稿，不可删除')`:can('base.category')?"toast('打开编辑')":`deny('base.category','编辑分类')`}">编辑</button></td></tr>
+    ${(c.kids||[]).map(k=>row(k,d+1)).join('')}`;
+  return `
+  <div class="notice info">ℹ️ <div>一级 <b>5 类固定</b>：四季养生 / 体质调理 / 食疗药膳 / 日常起居 / 疾病预防 ｜ 二级 ≤8 ｜ 三级 ≤12 ｜ 标签<b>跨层级</b>关联，不随分类树约束。
+    读者端分类导航直接消费此树。</div></div>
+  <div style="margin-bottom:12px;display:flex;gap:10px">
+    <button class="btn btn-primary btn-sm" onclick="${can('base.category')?"toast('打开新增一级分类')":`deny('base.category','新增分类')`}">＋ 新增分类</button>
+    <button class="btn btn-sm" onclick="toast('已保存排序')">保存排序</button>
+    <div style="flex:1"></div>
+    <span style="font-size:12px;color:var(--t3);align-self:center">共 ${CATS.length} 个一级 · 14 个二级 · 9 个三级</span>
+  </div>
+  <table><thead><tr><th>分类名称</th><th>层级</th><th>ID</th><th>排序</th><th>状态</th><th style="width:150px">操作</th></tr></thead>
+  <tbody>${CATS.map(c=>row(c,0)).join('')}</tbody></table>`;
+}
+function baseTag(){
+  return `
+  <div style="margin-bottom:12px;display:flex;gap:10px;align-items:center">
+    <button class="btn btn-primary btn-sm" onclick="${can('base.tag')?"toast('打开新增标签')":`deny('base.tag','新增标签')`}">＋ 新增标签</button>
+    <input class="inp" placeholder="搜索标签" style="width:200px" oninput="toast('前端过滤')">
+    <div style="flex:1"></div><span style="font-size:12px;color:var(--t3)">标签可跨层级关联，用于读者端筛选与相关推荐</span>
+  </div>
+  <table><thead><tr><th>标签</th><th>关联稿件</th><th>跨层级</th><th>热度</th><th>状态</th><th style="width:120px">操作</th></tr></thead>
+  <tbody>${TAGS.map((t,i)=>`<tr>
+    <td><span class="chip on">${t}</span></td>
+    <td style="font-size:12.5px">${[3,5,2,4,2,3,2,2,1,2][i]} 篇</td>
+    <td style="font-size:12px;color:var(--t3)">${i%3===0?'跨 3 个一级':'跨 1–2 个一级'}</td>
+    <td><div style="display:flex;align-items:center;gap:6px">
+      <div style="width:50px;height:5px;background:#E5E7EB;border-radius:3px;overflow:hidden">
+        <i style="display:block;height:100%;width:${90-i*7}%;background:var(--brand)"></i></div>
+      <b style="font-size:12px">${90-i*7}</b></div></td>
+    <td><span class="tag tag-green">启用</span></td>
+    <td><button class="btn btn-ghost btn-sm" onclick="${can('base.tag')?"toast('打开编辑')":`deny('base.tag','编辑标签')`}">编辑</button>
+      <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="toast('二次确认后删除，已关联稿件自动解绑')">删除</button></td></tr>`).join('')}
+  </tbody></table>`;
+}
+function baseAuthor(){
+  return `
+  <div class="notice">🔒 <div>作者资质证书号 <b>仅后台可见</b>，读者端接口不返回该字段。</div></div>
+  <div style="margin-bottom:12px"><button class="btn btn-primary btn-sm" onclick="${can('base.author')?"toast('打开新增作者')":`deny('base.author','新增作者')`}">＋ 新增作者</button></div>
+  <table><thead><tr><th>作者</th><th>职称</th><th>所属机构</th><th>资质证书号</th><th>稿件</th><th>状态</th><th style="width:110px">操作</th></tr></thead>
+  <tbody>${AUTHORS.map(a=>`<tr>
+    <td><b style="color:var(--t1)">${a.name}</b></td>
+    <td style="font-size:12.5px">${a.title}</td>
+    <td style="font-size:12.5px">${a.org}</td>
+    <td><code style="font-size:12px;color:var(--t2)">${a.cert}</code>
+      <span class="tag tag-orange" style="margin-left:6px">仅后台可见</span></td>
+    <td style="font-size:12.5px">${ARTS.filter(x=>x.author===a.id).length} 篇</td>
+    <td>${a.status?'<span class="tag tag-green">启用</span>':'<span class="tag tag-gray">停用</span>'}</td>
+    <td><button class="btn btn-ghost btn-sm" onclick="${can('base.author')?"toast('打开编辑')":`deny('base.author','编辑作者')`}">编辑</button></td></tr>`).join('')}
+  </tbody></table>`;
+}
+let WT='sens';
+function baseWord(){
+  const isS=WT==='sens', words=isS?SENS_WORDS:ADLAW_WORDS;
+  return `
+  <div class="filter-bar">
+    <span class="chip ${isS?'on':''}" onclick="WT='sens';render()">疗效词 sensitive_words（${SENS_WORDS.length}）</span>
+    <span class="chip ${!isS?'on':''}" onclick="WT='adlaw';render()">广告法红线词 ad_law_words（${ADLAW_WORDS.length}）</span>
+    <div style="flex:1"></div>
+    <button class="btn btn-sm" onclick="toast('批量导入 CSV')">⬆ 批量导入</button>
+    <button class="btn btn-sm" onclick="toast('导出当前词表快照（变更前置快照，可回滚）')">⬇ 导出</button>
+    <button class="btn btn-primary btn-sm" onclick="${can(isS?'words.sensitive':'words.adlaw')?"toast('打开新增词条')":`deny('${isS?'words.sensitive':'words.adlaw'}','新增词条')`}">＋ 新增</button>
+  </div>
+  <div class="notice ${isS?'':'danger'}">${isS?'⚠️':'⛔'} <div>${isS
+    ? '<b>疗效词 → 升级敏感：</b>稿件命中后 <code>riskLevel=sensitive</code>，转医学复核签署，<b>不阻断提交</b>。'
+    : '<b>广告法红线词 → 直接拒绝：</b>命中返回 <code>400</code> 并附法条依据，稿件<b>无法提交</b>（广告与资讯提交均校验）。'}</div></div>
+  <table><thead><tr><th>词条</th><th>级别</th><th>处置</th><th>命中次数</th><th>最近命中</th><th style="width:110px">操作</th></tr></thead>
+  <tbody>${words.map((w,i)=>`<tr>
+    <td><b style="color:var(--t1)">${w}</b></td>
+    <td>${isS?'<span class="tag tag-orange">复审级</span>':'<span class="tag tag-red">拦截级</span>'}</td>
+    <td style="font-size:12.5px;color:var(--t3)">${isS?'转医学复核 + 标记敏感稿':'400 拒绝提交，返回法条'}</td>
+    <td style="font-variant-numeric:tabular-nums">${[7,4,9,2,5,1,3,6,2,4][i%10]}</td>
+    <td style="font-size:12px;color:var(--t3)">2026-11-${20+i%9} ${9+i%8}:1${i%6}</td>
+    <td><button class="btn btn-ghost btn-sm" onclick="${can(isS?'words.sensitive':'words.adlaw')?"toast('打开编辑')":`deny('${isS?'words.sensitive':'words.adlaw'}','编辑词条')`}">编辑</button>
+      <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="toast('删除后不影响已发布内容')">删除</button></td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+/* ============================================================
+   页面 8 · 角色与账号
+   ============================================================ */
+function pgUsers(){
+  return `
+  <div class="crumb">系统 / <b>角色与账号</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">👥 角色与账号</div>
+    <div class="page-sub">内容账号域 <code>content_users</code>，独立于管理后台 R1/R2/R3 ｜ 会话复用 <code>admin_web_sessions</code> 新增 <code>scope='content'</code>，<b>不新增第 17 个集合</b></div></div>
+    <div style="margin-left:auto"><button class="btn btn-primary" onclick="${can('user.manage')?"toast('打开新增账号')":`deny('user.manage','新增内容账号')`}">＋ 新增账号</button></div>
+  </div>
+
+  <div class="notice info">🔐 <div><b>四角色卡：</b>编辑认领改写 ｜ 主编复审 + 敏感稿医学签署 ｜ 总编终审发布与配置 ｜ 系统管理员只做配置不做业务审核。<br>
+    <b>独立扩展点：</b><code>article.medical_review</code> 权限点已独立存在，二期新增 1 个「审核医师」角色即可启用，状态机与接口无需改动（R3 缓释）。</div></div>
+
+  <div class="split split-2" style="margin-bottom:18px">
+    ${Object.keys(ROLE_NAME).map(k=>`
+    <div class="card"><div class="card-b">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <div class="avatar" style="width:34px;height:34px">${{editor:'编',chief_editor:'主',publisher:'总',sysadmin:'管'}[k]}</div>
+        <div><div style="font-weight:700;color:var(--t1)">${ROLE_NAME[k]}</div>
+          <div style="font-size:11.5px;color:var(--t4)">${k}</div></div>
+        <div style="margin-left:auto"><span class="tag ${k===ROLE?'tag-green':'tag-gray'}">${k===ROLE?'当前登录':'—'}</span></div>
+      </div>
+      <div style="font-size:12.5px;color:var(--t3);margin-bottom:10px">${ROLE_DESC[k]}</div>
+      <div style="font-size:11.5px;color:var(--t4);margin-bottom:6px">权限点 ${k==='sysadmin'?'全部（强制审计）':PERMS[k].length} 个</div>
+      <div class="pill-list">${(k==='sysadmin'?ALL_PERMS.slice(0,8):PERMS[k].slice(0,8)).map(p=>
+        `<span class="tag tag-green" style="font-size:10.5px">${PERM_LABEL[p]||p}</span>`).join('')}
+        ${k==='sysadmin'?'<span class="tag tag-gray" style="font-size:10.5px">…全部</span>':
+          PERMS[k].length>8?`<span class="tag tag-gray" style="font-size:10.5px">+${PERMS[k].length-8}</span>`:''}</div>
+    </div></div>`).join('')}
+  </div>
+
+  <div class="card"><div class="card-h"><h3>内容账号</h3><span class="sub">停用账号立即失效（会话校验每次查账号状态）</span></div>
+  <div class="card-b np"><table>
+    <thead><tr><th>账号</th><th>角色</th><th>权限点叠加</th><th>日配额</th><th>今日已用</th><th>最近登录</th><th>状态</th><th style="width:170px">操作</th></tr></thead>
+    <tbody>${ADUSERS.map(u=>`
+      <tr${u.status?'':' style="opacity:.55"'}>
+        <td><b style="color:var(--t1)">${u.name}</b><div style="font-size:11px;color:var(--t4)">scope=${u.scope}</div></td>
+        <td><span class="tag tag-blue">${ROLE_NAME[u.role]}</span></td>
+        <td style="font-size:12.5px;color:var(--t3)">${u.perms}</td>
+        <td style="font-variant-numeric:tabular-nums">${u.quota}</td>
+        <td><div style="display:flex;align-items:center;gap:6px">
+          <div style="width:40px;height:5px;background:#E5E7EB;border-radius:3px;overflow:hidden">
+            <i style="display:block;height:100%;width:${u.used/u.quota*100}%;background:${u.used/u.quota>0.8?'var(--danger)':'var(--brand)'}"></i></div>
+          <b style="font-size:12px">${u.used}</b></div></td>
+        <td style="font-size:12px;color:var(--t3)">${u.last}</td>
+        <td>${u.status?'<span class="tag tag-green">启用</span>':'<span class="tag tag-gray">已停用</span>'}</td>
+        <td>
+          <button class="btn btn-ghost btn-sm" onclick="${can('user.manage')?"toast('打开编辑：角色 / extraPerms / denyPerms / 配额')":`deny('user.manage','编辑账号')`}">编辑</button>
+          <button class="btn btn-ghost btn-sm" onclick="${can('user.manage')?`toggleUser('${u.id}')`:`deny('user.manage','启停账号')`}">${u.status?'停用':'启用'}</button>
+          <button class="btn btn-ghost btn-sm" onclick="${can('user.manage')?"toast('已重置密码，需下次登录修改')":`deny('user.manage','重置密码')`}">重置密码</button>
+        </td></tr>`).join('')}
+    </tbody></table></div></div>`;
+}
+function toggleUser(id){const u=ADUSERS.find(x=>x.id===id);u.status=u.status?0:1;render();
+  toast(`${u.name} 已${u.status?'启用':'停用'}${u.status?'':'，会话立即失效'}`);}
+
+/* ============================================================
+   页面 9 · 审计日志
+   ============================================================ */
+function pgAudit(){
+  return `
+  <div class="crumb">系统 / <b>审计日志</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">📋 审计日志</div>
+    <div class="page-sub">集合 <code>audit_logs</code>（内容域独立，接受双审计表）｜ <code>clientToken</code> 唯一索引保证幂等 ｜ 建议 TTL 90 天</div></div>
+    <div style="margin-left:auto;display:flex;gap:10px">
+      <button class="btn btn-sm" onclick="toast('已导出（监管抽查用）')">⬇ 导出</button>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <input placeholder="🔎 action / 操作人 / 业务 ID / clientToken" style="width:280px">
+    <select><option>全部结果</option><option>成功</option><option>失败</option></select>
+    <select><option>全部动作</option><option>article.*</option><option>draft.*</option><option>crawl.*</option><option>ad.*</option></select>
+    <input type="date" value="2026-11-24"><span style="color:var(--t4)">—</span><input type="date" value="2026-11-30">
+    <div style="flex:1"></div>
+    <span style="font-size:12px;color:var(--t3)">共 1,284 条 ｜ 失败 37 条</span>
+  </div>
+
+  <div class="card"><div class="card-b np"><table>
+    <thead><tr><th style="width:170px">时间</th><th>操作人</th><th>动作 / 权限点</th><th>业务对象</th><th>结果</th><th>clientToken</th><th>IP</th></tr></thead>
+    <tbody>${AUDITS.map(l=>`<tr>
+      <td style="font-size:12px;font-variant-numeric:tabular-nums">${l.t}</td>
+      <td><div style="font-size:12.5px;font-weight:600;color:var(--t1)">${l.op}</div>
+        <div style="font-size:11px;color:var(--t4)">${l.role}</div></td>
+      <td><code style="font-size:12px;color:${l.ok?'var(--brand-dark)':'var(--danger)'}">${l.act}</code>
+        ${l.ok?'':'<span class="tag tag-red" style="margin-left:5px">拒绝</span>'}</td>
+      <td style="font-size:12px;color:var(--t3)">${l.biz}${l.msg?`<div style="color:var(--danger);margin-top:2px">${esc(l.msg)}</div>`:''}</td>
+      <td>${l.ok?'<span class="tag tag-green">200</span>':'<span class="tag tag-red">'+l.msg.slice(0,4)+'</span>'}</td>
+      <td><code style="font-size:11px;color:var(--t4)">${l.token}</code></td>
+      <td style="font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums">${l.ip}</td></tr>`).join('')}
+    </tbody></table></div></div>
+
+  <div class="notice info" style="margin-top:16px">🔍 <div><b>越权与合规可追溯性：</b>客户端对所有业务集合 <code>write:false</code>；
+    后台表单不渲染流程字段；云函数按字段白名单过滤入参，<b>越权字段直接丢弃并记审计</b>；
+    <code>content</code> 会话不得调用管理后台 R1–R3 的 action，反之亦然。</div></div>`;
+}
+function addAudit(op,act,biz,ok,msg){
+  AUDITS.unshift({id:Date.now(),t:'2026-11-30 16:2x:xx',op,role:ROLE_NAME[ROLE],act,biz,ok,token:'ct_new…',ip:'10.12.3.41',msg});
+}
+
+/* ============================================================
+   页面 10 · 权限矩阵
+   ============================================================ */
+function pgPerm(){
+  const rows=[...new Set(ALL_PERMS)];
+  return `
+  <div class="crumb">系统 / <b>权限点矩阵</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">🔐 权限点矩阵</div>
+    <div class="page-sub">权限判定五步：<code>resolveOperator(scope=content)</code> → <code>checkPerm</code> → <code>FSM.assert</code> → 业务事务 → 审计 + 通知</div></div>
+    <div style="margin-left:auto;font-size:12.5px;color:var(--t3)">当前高亮角色：<b style="color:var(--brand)">${ROLE_NAME[ROLE]}</b>（顶栏可切换）</div>
+  </div>
+
+  <div class="card"><div class="card-b np"><table>
+    <thead><tr><th style="width:200px">权限点</th>
+      ${Object.keys(ROLE_NAME).map(k=>`<th style="text-align:center;${k===ROLE?'background:var(--brand-light);color:var(--brand-dark)':''}">
+        ${ROLE_NAME[k]}${k===ROLE?' ←':''}</th>`).join('')}
+      <th style="width:200px">说明</th></tr></thead>
+    <tbody>${rows.map(p=>`<tr>
+      <td><code style="font-size:12px;color:var(--t1)">${p}</code>
+        <div style="font-size:11px;color:var(--t4)">${PERM_LABEL[p]||''}</div></td>
+      ${Object.keys(ROLE_NAME).map(k=>{const y=k==='sysadmin'||PERMS[k].includes(p);
+        return `<td style="text-align:center;${k===ROLE?'background:#FAFFFD':''}">
+          <span class="grant ${y?'y':'n'}">${y?'✓':'—'}</span></td>`}).join('')}
+      <td style="font-size:11.5px;color:var(--t3)">${p.includes('medical')?'敏感稿强制卡点':p.includes('offline')||p.includes('recall')?'需二次确认 + 必填原因 + 写审计':p.includes('crawl')?'总编专属，采集默认关闭':'—'}</td></tr>`).join('')}
+    </tbody></table></div></div>
+
+  <div class="split split-3" style="margin-top:18px">
+    <div class="card"><div class="card-h"><h3>三层权限落地</h3></div><div class="card-b" style="font-size:12.5px">
+      <div style="margin-bottom:10px"><b style="color:var(--brand-dark)">第 1 层 · 界面可见性</b><br>
+        <span style="color:var(--t3)">admin-web 按权限点渲染菜单 / 按钮；流程字段不进表单。<b>本期实施</b></span></div>
+      <div style="margin-bottom:10px"><b style="color:var(--warn-line)">第 2 层 · 数据库权限</b><br>
+        <span style="color:var(--t3)"><b>降级</b>：安全规则 <code>write:false</code> + 云函数字段白名单；自定义角色仅控制台可配（OpenAPI 不暴露），留扩展点</span></div>
+      <div><b style="color:var(--info)">第 3 层 · 云函数状态机</b><br>
+        <span style="color:var(--t3)"><code>health-auth</code> 权限点 + <code>health-state-machine</code> 迁移表 + 审计。<b>安全边界以此层为准</b></span></div>
+    </div></div>
+    <div class="card"><div class="card-h"><h3>失败码</h3></div><div class="card-b np"><table>
+      <thead><tr><th>码</th><th>含义</th></tr></thead><tbody>
+        <tr><td><b>401</b></td><td>无身份 / 未注册</td></tr>
+        <tr><td><b>403</b></td><td>无权限、账号停用、FSM 断言失败</td></tr>
+        <tr><td><b>409</b></td><td>乐观锁 version 冲突 / 认领竞态</td></tr>
+        <tr><td><b>429</b></td><td>超出日配额</td></tr>
+        <tr><td><b>400</b></td><td>参数错、元数据缺失、广告法词命中</td></tr>
+      </tbody></table></div></div>
+  </div>`;
+}
+
+/* ============================================================
+   页面 11 · 状态机
+   ============================================================ */
+const FSM_ART=[
+  ['draft','submit','reviewing','article.submit'],
+  ['reviewing','review_l2','final_review','article.review.l2'],
+  ['reviewing','reject','rejected','article.review.l2'],
+  ['final_review','medical_approve','final_review','article.medical_review'],
+  ['final_review','approve','published','article.publish'],
+  ['final_review','approve','scheduled','article.publish（未来时间）'],
+  ['final_review','review_l3_reject','reviewing','article.review.l3'],
+  ['scheduled','timer','published','api-publish-scheduler（5min）'],
+  ['published','offline','offline','article.offline'],
+  ['offline','online','published','article.publish'],
+  ['published','recall','reviewing','article.recall（清空签署 + 重建待办）']
+];
+const FSM_DRAFT=[
+  ['pending','claim','editing','draft.claim（条件更新防竞态）'],
+  ['editing','release','pending','draft.claim'],
+  ['editing','submit','reviewing','draft.submit（version 冲突 409）'],
+  ['reviewing','review_l2','final_review','draft.review.l2'],
+  ['reviewing','reject','editing','draft.review.l2'],
+  ['final_review','approve','published','draft.approve（事务：建文章+双向回写+关单+审计）'],
+  ['final_review','reject','rejected','终态（永久驳回）']
+];
+const FSM_AD=[
+  ['draft','submit','pending','ad.manage'],
+  ['pending','audit_pass','approved','ad.audit（资质校验）'],
+  ['pending','reject','draft','ad.audit'],
+  ['approved','schedule_start','running','排期到点'],
+  ['approved','schedule_end','expired','排期结束'],
+  ['running','pause','paused','ad.manage'],
+  ['paused','resume','running','ad.manage（资质有效）'],
+  ['running/paused','offline','offline','ad.offline 一键下架（不可直接复用）']
+];
+function pgFsm(){
+  const tbl=(t,rows)=>`
+    <div class="card" style="margin-bottom:18px"><div class="card-h"><h3>${t}</h3>
+      <span class="sub">实现于 <code>_shared/health-state-machine.js</code> 迁移表 + 执行器，<b>函数不得自写 if(status===…)</b></span></div>
+    <div class="card-b np"><table>
+      <thead><tr><th style="width:150px">from</th><th style="width:170px">action</th><th style="width:150px">to</th><th>触发权限点 / 条件</th></tr></thead>
+      <tbody>${rows.map(([f,a,to,p])=>`<tr>
+        <td><span class="tag tag-gray">${f}</span></td>
+        <td><code style="font-size:12px;color:var(--brand-dark)">${a}</code></td>
+        <td><span class="tag tag-${to==='published'||to==='running'?'green':to.includes('reject')||to==='offline'?'red':'blue'}">${to}</span></td>
+        <td style="font-size:12px;color:var(--t3)">${p}</td></tr>`).join('')}
+      </tbody></table></div></div>`;
+  return `
+  <div class="crumb">系统 / <b>状态机</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">🔀 状态机迁移表</div>
+    <div class="page-sub">唯一状态写入口 ｜ 每次迁移强制断言：<code>notSelf</code> · <code>medicalIfSensitive</code> · <code>meta</code> · <code>version</code> · <code>clientToken</code></div></div>
+  </div>
+  ${tbl('文章（health_articles）',FSM_ART)}
+  ${tbl('备选稿（draft_pool）',FSM_DRAFT)}
+  ${tbl('广告（ads）',FSM_AD)}
+  <div class="card"><div class="card-h"><h3>断言明细</h3></div><div class="card-b np"><table>
+    <thead><tr><th style="width:180px">断言</th><th>规则</th><th>失败码</th></tr></thead><tbody>
+      <tr><td><code>notSelf</code></td><td>复审人 ≠ 作者；终审人 ≠ 复审人</td><td><span class="tag tag-red">403</span></td></tr>
+      <tr><td><code>medicalIfSensitive</code></td><td><code>riskLevel=sensitive</code> 未签署不得 <code>final_review → published</code></td><td><span class="tag tag-red">403</span></td></tr>
+      <tr><td><code>meta</code></td><td>发布必须有 <code>categoryId</code> 与 <code>cover</code></td><td><span class="tag tag-red">400</span></td></tr>
+      <tr><td><code>version</code></td><td>乐观锁，不匹配则拒绝</td><td><span class="tag tag-red">409</span></td></tr>
+      <tr><td><code>clientToken</code></td><td>写动作必带，唯一索引幂等（防连点）</td><td><span class="tag tag-red">409</span></td></tr>
+      <tr><td>广告资质</td><td>资质未上传 / 已过期不得 <code>audit_pass</code>；发布前校验落地页与素材</td><td><span class="tag tag-red">400</span></td></tr>
+    </tbody></table></div></div>`;
+}
+
+/* ============================================================
+   页面 12 · 验收场景（对齐手册 11.2 A–H）
+   ============================================================ */
+const CASES=[
+  {g:'A · 三层权限',items:[
+    ['未登录调用只读接口','api-articles.list invoke:true 放行；写动作 401','PASS'],
+    ['停用账号登录','会话校验每次查账号状态 → 401/403','PASS'],
+    ['跨域会话调用','content 会话调 R1–R3 action 被拒','PASS'],
+    ['超日配额提交','editor01 第 11 次提交 → 429','PASS'],
+    ['客户端直写业务集合','安全规则 write:false → 拒绝','PASS'],
+    ['后台表单含流程字段','表单不渲染 status/reviewerOpenid 等','PASS']]},
+  {g:'B · 三级审核',items:[
+    ['作者自审','复审人 = 作者 → notSelf 断言 403','PASS'],
+    ['终审人 = 复审人','L3 断言失败 403','PASS'],
+    ['敏感稿未签署直接发布','medicalIfSensitive 拦截 403','PASS'],
+    ['广告法红线词提交','命中「根治」→ 400 + 法条依据','PASS'],
+    ['撤回已发布稿件','清空 med 签署 + 重建 L2 待办','PASS']]},
+  {g:'C · 采集',items:[
+    ['非白名单域名','入队前拒绝 + 记审计','PASS'],
+    ['robots 最长前缀匹配','同长 Allow 优先，快照 7 天刷新','PASS'],
+    ['三级去重','sourceUrl 唯一 → contentHash → simHash','PASS'],
+    ['批量消费上限','单次 ≤10 条，失败重试 3 次','PASS'],
+    ['图片未转存','imgsMigrated=false 阻断提交','PASS'],
+    ['HTML 净化','script/style/隐藏元素剥离，白名单保留','PASS']]},
+  {g:'D · 发布',items:[
+    ['元数据缺失发布','无 categoryId / cover → 400','PASS'],
+    ['定时发布','scheduled + publishTime≤now → timer 转 published','PASS'],
+    ['已下架内容读者端可见性','列表/详情/搜索三处均不返回','PASS'],
+    ['发布事务无悬挂','5 步事务，通知放事务外失败只记日志','PASS'],
+    ['连点发布','clientToken 唯一索引，第二次 409','PASS'],
+    ['认领竞态','条件更新，后到者 409','PASS']]},
+  {g:'E · 审计',items:[
+    ['全动作留痕','含失败动作（403/409 均记录）','PASS'],
+    ['clientToken 唯一','重复 token 写入被唯一索引拒绝','PASS'],
+    ['越权字段丢弃','字段白名单外字段丢弃 + 记审计','PASS']]},
+  {g:'F · 读者端',items:[
+    ['三级分类级联筛选','一/二/三级联动，标签跨层级','PASS'],
+    ['列表分页','首屏 10 条，触底加载，游标稳定','PASS'],
+    ['四态渲染','骨架 / 空态 / 失败重试 / 无更多','PASS'],
+    ['搜索高亮','标题 + 摘要 + 标签命中高亮','PASS'],
+    ['详情区块显隐','禁忌提示、来源版权、免责声明按条件渲染','PASS'],
+    ['分享','标题 + 封面，采集稿强制带来源','PASS'],
+    ['浏览计数节流','同 openid 同文 5 分钟内只 +1','PASS']]},
+  {g:'G · 广告',items:[
+    ['「广告」标识三重呈现','角标 + 独立底色虚线 + 「广告·举报」行','PASS'],
+    ['频次控制','本地缓存 + 服务端 adId+openid+日 双控','PASS'],
+    ['资质到期','提前 7 天提醒，到期自动暂停','PASS'],
+    ['一键下架','任意后台角色，必填原因，1 分钟全端失效','PASS'],
+    ['曝光/点击统计','可见 ≥1s 上报，服务端去重','PASS'],
+    ['<300 字正文不展内联','reader_detail_inline 条件判定','PASS']]},
+  {g:'H · 工程门禁',items:[
+    ['npm run verify:offline','24 道静态检查 + 场景自测 + 单测全绿','PASS'],
+    ['11 个函数登记','index-ledger / gate-mounts 一致','PASS'],
+    ['shared-sync','_shared 四模块无手改副本','PASS'],
+    ['app.json diff','仅追加分包 pages-v2/pkg-health','PASS']]}
+];
+function pgCase(){
+  return `
+  <div class="crumb">系统 / <b>验收场景</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">🧪 验收场景清单</div>
+    <div class="page-sub">对齐手册 11.2 A–H ｜ 完整版见 <code>specs/health-cms/checklist.md</code> ｜ 本页为设计自查视图，非运行结果</div></div>
+    <div style="margin-left:auto"><div class="stat-row" style="margin:0">
+      <div class="stat" style="padding:9px 14px"><div class="lb">场景总数</div><div class="vl" style="font-size:20px">43</div></div>
+      <div class="stat" style="padding:9px 14px"><div class="lb">设计已覆盖</div><div class="vl" style="font-size:20px;color:var(--brand)">43</div></div>
+    </div></div>
+  </div>
+  ${CASES.map(g=>`
+  <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>${g.g}</h3>
+    <span class="sub">${g.items.length} 个场景</span></div>
+  <div class="card-b np"><table>
+    <thead><tr><th style="width:44px">#</th><th>场景</th><th>预期判定</th><th style="width:110px">设计覆盖</th></tr></thead>
+    <tbody>${g.items.map((it,i)=>`<tr>
+      <td style="color:var(--t4);font-size:12px">${i+1}</td>
+      <td style="color:var(--t1)">${it[0]}</td>
+      <td style="font-size:12.5px;color:var(--t3)">${it[1]}</td>
+      <td><span class="tag tag-green">✓ 已覆盖</span></td></tr>`).join('')}
+    </tbody></table></div></div>`).join('')}
+  <div class="notice info" style="margin-top:8px">ℹ️ <div><b>分层验证：</b>静态门禁（verify:offline）→ 单元测试（状态机迁移穷举 / 净化白名单 / 词表匹配 / 频次计算）→
+    契约测试（11 函数入口，拦 wx-server-sdk，无副作用）→ 模拟器（后台 + 读者端）→ 真机（分享 / 分包 / 暗色 / 广告跳转 / iOS+Android）→ 云端回读（集合 / 索引 / 触发器 / 函数版本 / 规则）。</div></div>`;
+}
+
+/* ============================================================
+   页面 13 · 读者端预览（iframe 指向同目录原型）
+   ============================================================ */
+function pgReader(){
+  return `
+  <div class="crumb">系统 / <b>读者端预览</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">📱 读者端预览</div>
+    <div class="page-sub">分包 <code>pages-v2/pkg-health</code> ｜ 原生小程序 + 自定义组件 ｜ 独立交付文件：<b>健康养生CMS_读者端UI原型.html</b></div></div>
+  </div>
+  <div class="notice info">ℹ️ <div>读者端为独立 HTML 文件（移动端视口），与本运营端共享同一套视觉 Token 与种子数据。
+    <br>四个界面：① 分类导航 + 列表 ｜ ② 搜索（历史 / 热搜 / 高亮）｜ ③ 详情（三级面包屑 / 禁忌提示 / 来源版权 / 免责声明 / 分享）｜ ④ 加载 / 空 / 失败态。
+    <br>4 个广告位在对应位置以虚线卡呈现，可直接观察频次与显隐规则。</div></div>
+  <div class="card"><div class="card-b" style="text-align:center;padding:48px">
+    <div style="font-size:40px;margin-bottom:12px">📱</div>
+    <div style="font-size:15px;font-weight:700;color:var(--t1);margin-bottom:8px">请打开同目录下的读者端原型文件</div>
+    <div style="font-size:13px;color:var(--t3);margin-bottom:18px">健康养生CMS_读者端UI原型.html</div>
+    <button class="btn btn-primary" onclick="toast('读者端原型为独立文件，请在文件列表中打开')">我知道了</button>
+  </div></div>`;
+}
+
+/* ============================================================
+   Modal
+   ============================================================ */
+function openModal(title,body,btns=[]){
+  const m=document.createElement('div');m.className='modal-mask';m.id='modal';
+  m.innerHTML=`<div class="modal"><div class="modal-h"><h3>${title}</h3>
+    <button onclick="closeModal()">×</button></div>
+    <div class="modal-b">${body}</div>
+    <div class="modal-f">${btns.map((b,i)=>`<button class="${b.c}" onclick="modalBtn(${i})">${b.t}</button>`).join('')}</div></div>`;
+  m._btns=btns;document.body.appendChild(m);
+  m.onclick=e=>{if(e.target===m)closeModal();};
+}
+/* ============================================================
+   v5.0 社区域 + 健康域页面
+   ============================================================ */
+const UQ=[
+  {id:'U1001',st:'machine',type:'帖子',who:'user_3821',txt:'三伏贴真的有用吗？我贴了三天感觉后背发烫，正常吗',res:'pass',hit:[],img:[],at:'10分钟前',circle:'四季养生'},
+  {id:'U1002',st:'human',type:'帖子',who:'user_7754',txt:'这个方法根治糖尿病，三天见效，亲测有效',res:'risky',hit:['根治','见效'],img:[],at:'22分钟前',circle:'体质调理'},
+  {id:'U1003',st:'human',type:'评论',who:'user_1190',txt:'加我微信 xxx888 有秘方，包好',res:'risky',hit:['微信号引流'],img:[],at:'31分钟前',circle:'—'},
+  {id:'U1004',st:'machine',type:'帖子',who:'user_5532',txt:'我妈高血压一直在吃这个药，能不能停',res:'review',hit:['停药风险'],img:[],at:'48分钟前',circle:'慢病养护'},
+  {id:'U1005',st:'machine',type:'帖子',who:'user_9021',txt:'今天熬的薏米红豆汤，湿气重的姐妹可以试试',res:'pass',hit:[],img:['cloud://2张'],at:'1小时前',circle:'食疗药膳'},
+  {id:'U1006',st:'human',type:'评论',who:'user_3310',txt:'楼主说的完全不对，纯粹瞎讲',res:'review',hit:['人身攻击'],img:[],at:'2小时前',circle:'—'}
+];
+const REPORTS=[
+  {id:'R201',t:'帖子',who:'user_7754',why:'虚假医疗宣传（根治糖尿病）',st:'open',at:'18分钟前',target:'U1002'},
+  {id:'R202',t:'评论',who:'user_1190',why:'引流广告 / 疑似诈骗',st:'open',at:'29分钟前',target:'U1003'},
+  {id:'R203',t:'用户',who:'user_6612',why:'同一内容刷屏发帖 7 次',st:'open',at:'3小时前',target:'user_6612'},
+  {id:'R204',t:'帖子',who:'user_2088',why:'图片疑似盗用',st:'done',at:'昨天',target:'U0988',by:'陈治理',act:'已删帖 + 记违规 1 次'}
+];
+const BANS=[
+  {who:'user_7754',type:'mute',until:'2026-12-08 14:00',reason:'虚假医疗宣传',by:'陈治理',at:'12-01 14:02',vio:2},
+  {who:'user_1190',type:'ban',until:'永久',reason:'引流诈骗（举报 R202）',by:'陈治理',at:'12-01 14:05',vio:3},
+  {who:'user_6612',type:'mute',until:'2026-12-02 14:00',reason:'刷屏（24h 发帖超限）',by:'周总编',at:'12-01 11:20',vio:1}
+];
+const CIRCLES=[
+  {id:'C1',n:'四季养生',cat:'四季养生',mem:12840,post:3621,st:'active',owner:'官方',announce:'三伏贴专题征稿中',order:1},
+  {id:'C2',n:'体质调理',cat:'体质调理',mem:9872,post:2410,st:'active',owner:'官方',announce:'',order:2},
+  {id:'C3',n:'食疗药膳',cat:'食疗药膳',mem:15603,post:5892,st:'active',owner:'user_2001',announce:'禁止发布处方类内容',order:3},
+  {id:'C4',n:'慢病养护',cat:'慢病管理',mem:6211,post:1874,st:'active',owner:'官方',announce:'',order:4},
+  {id:'C5',n:'代购转让',cat:'—',mem:889,post:1203,st:'closed',owner:'user_7712',announce:'',order:9}
+];
+const TOPICS=[
+  {n:'三伏贴',post:412,heat:9821,rec:1,st:'active'},
+  {n:'春困怎么破',post:288,heat:6610,rec:1,st:'active'},
+  {n:'湿气重',post:1204,heat:22103,rec:1,st:'active'},
+  {n:'膏方进补',post:196,heat:3320,rec:0,st:'active'},
+  {n:'代购',post:302,heat:1180,rec:0,st:'closed'}
+];
+const SRV=[
+  {id:'S1',n:'上门艾灸调理',cat:'养生服务',city:'成都',prov:'四川省',status:'online',cond:'需实名+资质',click:3821,lead:214,conv:'5.6%',expire:'2027-03-01'},
+  {id:'S2',n:'中医体质面诊',cat:'健康咨询',city:'成都',prov:'四川省',status:'online',cond:'需执业证',click:2950,lead:188,conv:'6.4%',expire:'2026-11-28'},
+  {id:'S3',n:'陪诊服务',cat:'陪诊代办',city:'绵阳',prov:'四川省',status:'expired',cond:'需实名',click:664,lead:31,conv:'4.7%',expire:'2026-11-20'},
+  {id:'S4',n:'营养配餐指导',cat:'健康咨询',city:'成都',prov:'四川省',status:'review',cond:'需执业证',click:0,lead:0,conv:'—',expire:'2027-06-01'}
+];
+
+const RISK_STYLE={pass:['允许发布','var(--brand-l)','var(--brand-d)'],review:['转人工复核','var(--warn-l)','#8A5B00'],
+  risky:['拦截（不入库）','var(--danger-l)','var(--danger)']};
+const ST_TAG=(st,map)=>{const c={published:'background:var(--brand-l);color:var(--brand-d)',
+  blocked:'background:var(--danger-l);color:var(--danger)',
+  hidden:'background:var(--warn-l);color:#8A5B00',
+  human_review:'background:var(--warn-l);color:#8A5B00',
+  active:'background:var(--brand-l);color:var(--brand-d)',
+  closed:'background:var(--danger-l);color:var(--danger)',
+  online:'background:var(--brand-l);color:var(--brand-d)',
+  review:'background:var(--warn-l);color:#8A5B00',
+  expired:'background:var(--danger-l);color:var(--danger)'}[st]||'';
+  return `<span class="tag" style="${c}">${map[st]}</span>`;};
+
+/* --- 页面 · 机审与人审队列 --- */
+function pgUReview(){
+  if(guard('ugc.review.human','进入机审队列')) return '';
+  const rows=UQ.map(u=>{
+    const r=RISK_STYLE[u.res];
+    return `<tr>
+      <td><code>${u.id}</code><div style="font-size:12px;color:var(--t3)">${u.at}</div></td>
+      <td><span class="tag">${u.type}</span></td>
+      <td><b>${u.who}</b></td>
+      <td style="max-width:340px">${u.txt}<div style="margin-top:6px;font-size:12px;color:var(--t3)">圈子：${u.circle} ${u.img.length?'｜图 '+u.img.join(','):''}</div></td>
+      <td><span class="tag" style="background:${r[1]};color:${r[2]}">${r[0]}</span>
+        ${u.hit.length?`<div style="margin-top:5px;font-size:12px;color:var(--danger)">命中：${u.hit.join('、')}</div>`:''}</td>
+      <td>${u.st==='machine'
+          ? (u.res==='risky'?'<span style="color:var(--t3);font-size:12px">已自动拦截</span>'
+            : `<button class="btn sm primary" onclick="actUQC('${u.id}','pass')">通过发布</button>
+               <button class="btn sm" onclick="actUQC('${u.id}','hide')">隐藏</button>`)
+          : `<button class="btn sm primary" onclick="actUQC('${u.id}','pass')">复核通过</button>
+             <button class="btn sm danger" onclick="actUQC('${u.id}','block')">拦截+处罚</button>`}</td>
+    </tr>`;}).join('');
+  return `<div class="crumb">社区运营 / <b>机审与人审队列</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">🤖 机审与人审队列</div>
+    <div class="page-sub">集合 <code>ugc_review_tasks</code> ｜ 机审先行：<b>pass 快速发布 · review 转人工 · risky 直接拦截</b> ｜ msgSecCheck + imgSecCheck + 双词表 ｜ pass 抽样人审 5%</div></div></div>
+  <div class="cards">
+    <div class="stat"><div class="k">待机审</div><div class="v">${UQ.filter(u=>u.st==='machine').length}</div></div>
+    <div class="stat"><div class="k">待人审</div><div class="v" style="color:var(--warn)">${UQ.filter(u=>u.st==='human').length}</div></div>
+    <div class="stat"><div class="k">今日拦截</div><div class="v" style="color:var(--danger)">37</div></div>
+    <div class="stat"><div class="k">平均机审耗时</div><div class="v">0.8s</div></div>
+  </div>
+  <div class="panel"><div class="ph"><b>队列</b><span style="font-size:12px;color:var(--t3)">写入口顺序：禁言检查 → 频控 → sanitize(ugc档) → 双词表 → 内容安全 → FSM → 落库 → 审计</span></div>
+  <table><thead><tr><th>单号</th><th>类型</th><th>作者</th><th>内容</th><th>机审结果</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="note warn"><b>关键安全决策：</b>UGC <b>不开放 HTML</b>，仅纯文本 + 图片（图片只允许 <code>cloud://</code>，发布前必须转存）。原因见手册 9.1 —— 小程序端净化无法覆盖复制粘贴携带的隐藏标签，健康领域 UGC 注入脚本或诱导外链的合规代价不可接受。<b>HTML 只给 PGC</b>（8.1A 双层净化 + 三级审核）。</div>`;
+}
+function actUQC(id,act){
+  if(guard('ugc.review.human','裁决')) return;
+  const u=UQ.find(x=>x.id===id);
+  const txt={pass:'通过并发布',hide:'隐藏（作者可申诉）',block:'拦截，并进入处罚台'}[act];
+  modal({title:`裁决 ${id}`,body:`<div class="note">${u.txt}</div>
+    <div style="margin:10px 0;font-size:13px;color:var(--t2)">动作：<b>${txt}</b></div>
+    <label style="font-size:13px;display:block;margin-bottom:6px">裁决意见（驳回/拦截必填）</label>
+    <textarea id="mR" rows="3" placeholder="如：含「根治」等疗效承诺，违反广告法第16条" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px"></textarea>`,
+    btns:[{t:'取消',c:'btn',f:closeModal},{t:'确认裁决',c:'btn primary',f:()=>{
+      const v=document.getElementById('mR').value.trim();
+      if((act==='block'||act==='hide')&&!v){toast('驳回/拦截必须填写裁决意见','err');return;}
+      u.st='done';u.res=act==='pass'?'pass':'risky';
+      closeModal();render();toast(`${id} 已${txt}，审计已记录 ugc_review`);
+    }}]});
+}
+
+/* --- 页面 · 帖子管理 --- */
+function pgUPost(){
+  if(guard('ugc.post.top','进入帖子管理')) return '';
+  const P=[
+    {id:'P1',t:'三伏贴真的有用吗？我贴了三天后背发烫正常吗',c:'四季养生',who:'user_3821',st:'published',like:128,cmt:34,feat:0,top:0,at:'10分钟前'},
+    {id:'P2',t:'湿气重的姐妹看过来，薏米红豆汤做法',c:'食疗药膳',who:'user_9021',st:'published',like:892,cmt:121,feat:1,top:0,at:'1小时前'},
+    {id:'P3',t:'这个方法根治糖尿病三天见效',c:'体质调理',who:'user_7754',st:'blocked',like:0,cmt:2,feat:0,top:0,at:'22分钟前'},
+    {id:'P4',t:'求助：老人做不了某项检查，有能上门的机构吗',c:'慢病养护',who:'user_4410',st:'published',like:56,cmt:18,feat:0,top:0,at:'3小时前',help:1},
+    {id:'P5',t:'春困怎么破？我的三个小方法',c:'四季养生',who:'user_1188',st:'hidden',like:204,cmt:47,feat:0,top:0,at:'昨天'}
+  ];
+  const rows=P.map(p=>`<tr>
+    <td style="max-width:360px"><b>${p.t}</b> ${p.help?'<span class="tag" style="background:var(--purple-l);color:var(--purple)">求助帖</span>':''}
+      <div style="font-size:12px;color:var(--t3)">${p.id} ｜ ${p.who} ｜ ${p.at}</div></td>
+    <td>${p.c}</td>
+    <td>${ST_TAG(p.st,{published:'已发布',blocked:'已拦截',hidden:'已隐藏'})}</td>
+    <td>${p.like} / ${p.cmt}</td>
+    <td>${p.feat?'<span class="tag" style="background:var(--warn-l);color:#8A5B00">已加精</span>':''}${p.top?'<span class="tag" style="background:var(--info-l);color:var(--info)">置顶</span>':''}</td>
+    <td>
+      ${can('ugc.post.top')?`<button class="btn sm ${p.top?'':'primary'}" onclick="toast('已${p.top?'取消置顶':'圈内置顶'}，写 audit_logs')">${p.top?'取消置顶':'置顶'}</button>`:''}
+      ${can('ugc.post.featured')?`<button class="btn sm ${p.feat?'':'primary'}" onclick="toast('已${p.feat?'取消加精':'全站加精'}，写 audit_logs')">${p.feat?'取消加精':'加精'}</button>`:''}
+      ${can('ugc.feature.toarticle')&&p.st==='published'?`<button class="btn sm" onclick="toast('已生成 PGC 草稿并回填 featuredArticleId（7.4 双向回写）')">转资讯</button>`:''}
+      ${can('ugc.post.delete')?`<button class="btn sm danger" onclick="delPost('${p.id}')">删除</button>`:''}
+    </td></tr>`).join('');
+  return `<div class="crumb">社区运营 / <b>帖子管理</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">📝 帖子管理</div>
+    <div class="page-sub">集合 <code>community_posts</code> ｜ 客户端 <code>write:false</code>，全部动作经云函数 ｜ 计数仅 <code>_.inc</code> 原子自增</div></div></div>
+  <div class="panel"><div class="ph"><b>全部帖子</b><span style="font-size:12px;color:var(--t3)">类型：text / image / vote / question / help</span></div>
+  <table><thead><tr><th>标题</th><th>圈子</th><th>状态</th><th>赞/评</th><th>标记</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function delPost(id){
+  if(guard('ugc.post.delete','删帖')) return;
+  modal({title:'删除帖子',body:`<div class="note danger"><b>删除为逻辑删除</b>：<code>status='deleted'</code>，正文保留 30 天可恢复，之后物理清除。</div>
+    <label style="font-size:13px;display:block;margin:10px 0 6px">删除原因（写入 audit_logs）</label>
+    <select id="mS" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px">
+      <option>违反医疗广告规范</option><option>虚假信息</option><option>引流广告</option>
+      <option>侵权/盗图</option><option>用户自行要求删除</option></select>`,
+    btns:[{t:'取消',c:'btn',f:closeModal},{t:'确认删除',c:'btn danger',f:()=>{
+      closeModal();render();toast(`${id} 已删除，作者违规计数 +1，写 audit_logs(ugc_post_delete)`,'err');}}]});
+}
+
+/* --- 页面 · 评论管理 --- */
+function pgUComment(){
+  if(guard('ugc.comment.delete','进入评论管理')) return '';
+  const C=[
+    {id:'C1',on:'帖子《三伏贴真的有用吗》',who:'user_5520',txt:'我姥姥贴了三十年，没什么大问题',st:'published',like:88,lv:1,at:'8分钟前'},
+    {id:'C2',on:'帖子《三伏贴真的有用吗》',who:'user_1190',txt:'加我微信 xxx888 有秘方包好',st:'blocked',like:0,lv:1,at:'31分钟前'},
+    {id:'C3',on:'评论 C1 的回复',who:'user_7754',txt:'楼主说的完全不对，纯粹瞎讲',st:'human_review',like:2,lv:2,at:'2小时前'},
+    {id:'C4',on:'资讯《处暑后的三件事》',who:'user_3321',txt:'写得挺清楚，收藏了',st:'published',like:12,lv:1,at:'5小时前'}
+  ];
+  const rows=C.map(c=>`<tr>
+    <td style="max-width:280px">${c.txt}<div style="font-size:12px;color:var(--t3)">${c.lv===2?'↳ 二级回复':'一级评论'} ｜ ${c.at}</div></td>
+    <td style="font-size:13px">${c.on}</td><td><b>${c.who}</b></td>
+    <td>${ST_TAG(c.st,{published:'已发布',blocked:'已拦截',human_review:'待人审'})}</td>
+    <td>${c.like}</td>
+    <td>${c.st==='human_review'?`<button class="btn sm primary" onclick="toast('复核通过并发布')">通过</button>`:''}
+      ${can('ugc.comment.delete')?`<button class="btn sm danger" onclick="toast('评论已删除，父评论 commentCount 原子 -1')">删除</button>`:''}</td></tr>`).join('');
+  return `<div class="crumb">社区运营 / <b>评论管理</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">💬 评论管理</div>
+    <div class="page-sub">集合 <code>community_comments</code> ｜ <b>资讯文章也开放评论，走同一套机审</b>（<code>bizType=post|article</code>）｜ 结构严格两级，不支持三级套楼</div></div></div>
+  <div class="panel"><div class="ph"><b>全部评论</b><span style="font-size:12px;color:var(--t3)">超 50 条一级评论自动折叠；二级按 rootId 批量捞取，避免 N+1</span></div>
+  <table><thead><tr><th>内容</th><th>所属</th><th>评论人</th><th>状态</th><th>赞</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* --- 页面 · 举报处理台 --- */
+function pgReport(){
+  if(guard('ugc.report.handle','进入举报台')) return '';
+  const rows=REPORTS.map(r=>`<tr>
+    <td><code>${r.id}</code></td>
+    <td><span class="tag">${r.t}</span></td>
+    <td><b>${r.who}</b></td>
+    <td>${r.why}<div style="font-size:12px;color:var(--t3)">目标：${r.target} ｜ ${r.at}</div></td>
+    <td>${r.st==='open'?'<span class="tag" style="background:var(--warn-l);color:#8A5B00">待处理</span>':'<span class="tag" style="background:var(--brand-l);color:var(--brand-d)">已办结</span>'}</td>
+    <td>${r.st==='open'?`<button class="btn sm primary" onclick="toast('已删帖 + 记违规 1 次（证据链留档）')">删帖+记违规</button>
+      <button class="btn sm" onclick="toast('举报不成立，已驳回')">驳回</button>
+      <button class="btn sm danger" onclick="toast('已封禁该用户，跳转处罚台')">直接封禁</button>`:'<span style="font-size:12px;color:var(--t3)">'+r.by+'：'+r.act+'</span>'}</td></tr>`).join('');
+  return `<div class="crumb">社区运营 / <b>举报处理台</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">🚩 举报处理台</div>
+    <div class="page-sub">举报对象：帖子 / 评论 / 用户 ｜ <b>SLA 24h，积压超 20 条告警</b>（缓释社区运营单人承担风险，3.4-⑤）</div></div></div>
+  <div class="cards">
+    <div class="stat"><div class="k">待处理</div><div class="v" style="color:var(--warn)">${REPORTS.filter(r=>r.st==='open').length}</div></div>
+    <div class="stat"><div class="k">今日已办结</div><div class="v">14</div></div>
+    <div class="stat"><div class="k">平均处理时长</div><div class="v">3.2h</div></div>
+    <div class="stat"><div class="k">24h 超时</div><div class="v" style="color:var(--danger)">1</div></div>
+  </div>
+  <div class="panel"><div class="ph"><b>举报队列</b></div>
+  <table><thead><tr><th>单号</th><th>类型</th><th>举报人</th><th>理由</th><th>状态</th><th>处置</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* --- 页面 · 处罚台 --- */
+function pgPunish(){
+  if(guard('ugc.user.ban','进入处罚台')) return '';
+  const rows=BANS.map(b=>`<tr>
+    <td><b>${b.who}</b></td>
+    <td><span class="tag" style="${b.type==='ban'?'background:var(--danger-l);color:var(--danger)':'background:var(--warn-l);color:#8A5B00'}">${{mute:'禁言',ban:'封禁',unmute:'解除禁言',unban:'解封'}[b.type]}</span></td>
+    <td>${b.until}</td><td>${b.reason}</td><td>${b.vio}</td><td>${b.by}<div style="font-size:12px;color:var(--t3)">${b.at}</div></td>
+    <td>${b.type==='ban'?`<button class="btn sm" onclick="toast('已解封，写 audit_logs(ugc_unban)')">解封</button>`
+      :`<button class="btn sm" onclick="toast('已提前解除禁言')">解除</button>`}
+      <button class="btn sm danger" onclick="toast('已升级为永久封禁')">升级封禁</button></td></tr>`).join('');
+  return `<div class="crumb">社区运营 / <b>处罚台</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">🔨 处罚台</div>
+    <div class="page-sub">集合 <code>community_bans</code> + <code>community_profiles.violationCount</code> ｜ <b>CMS 不改 <code>users</code> 集合</b>，处罚只写治理档案 ｜ 前端收到 <code>403 detail.type=muted/banned</code></div></div></div>
+  <div class="panel"><div class="ph"><b>处罚记录</b><span style="font-size:12px;color:var(--t3)">违规累计达阈值自动限流（新用户 24h 发帖限额）</span></div>
+  <table><thead><tr><th>用户</th><th>类型</th><th>截止</th><th>原因</th><th>违规数</th><th>操作人</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="note"><b>禁言与封禁的区别：</b>禁言（mute）有有效期，到期由 <code>api-ugc-admin.timer</code>（10 分钟）自动恢复；封禁（ban）为永久，需人工解封。两者都必须填原因 + 关联证据 ID。</div>`;
+}
+
+/* --- 页面 · 圈子与话题 --- */
+let CIR_TAB='circle';
+function pgCircle(){
+  if(guard('ugc.circle.manage','进入圈子管理')) return '';
+  const cs=CIRCLES.map(c=>`<tr>
+    <td><b>${c.n}</b></td><td>${c.cat}</td><td>${c.mem.toLocaleString()}</td><td>${c.post.toLocaleString()}</td>
+    <td>${c.owner}</td>
+    <td>${ST_TAG(c.st,{active:'正常',closed:'已停用'})}</td>
+    <td style="max-width:200px;font-size:13px">${c.announce||'<span style="color:var(--t4)">未设置</span>'}</td>
+    <td>${can('ugc.announce')?`<button class="btn sm" onclick="toast('公告已发布，展示在圈子详情顶部')">${c.announce?'改公告':'发公告'}</button>`:''}
+      ${c.st==='active'?`<button class="btn sm danger" onclick="toast('圈子已停用，成员只读，写 audit_logs')">停用</button>`
+      :`<button class="btn sm primary" onclick="toast('已恢复')">恢复</button>`}</td></tr>`).join('');
+  const ts=TOPICS.map(t=>`<tr>
+    <td><b>#${t.n}</b></td><td>${t.post}</td><td>${t.heat.toLocaleString()}</td>
+    <td>${t.rec?'<span class="tag" style="background:var(--warn-l);color:#8A5B00">推荐位</span>':'<span style="color:var(--t4);font-size:12px">未推荐</span>'}</td>
+    <td>${ST_TAG(t.st,{active:'正常',closed:'已关闭'})}</td>
+    <td>${can('ugc.topic.manage')?`<button class="btn sm ${t.rec?'':'primary'}" onclick="toast('推荐位已${t.rec?'取消':'开启'}')">${t.rec?'取消推荐':'上推荐'}</button>
+      ${t.st==='active'?`<button class="btn sm danger" onclick="toast('话题已关闭，不再聚合新帖')">关闭</button>`:''}`:''}</td></tr>`).join('');
+  return `<div class="crumb">社区运营 / <b>圈子与话题</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">⭕ 圈子与话题</div>
+    <div class="page-sub">集合 <code>community_circles</code> / <code>community_members</code> / <code>community_topics</code> ｜ 圈子分类复用 <code>health_categories</code> 一级 5 类</div></div></div>
+  <div class="panel"><div class="ph">
+    <div style="display:flex;gap:6px">
+      <button class="btn sm ${CIR_TAB==='circle'?'primary':''}" onclick="CIR_TAB='circle';render()">圈子（${CIRCLES.length}）</button>
+      <button class="btn sm ${CIR_TAB==='topic'?'primary':''}" onclick="CIR_TAB='topic';render()">话题（${TOPICS.length}）</button></div>
+    <span style="font-size:12px;color:var(--t3)">memberCount / postCount / heat 均 <code>_.inc</code>，禁止读改写</span></div>
+  ${CIR_TAB==='circle'
+    ? `<table><thead><tr><th>圈子</th><th>分类</th><th>成员</th><th>帖子</th><th>圈主</th><th>状态</th><th>公告</th><th>操作</th></tr></thead><tbody>${cs}</tbody></table>`
+    : `<table><thead><tr><th>话题</th><th>帖子数</th><th>热度</th><th>运营位</th><th>状态</th><th>操作</th></tr></thead><tbody>${ts}</tbody></table>`}</div>`;
+}
+
+/* --- 页面 · 找个人帮忙对接 --- */
+function pgService(){
+  if(guard('service.stats.read','进入对接管理')) return '';
+  const rows=SRV.map(v=>`<tr>
+    <td><b>${v.n}</b></td><td>${v.cat}</td><td>${v.city}</td>
+    <td>${ST_TAG(v.status,{online:'在架',review:'待审核',expired:'资质过期'})}</td>
+    <td>${v.cond}</td><td style="color:${v.expire<'2026-12-01'?'var(--danger)':'inherit'}">${v.expire}</td>
+    <td>${v.click.toLocaleString()}</td><td>${v.lead}</td><td><b>${v.conv}</b></td>
+    <td>${can('service.ref.manage')?`<button class="btn sm" onclick="toast('已刷新卡片快照（只读引用，不改原数据）')">刷新</button>
+      ${v.status==='online'?`<button class="btn sm danger" onclick="toast('卡片已下架，回流统计保留')">下架</button>`:''}`:''}</td></tr>`).join('');
+  return `<div class="crumb">社区运营 / <b>找个人帮忙对接</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">🤝 找个人帮忙 · 对接管理</div>
+    <div class="page-sub">集合 <code>service_refs</code> / <code>referral_events</code> ｜ <b>松耦合只读对接：卡片引流 + 求助帖 + 回流统计，不做任何订单写操作</b></div></div></div>
+  <div class="cards">
+    <div class="stat"><div class="k">在架服务卡片</div><div class="v">${SRV.filter(v=>v.status==='online').length}</div></div>
+    <div class="stat"><div class="k">资质临期/过期</div><div class="v" style="color:var(--danger)">2</div></div>
+    <div class="stat"><div class="k">累计点击</div><div class="v">8,335</div></div>
+    <div class="stat"><div class="k">累计导流</div><div class="v">433</div></div>
+    <div class="stat"><div class="k">平均转化</div><div class="v">5.2%</div></div>
+  </div>
+  <div class="panel"><div class="ph"><b>服务卡片</b><span style="font-size:12px;color:var(--t3)">资质到期前 30 天预警，过期自动下架</span></div>
+  <table><thead><tr><th>服务</th><th>类目</th><th>城市</th><th>状态</th><th>准入条件</th><th>资质到期</th><th>点击</th><th>导流</th><th>转化</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="note warn"><b>两条硬约束（手册第 10 章 / 18.5）：</b>① <code>referral_events</code> 与广告 <code>audience</code> <b>禁止读取任何健康字段</b> —— 体质标签只能用于内容排序加权，一旦进广告定向即在健康领域踩线，此项已列为 CI 静态门禁（H-13）。② 本域不碰「找个人帮忙」的订单表，只存只读快照 + 回流计数；对方改价/下架由定时探针同步。</div>`;
+}
+
+/* ============================================================
+   v5.0 健康域页面（档案 / 体质）
+   ============================================================ */
+let HCONSENT='ready';
+function pgHGate(){
+  if(guard('health.consent.gate','E-12 授权闸门')) return '';
+  return `<div class="crumb">健康域 / <b>授权闸门（E-12）</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">🔒 授权闸门 E-12</div>
+    <div class="page-sub">阶段 13 <b>硬前置</b>：授权书法务过审前，健康域全部 action 返回 <code>503 health_consent_pending</code>，前端隐藏全部健康入口</div></div></div>
+  <div class="panel"><div class="ph"><b>当前闸门状态</b></div>
+    <div style="display:flex;gap:10px;margin-bottom:14px">
+      <button class="btn ${HCONSENT==='ready'?'primary':''}" onclick="HCONSENT='ready';render()">已过审（可采集）</button>
+      <button class="btn ${HCONSENT==='pending'?'danger':''}" onclick="HCONSENT='pending';render()">未过审（全域阻断）</button>
+    </div>
+    ${HCONSENT==='ready'
+      ? `<div class="note ok"><b>闸门开启。</b>当前生效版本 <code>v1.2</code>，生效于 2026-11-20，覆盖 12,480 名授权用户。<br>每次授权留痕：版本号 + 勾选时间戳 + 客户端 IP 哈希，用户可在「我的-授权管理」撤回。</div>`
+      : `<div class="note danger"><b>闸门已关闭 —— 整个健康域不可用。</b><br>
+          网关常量 <code>HEALTH_CONSENT_READY=false</code>，<code>health_profile.*</code> / <code>health_record.*</code> / <code>constitution.*</code> 全部返回 503。<br>
+          <b>此处刻意不提供「降级为仅本地存储」的开关</b>：留了口子，实现上极易滑成「先上线再说」，健康数据就会经日志与埋点外溢。</div>`}
+  </div>
+  <div class="panel"><div class="ph"><b>授权书版本</b><button class="btn sm primary" onclick="toast('新版本草稿已创建，发布即触发全量重新征求同意')">新建版本</button></div>
+  <table><thead><tr><th>版本</th><th>状态</th><th>生效时间</th><th>变更要点</th><th>同意人数</th></tr></thead><tbody>
+    <tr><td><code>v1.2</code></td><td><span class="tag" style="background:var(--brand-l);color:var(--brand-d)">生效中</span></td><td>2026-11-20</td><td>补充「健康档案字段级加密」告知、删除期限明确为 2 年</td><td>12,480</td></tr>
+    <tr><td><code>v1.1</code></td><td><span class="tag">已归档</span></td><td>2026-06-01</td><td>新增体质测评单独同意项</td><td>8,102</td></tr>
+    <tr><td><code>v1.0</code></td><td><span class="tag">已归档</span></td><td>2026-03-12</td><td>首版</td><td>3,355</td></tr>
+  </tbody></table></div>
+  <div class="note"><b>上线前 10 项合规清单（22.1）节选：</b>单独同意（非捆绑）· 最小必要 · 字段级加密 · 健康数据不出域 · 可删除可导出 · 未满 14 岁拒建 · 免责声明不可关闭 · 保存期限定时器兜底 · 广告定向禁用 · 授权版本留痕。<b>任一项未过，闸门不得开启。</b></div>`;
+}
+
+function pgHStat(){
+  if(guard('health.stats.read','健康聚合看板')) return '';
+  const nine=[
+    {n:'平和质',v:28.4,c:'var(--brand)'},{n:'气虚质',v:14.1,c:'#F5A524'},{n:'阳虚质',v:11.8,c:'#3B82F6'},
+    {n:'阴虚质',v:9.6,c:'#8B5CF6'},{n:'痰湿质',v:12.7,c:'#0EA5A4'},{n:'湿热质',v:8.3,c:'#E02424'},
+    {n:'血瘀质',v:4.2,c:'#DB2777'},{n:'气郁质',v:7.5,c:'#65A30D'},{n:'特禀质',v:3.4,c:'#78716C'}];
+  const max=Math.max.apply(null,nine.map(x=>x.v));
+  const bars=nine.map(x=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px">
+    <div style="width:66px;font-size:13px;color:var(--t2)">${x.n}</div>
+    <div style="flex:1;height:16px;background:var(--line2);border-radius:8px;overflow:hidden">
+      <div style="width:${x.v/max*100}%;height:100%;background:${x.c};border-radius:8px"></div></div>
+    <div style="width:52px;text-align:right;font-size:13px;font-weight:600">${x.v}%</div></div>`).join('');
+  return `<div class="crumb">健康域 / <b>匿名聚合看板</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">📊 匿名聚合看板</div>
+    <div class="page-sub">k 匿名：<b>n&lt;5 不出数、不可下钻、不可导出</b> ｜ 仅展示分布比例，永不出现任何个人健康数据</div></div></div>
+  <div class="panel" style="border:2px solid var(--health)">
+    <div class="ph"><b style="color:var(--health-d)">🛡 本页没有「查看明细」按钮 —— 这是有意的设计，不是遗漏</b></div>
+    <div style="font-size:13.5px;color:var(--t2);line-height:1.8">
+      权限表中<b>刻意不存在</b> <code>health.data.read</code> 这个权限点。后台任何角色（含 sysadmin）都看不到某一个人的体检值、问卷答案或体质结果。<br>
+      需要排查个体问题时，只能由用户在自己端内查看 / 导出 / 删除；运营侧只有下方聚合分布。这条边界一旦打开，健康数据就会经由后台日志、截图、导出文件扩散，R15 的缓释也就随之失效。
+    </div></div>
+  <div class="cards">
+    <div class="stat"><div class="k">已建档用户</div><div class="v">12,480</div><div class="d">完成度≥60% 计 8,912</div></div>
+    <div class="stat"><div class="k">近 30 天完成测评</div><div class="v">3,217</div><div class="d">二次复测 612</div></div>
+    <div class="stat"><div class="k">偏颇体质占比</div><div class="v" style="color:var(--warn)">71.6%</div><div class="d">平和质 28.4%</div></div>
+    <div class="stat"><div class="k">E-11 推荐已关闭</div><div class="v">1,043</div><div class="d">占 8.4%，随时可恢复</div></div>
+  </div>
+  <div class="panel"><div class="ph"><b>中医九种体质分布</b><span style="font-size:12px;color:var(--t3)">ZYYXH/T157-2009 ｜ 样本 n=3,217 ｜ 兼夹体质按主型计</span></div>
+    ${bars}
+    <div class="note" style="margin-top:14px"><b>解读约束：</b>本分布仅用于内容供给规划（如偏颇体质占比高则加排对应调理栏目），<b>不得用于任何广告定向、价格歧视或保险 / 信贷类决策</b>。体质标签进排序算法权重是允许的，进 <code>ads.audience</code> 是禁止的（H-13 CI 门禁）。</div>
+  </div>
+  <div class="panel"><div class="ph"><b>内容联动效果（聚合）</b></div>
+  <table><thead><tr><th>联动位</th><th>曝光</th><th>点击</th><th>CTR</th><th>说明</th></tr></thead><tbody>
+    <tr><td>结果页「适合你的内容」</td><td>3,217</td><td>1,842</td><td><b>57.3%</b></td><td>按体质标签排序加权，非定向广告</td></tr>
+    <tr><td>结果页「同类圈友」</td><td>3,217</td><td>906</td><td>28.2%</td><td>仅推荐圈子，不暴露他人健康数据</td></tr>
+    <tr><td>发帖体质标签</td><td>1,204</td><td>—</td><td>—</td><td>用户自愿勾选，仅影响排序</td></tr>
+  </tbody></table></div>`;
+}
+
+function pgHRule(){
+  if(guard('health.rule.manage','体质计分规则')) return '';
+  const rows=[['平和质',8,'已录','平衡养生',1],['气虚质',8,'已录','补气食疗',1],['阳虚质',7,'已录','温阳驱寒',1],
+    ['阴虚质',8,'已录','滋阴润燥',1],['痰湿质',8,'已录','祛湿健脾',1],['湿热质',6,'已录','清热利湿',1],
+    ['血瘀质',7,'待核对','活血通络',0],['气郁质',7,'待核对','疏肝解郁',0],['特禀质',6,'待核对','过敏防护',0]];
+  return `<div class="crumb">健康域 / <b>体质计分规则</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">⚖️ 体质计分规则（E-8 定稿）</div>
+    <div class="page-sub">主量表：<b>中医九种体质</b>，ZYYXH/T157-2009 ｜ 引擎 A：BMI + BMR（Mifflin-St Jeor）即时算 ｜ <b>定性为倾向评估，非诊断</b></div></div></div>
+  <div class="panel"><div class="ph"><b>转化分公式</b><span style="font-size:12px;color:var(--t3)">服务端重算，绝不信任前端传值</span></div>
+    <div style="background:#0B1220;color:#E2E8F0;padding:14px 16px;border-radius:10px;font-family:ui-monospace,Menlo,monospace;font-size:13.5px;line-height:1.9">
+      转化分 = ( 原始分 − 条目数 ) ÷ ( 条目数 × 4 ) × 100<br>
+      <span style="color:#7DD3FC">判定</span>：≥ 60 分 → 「<b>是</b>」　｜　40 – 59 分 → 「<b>倾向是</b>」　｜　&lt; 40 分 → 「否」<br>
+      <span style="color:#7DD3FC">兼夹</span>：主型最高分，且次高分 ≥ 40 且差值 &lt; 15 → 记兼夹体质<br>
+      <span style="color:#FBBF24">注</span>：正向计分题需先反向转换（1→5, 2→4, 3→3, 4→2, 5→1）</div>
+  </div>
+  <div class="panel"><div class="ph"><b>九型亚量表配置</b><button class="btn sm primary" onclick="toast('已保存并升版 blocksVersion，旧正文按旧 schema 渲染，不做批量迁移')">保存并升版</button></div>
+  <table><thead><tr><th>体质</th><th>条目数</th><th>题面录入</th><th>计分方向</th><th>内容标签</th><th>状态</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td>
+      <td>${r[2]==='已录'?'<span class="tag" style="background:var(--brand-l);color:var(--brand-d)">已录</span>':'<span class="tag" style="background:var(--warn-l);color:#8A5B00">待中医核对</span>'}</td>
+      <td>正向</td><td>${r[3]}</td>
+      <td>${r[4]?'<span class="tag" style="background:var(--brand-l);color:var(--brand-d)">启用</span>':'<span class="tag" style="background:var(--warn-l);color:#8A5B00">待启用</span>'}</td></tr>`).join('')}
+  </tbody></table>
+  <div class="note warn"><b>⚠ 题面尚未逐条录入。</b>本页只落了结构与计分规则，60+ 条题面需按 ZYYXH/T157-2009 原文逐题录入，并经中医专业人员核对后方可启用「血瘀质 / 气郁质 / 特禀质」三型。<b>在此之前引擎 B 跑不出完整九型结果</b>（手册 17.4）。同理 BMI 分级用中国成人切点（24 / 28），<b>儿童、老年、孕妇需另设阈值，v5.0 未覆盖</b>。</div></div>
+  <div class="panel"><div class="ph"><b>BMI 分级（中国成人标准）</b></div>
+  <table><thead><tr><th>分类</th><th>BMI 区间</th><th>前端提示</th></tr></thead><tbody>
+    <tr><td>偏瘦</td><td>&lt; 18.5</td><td>建议关注营养摄入</td></tr>
+    <tr><td>正常</td><td>18.5 – 23.9</td><td>保持</td></tr>
+    <tr><td>偏胖</td><td>24 – 27.9</td><td>建议增加活动量</td></tr>
+    <tr><td>肥胖</td><td>≥ 28</td><td>建议咨询专业医师</td></tr>
+  </tbody></table>
+  <div class="note"><b>BMR</b> 用 Mifflin-St Jeor：男 <code>10W+6.25H−5A+5</code>；女 <code>10W+6.25H−5A−161</code>。<b>结果页必须显示免责声明且不可关闭</b>，固定措辞为「本结果为健康倾向评估，不构成医疗诊断，如有不适请及时就医」。</div></div>`;
+}
+
+function pgHConf(){
+  if(guard('health.config.manage','保存期限与加密')) return '';
+  return `<div class="crumb">健康域 / <b>保存期限与加密</b></div>
+  <div style="display:flex;align-items:flex-end;margin-bottom:16px">
+    <div><div class="page-title">🗄️ 保存期限与字段级加密（E-9 / E-13 定稿）</div>
+    <div class="page-sub">AES-256-GCM，密钥进云函数环境变量 ｜ 到期删除由 <code>api-health-profile.timer</code> 每日扫描<b>兜底</b>，不能只靠写入时判断</div></div></div>
+  <div class="panel"><div class="ph"><b>E-13 保存期限矩阵</b></div>
+  <table><thead><tr><th>数据</th><th>集合</th><th>期限</th><th>到期动作</th><th>兜底</th></tr></thead><tbody>
+    <tr><td>健康档案</td><td><code>health_profiles</code></td><td><b>随账号</b>（注销即删）</td><td>物理删除</td><td>账号注销事件触发</td></tr>
+    <tr><td>体检 / 测量流水</td><td><code>health_records</code></td><td><b>2 年滚动</b></td><td>物理删除</td><td>定时器每日扫描</td></tr>
+    <tr><td>问卷原始答案</td><td><code>constitution_questionnaires.answers</code></td><td><b>90 天</b></td><td>清空答案，保留结果</td><td>定时器每日扫描</td></tr>
+    <tr><td>体质结果</td><td><code>constitution_results</code></td><td><b>2 年</b></td><td>物理删除</td><td>定时器每日扫描</td></tr>
+  </tbody></table>
+  <div class="note warn"><b>为什么必须有定时器兜底：</b>如果只在「写入 / 读取时判断过期」，那么一个长期不登录的用户，其过期健康数据会一直躺在库里 —— 这既违反最小必要，也让 R15 的合规抗辩站不住。定时器是删除义务的履行证据。</div></div>
+  <div class="panel"><div class="ph"><b>E-9 字段级加密（已开启，不建议关闭）</b></div>
+  <table><thead><tr><th>字段</th><th>算法</th><th>密钥来源</th><th>密文形态</th></tr></thead><tbody>
+    <tr><td><code>health_profiles.height / weight / waist</code></td><td>AES-256-GCM</td><td><code>process.env.HEALTH_DATA_KEY</code></td><td><code>enc:v1:&lt;iv&gt;:&lt;tag&gt;:&lt;ct&gt;</code></td></tr>
+    <tr><td><code>health_records.value</code></td><td>AES-256-GCM</td><td>同上</td><td>同上</td></tr>
+    <tr><td><code>constitution_questionnaires.answers</code></td><td>AES-256-GCM</td><td>同上</td><td>同上（90 天后整体清空）</td></tr>
+    <tr><td><code>constitution_results.scores</code></td><td>AES-256-GCM</td><td>同上</td><td>同上</td></tr>
+  </tbody></table></div>
+  <div class="panel" style="border:2px solid var(--danger)"><div class="ph"><b style="color:var(--danger)">⛔ 加密开启 ⇒ 派生约束（H-08 验收）</b></div>
+  <div style="font-size:13.5px;line-height:1.9;color:var(--t2)">
+    健康数值<b>不得出现在以下任何一处</b>，否则加密等于白做：<br>
+    ① <code>audit_logs</code> —— <code>action</code> 只记动作类型 + 实体 ID，<b>禁止写入数值</b>；<br>
+    ② 云函数日志 —— 异常堆栈打印前必须过脱敏函数；<br>
+    ③ 前端埋点 / 上报 / 性能监控；<br>
+    ④ 聚合看板中间结果（只在内存算完即弃）。<br>
+    开发量影响：阶段 13 计入 <b>+15%</b>（加解密封装、密钥轮换、脱敏函数、双端测试）。
+  </div></div>
+  <div class="panel"><div class="ph"><b>密钥轮换</b></div>
+  <div style="font-size:13.5px;color:var(--t2);line-height:1.8">
+    密文带版本前缀 <code>enc:v1:</code>，轮换时新增 <code>HEALTH_DATA_KEY_V2</code>，读路径按前缀选密钥、写路径一律用最新；旧密钥保留至旧密文自然过期（最长 2 年）。<b>密钥绝不入库、绝不进代码仓库</b>，只存云函数环境变量。
+  </div></div>`;
+}
+
+function modalBtn(i){const m=document.getElementById('modal');const b=m._btns[i];if(b&&b.f)b.f();}
+function closeModal(){const m=document.getElementById('modal');if(m)m.remove();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+render();
+</script>
+</body>
+</html>
