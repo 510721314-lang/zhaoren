@@ -10,7 +10,8 @@
 
 | 项 | 值 |
 |---|---|
-| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1305 用例 0 fail / 113 known-evolution（2026-12-09 P3-51 导出上限用例 +2；2026-12-07 T-31.0 update_item 入口下线 +3（显式 2 + 自动 1）；2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
+| `verify:offline` | EXIT=0 / A/B **473 EQUIVALENT** / 1310 用例 0 fail / 113 known-evolution（2026-12-09 E-6.66 链外探针用例 +5；2026-12-09 P3-51 导出上限用例 +2；2026-12-07 T-31.0 update_item 入口下线 +3（显式 2 + 自动 1）；2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
+| verify 凭证（E-6.66） | `.verify-offline-status.json`（链尾生成、gitignored）；`npm run verify:attest` 链外校验 exitCode=0 / HEAD 一致 / 24h 内，不一致即 FAIL |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
 | 体验版 | **v1.6.40**（上传时 HEAD `e8ffbcfd`；承载代码 commit `a4ec93ee`（P3-1 收口：partner-action 3 处 log.w + custom-tab-bar fail-closed + accept-config console.warn）；包体 896.3KB（917,836B）/ 主包 683.9KB（700,266B）< 2MB；2026-12-08 上传；上一版 v1.6.39 含 #264 修复） |

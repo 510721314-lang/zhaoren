@@ -133,6 +133,13 @@
 - 断网实测：① 概览点「刷新」→ 整块内容清空，**无内联空态/错误态/重试按钮**；② 交易流水点「搜索」→ 顶部 toast **「Network Error」**（英文，取自 axios `e.message`），旧列表数据保留且无失效标注。
 - 结论：功能可感知失败但有体验缺陷，登记 **P3-52**（见 tech-debt）；本轮只验证不改码。
 
+### 2026-12-09 E-6.66 盲区探针落地（✅ 已实现）
+
+- 盲区：`check-tech-debt-header.js` 在 verify 链内，只能校验 4 项计数，**无法自证台账声明的「verify:offline EXIT=0」为真**（11-26 曾出现 9 个 `__baseline_tmp_*` 残留致全链红、台账仍写 EXIT=0）。
+- 实现（采用 E-6.66 原文的「链外独立探针」对策）：新增 `scripts/verify-attest.js`——`--write` 由 `verify:offline` 链尾调用，写 `.verify-offline-status.json`（`exitCode/at/head`，gitignored）；默认模式为链外校验，要求 `exitCode=0` + `head===当前 HEAD` + `at` 在 24h 内，任一不满足即 FAIL。新增 `npm run verify:attest` 独立命令（不进任何门禁链，符合"门禁无法自证"的约束；脚本名不用 `check-*` 前缀以免被 `check-gate-mounts` 管辖）。
+- 单测：`scripts/verify-attest.test.js` 5 例（写入后 PASS / exitCode≠0 / HEAD 不一致 / 超 24h / 文件缺失），全部以子进程退出码判胜负；用例 1305→1310 并登记 `test-manifest.json`。
+- 实测：`npm run verify:offline` EXIT=0 且链尾输出 `ATTEST WRITE: exitCode=0 head=8e61faea`；`npm run verify:attest` 输出 `ATTEST OK`。未来若有人只在台账写 EXIT=0 而未真跑，`verify:attest` 会因凭证缺失/HEAD 不符/过期而 FAIL。
+
 ## 下次入口
 
 - 若继续清 P3-1 剩余 5 处：按「单文件小改 + verify」逐批处理；`custom-tab-bar` 属 UI 门禁，改动需模拟器 + 真机双验。
