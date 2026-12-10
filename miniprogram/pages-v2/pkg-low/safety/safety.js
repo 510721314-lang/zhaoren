@@ -395,6 +395,30 @@ Page({
     });
   },
 
+  // P3-61(方案A 用户拍板): 触发成功后保留自助撤销入口 —— 二次确认后调 resolve
+  // 服务端 resolve 仅求助发起人本人可解除(safety-report L536), 成功=resolved + help_flag=false + P1 事件 + audit 留痕
+  onResolveActive() {
+    if (!this.data.sosActive) return;
+    wx.showModal({
+      title: '撤销求助',
+      content: '确认撤销本次求助？平台将记录解除操作',
+      confirmText: '确认撤销',
+      cancelText: '再想想',
+      success: (r) => {
+        if (!r.confirm) return;
+        callCloud('safety-report', { action: 'resolve', order_id: this.__orderId }).then((x) => {
+          if (x.ok) {
+            this.setData({ sosActive: false, silentActive: false, sosProgress: 0 });
+            wx.showToast({ title: '已撤销求助', icon: 'none', duration: 2500 });
+          } else {
+            wx.showToast({ title: x.msg || '撤销失败，请联系客服', icon: 'none', duration: 2500 });
+          }
+        }).catch(() => wx.showToast({ title: '网络异常，撤销失败', icon: 'none', duration: 2500 }));
+      },
+      fail: () => wx.showToast({ title: '弹窗加载失败', icon: 'none', duration: 2500 })
+    });
+  },
+
   // A4 静默求助
   onSilentStart() {
     if (this.data.silentActive || this.data.silentCountdownSec > 0) return;

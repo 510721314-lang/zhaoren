@@ -9,9 +9,10 @@
   <empty-state wx:elif="{{loadError}}" icon="📡" title="网络异常" desc="请检查网络后重试" btnText="重试" bind:btntap="reload" />
   <!-- 正常态（订单存在且未跳转） -->
   <block wx:elif="{{order && !redirect}}">
-  <!-- 已发出求助顶部红条（不可滑动消除） -->
+  <!-- 已发出求助顶部红条（不可滑动消除）; P3-61(方案A): 触发后保留自助撤销入口 -->
   <view class="sf__sos-bar" wx:if="{{sosActive}}">
     🚨 求助已发出，平台安全专员正在处理
+    <text class="sf__sos-bar-cancel" catchtap="onResolveActive">撤销求助</text>
   </view>
 
   <view class="sf__body">
