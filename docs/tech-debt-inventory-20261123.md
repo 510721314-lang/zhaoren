@@ -26,9 +26,9 @@
 | # | 负债 | 分类 | 证据 | 影响 | 状态 | 触发条件 |
 |---|---|---|---|---|---|---|
 | **P3-46** | 「支付提醒」订阅链仅 Android 单端真机验证 | 真机补验 | REGISTRY #171 | iOS 锁屏通知/点击路由未实证 | 环境阻塞（2026-12-07/08 重审：无 iOS 设备；云端发送成功≠iOS 展示） | 待 iOS 测试设备 |
-| **P3-54** | 发布页草稿箱入口被微信胶囊遮挡 | UI 布局 | `pages-v2/publish/publish.wxml`（草稿入口）；H-T-7.5② | 右上角入口点击区与胶囊重叠 | 待修（需真机确认机型） | 特定机型右上角布局 |
+| **P3-54** | 发布页草稿箱入口被微信胶囊遮挡 | UI 布局 | `pages-v2/publish/publish.wxml` L3（草稿入口在 nav-bar 右 slot；组件 `.navbar__right` 固定 right:20rpx 无胶囊避让——全仓仅此 1 处用 right slot）；2026-12-10 vivo V2241HA 真机实锤遮挡截图 `docs/verification/p354-1-publish-top.png`（草稿箱(1)压在胶囊上）；2026-12-10 已修：publish.js onLoad 动态取 getMenuButtonBoundingClientRect 算 margin-right（取不到回退 0=原状）+ wxml 注入 style，2 文件约 11 行，verify:offline EXIT=0，随 v1.6.47 上传 | 草稿箱入口点击区与胶囊重叠无法点 | 已修待真机（v1.6.47 发布页视觉确认草稿箱在胶囊左侧可点） | vivo 类机型右上角 |
 | **P3-60** | dev/prod 共用单一 CloudBase 环境（`cloud1-d9gkefwcp5c777088`），测试写操作直落生产数据 | 架构/结构性（二期立项） | P7 §1–§3；专家评审 `docs/session-log/20261209-project-review.md` §3「重要结构性风险」；用户 2026-12-10 批准立项二期 | 测试身份误用、误调 seed/purge、误配置/误部署直接影响生产数据；`mock_openid` fail-closed 不消除共库运维风险 | 已立项二期（一期缓解=只读优先+写库四件套+dry-run+回读纪律）；二期实现环境隔离 | 任何测试写库/造数/清理/部署 |
-| **P3-63** | profile 自由求助「已通知客服」toast 先于异步上报结果弹出（失败时同样显示成功文案，误导） | UX 文案 | `pages-v2/profile/profile.js` L486-491（原 L486 fire-and-forget 调 startFreeSos + L490 立即 toast「已通知客服」，wx.showToast 单例覆盖内部真实结果 toast）；2026-12-10 云端核验会话发现（P3-62 真机验收观察②） | 上报失败/冷却拒绝时用户看到「已通知客服」成功文案，误判上报成功 | 已修（改为 `p.then(r => r.ok && r.action==='reported')` 后才弹安抚 toast；失败/解除走 free-sos.js 内部透传 toast；node --check EXIT=0；随下批体验版真机验收） | profile 页点「紧急求助」选仅上报后 |
+| **P3-63** | profile 自由求助「已通知客服」toast 先于异步上报结果弹出（失败时同样显示成功文案，误导） | UX 文案 | `pages-v2/profile/profile.js` L486-491（原 L486 fire-and-forget 调 startFreeSos + L490 立即 toast「已通知客服」，wx.showToast 单例覆盖内部真实结果 toast）；2026-12-10 云端核验会话发现（P3-62 真机验收观察②） | 上报失败/冷却拒绝时用户看到「已通知客服」成功文案，误判上报成功 | 已修（改为 `p.then(r => r.ok && r.action==='reported')` 后才弹安抚 toast；失败/解除走 free-sos.js 内部透传 toast；node --check EXIT=0；**随 v1.6.47 已上传**，真机验收：断网点仅上报应显透传文案而非「已通知客服」） | profile 页点「紧急求助」选仅上报后 |
 
 ## 已闭环（保留索引，禁重开，2026-12-06 台账清理）
 
