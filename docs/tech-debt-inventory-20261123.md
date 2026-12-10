@@ -21,15 +21,15 @@
 
 ---
 
-## 未闭合 5 项全貌（2026-12-10 P3-61/P3-62 真机 v1.6.46 验收通过关闭 + P3-52 CDP 浏览器复验通过关闭 + P3-55/56/57 真机闭环关闭 + P3-60 立项；P3-1/P3-14b/P3-38/P3-45/P3-51/P3-58 已关闭，见下方已闭环）
+## 未闭合 5 项全貌（2026-12-10 P3-63 新增 + P3-59 注释修正归档移闭环；此前同日 P3-61/P3-62 真机验收、P3-52 CDP 复验、P3-55/56/57 真机、OBS-01 均已关闭，见下方已闭环）
 
 | # | 负债 | 分类 | 证据 | 影响 | 状态 | 触发条件 |
 |---|---|---|---|---|---|---|
 | **P3-46** | 「支付提醒」订阅链仅 Android 单端真机验证 | 真机补验 | REGISTRY #171 | iOS 锁屏通知/点击路由未实证 | 环境阻塞（2026-12-07/08 重审：无 iOS 设备；云端发送成功≠iOS 展示） | 待 iOS 测试设备 |
 | **P3-53** | 离线冷启身份/菜单丢失 | 真机缺陷 | H-T-7.5① 真机观察（`HANDOFF-20261207-b.md` §7） | 断网冷启后身份态/菜单入口不显示 | 待复现定位 | 断网冷启小程序 |
 | **P3-54** | 发布页草稿箱入口被微信胶囊遮挡 | UI 布局 | `pages-v2/publish/publish.wxml`（草稿入口）；H-T-7.5② | 右上角入口点击区与胶囊重叠 | 待修（需真机确认机型） | 特定机型右上角布局 |
-| **P3-59** | order-timer 代码注释的触发器频率与云端实际不一致 | 文档注释漂移 | `cloudfunctions/order-timer/index.js` L2 注释「2026-10-28 16:45 起每30分钟」；2026-12-09 `tcb fn detail order-timer` 回读触发器 `orderTimer: {"cron":"0 */5 * * * * *"}`（每 5 分钟） | 维护者按注释误判自动流转最大延迟（30 分钟 vs 实际 5 分钟） | 已修（2026-12-09 按云端 cron 更正注释） | 读代码/评估超时链路时 |
 | **P3-60** | dev/prod 共用单一 CloudBase 环境（`cloud1-d9gkefwcp5c777088`），测试写操作直落生产数据 | 架构/结构性（二期立项） | P7 §1–§3；专家评审 `docs/session-log/20261209-project-review.md` §3「重要结构性风险」；用户 2026-12-10 批准立项二期 | 测试身份误用、误调 seed/purge、误配置/误部署直接影响生产数据；`mock_openid` fail-closed 不消除共库运维风险 | 已立项二期（一期缓解=只读优先+写库四件套+dry-run+回读纪律）；二期实现环境隔离 | 任何测试写库/造数/清理/部署 |
+| **P3-63** | profile 自由求助「已通知客服」toast 先于异步上报结果弹出（失败时同样显示成功文案，误导） | UX 文案 | `pages-v2/profile/profile.js` L486-491（原 L486 fire-and-forget 调 startFreeSos + L490 立即 toast「已通知客服」，wx.showToast 单例覆盖内部真实结果 toast）；2026-12-10 云端核验会话发现（P3-62 真机验收观察②） | 上报失败/冷却拒绝时用户看到「已通知客服」成功文案，误判上报成功 | 已修（改为 `p.then(r => r.ok && r.action==='reported')` 后才弹安抚 toast；失败/解除走 free-sos.js 内部透传 toast；node --check EXIT=0；随下批体验版真机验收） | profile 页点「紧急求助」选仅上报后 |
 
 ## 已闭环（保留索引，禁重开，2026-12-06 台账清理）
 
@@ -51,6 +51,7 @@
 - **P3-52** ✅ 2026-12-10 CDP 浏览器复验通过关闭：本地 dist + Edge CDP 断网（`Network.setBlockedURLs` 拦截网关域）——概览 error alert「网络异常，请检查网络后重试」+重试钮+统计卡消失；流水/提现 warning alert「…当前展示的是历史数据，可能非最新」+empty「加载失败」；toast 中文×2；恢复网络后重试/搜索回填（概览 stat=4 / 流水 15 行 / 提现 15 行）。18/18 PASS（exit 0）；截图 `docs/verification/finance-recheck-0~6-*.png`；REGISTRY #286 回填已验证。观察：Dashboard.vue 断网 toast 仍为英文原文案（P3-52 范围仅财务页，未改，如实记录）。技术细节：CDP `emulateNetworkConditions offline` 不拦已建立的 keep-alive 连接（首轮实测三 load 竞争性部分成功），改 `Network.setBlockedURLs` 按 URL 强制拦截后稳定复现。
 - **P3-61** ✅ 2026-12-10 真机 v1.6.46 验收通过关闭（方案A 用户拍板）：u999 B 端订单 `TEST840710820A`（S3）安全报备页——静默倒计时归零触发 SOS → 红条「求助已发出」+ 右侧「撤销求助」钮渲染（p361-2-sosbar-retry.png）→ 点撤销弹二次确认「撤销求助/确认撤销/再想想」（p361-3）→ 点「再想想」红条仍在求助有效（p361-4，负向）→ 确认撤销 → 红条消失+圆环复位（p361-6-after-resolve.png）；DB 回读：`safety_report` active→**resolved**（resolved_by=发起人本人 openid）、`order_main` help_flag=false、S3→S3.5 联动正常、platform_event P0+safety_sos / P1+safety_sos_resolved 双写；测试痕迹（report×1 + event×4 含 D5 残留）按 `_id` 软删回读 0、订单复位 S3/interrupted_at=null。REGISTRY #297。观察：红条 sticky 在页面滚动后不吸顶（既有行为非本次引入）；profile onFreeSos 的「已通知客服」toast（L490）先于异步上报结果弹出，失败时同样显示成功文案——同类文案问题登记为观察不扩范围。
 - **P3-62** ✅ 2026-12-10 真机 v1.6.46 验收通过关闭：free_sos 全链实测——profile「紧急求助」→ 仅上报（P0 写入 active，DB 实证）→ 再报 → 解除询问弹窗「已有进行中的求助」→ 解除成功（toast「已解除求助」）→ **冷却期内立即重试 toast「求助刚解除,请10分钟后再试」**（p362-3-cooldown-toast-f0.png，服务端 `sr_free_cooldown` msg 完整透传，修复前为固定「上报失败, 请直接拨打110」）；测试痕迹（report×2 + event×3）按 `_id` 软删回读 0。REGISTRY #296。
+- **P3-59** ✅ 2026-12-10 归档移闭环：注释已按云端 cron 更正（2026-12-09）；2026-12-10 云端核验实证云端 index.js 与本地**仅 L2 注释差异**（行为代码零差异，SHA 差异源于注释），下次部署 order-timer 时自然同步，无需单独部署。
 
 ### P3-45 规则下沉登记表（配额腾挪可审计，2026-11-25 建立）
 
