@@ -15,6 +15,10 @@
           </el-select>
           <el-button :loading="statsLoading" @click="loadStats">刷新</el-button>
         </div>
+        <el-alert v-if="statsError" type="error" show-icon :closable="false" :title="statsError" style="margin-bottom:12px">
+          <el-button type="primary" link size="small" :loading="statsLoading" @click="loadStats">重试</el-button>
+        </el-alert>
+        <el-empty v-else-if="!stats && !statsLoading" description="暂无数据" />
         <el-row v-if="stats" :gutter="16">
           <el-col :span="6"><el-statistic title="GMV (¥)" :value="stats.summary.gmv_fen / 100" :precision="2" /></el-col>
           <el-col :span="6"><el-statistic title="支付订单" :value="stats.summary.pay_count" /></el-col>
@@ -46,7 +50,11 @@
           </el-select>
           <el-button type="primary" :loading="txLoading" @click="loadTx">搜索</el-button>
         </div>
+        <el-alert v-if="txError" type="warning" show-icon :closable="false" :title="`${txError}，当前展示的是历史数据，可能非最新`" style="margin-bottom:12px" />
         <el-table :data="txList" v-loading="txLoading" border stripe size="small">
+          <template #empty>
+            <el-empty :description="txError ? '加载失败' : '暂无数据'" :image-size="60" />
+          </template>
           <el-table-column label="类型" width="80"><template #default="{row}">{{ txTypeLabel(row.type) }}</template></el-table-column>
           <el-table-column prop="pay_no" label="流水号" width="200"><template #default="{row}"><code style="font-size:11px">{{ row.pay_no }}</code></template></el-table-column>
           <el-table-column label="金额" width="100"><template #default="{row}">¥{{ fenToYuan(row.amount_fen) }}</template></el-table-column>
@@ -79,7 +87,11 @@
           <el-button type="primary" :loading="wdLoading" @click="loadWd">搜索</el-button>
         </div>
         <el-alert v-if="stuckCount > 0" :title="`⚠ 有 ${stuckCount} 笔 processing 挂起超 24h`" type="warning" show-icon :closable="false" style="margin-bottom:12px" />
+        <el-alert v-if="wdError" type="warning" show-icon :closable="false" :title="`${wdError}，当前展示的是历史数据，可能非最新`" style="margin-bottom:12px" />
         <el-table :data="wdList" v-loading="wdLoading" border stripe size="small">
+          <template #empty>
+            <el-empty :description="wdError ? '加载失败' : '暂无数据'" :image-size="60" />
+          </template>
           <el-table-column prop="withdraw_no" label="提现单号" width="200"><template #default="{row}"><code style="font-size:11px">{{ row.withdraw_no }}</code></template></el-table-column>
           <el-table-column label="类型" width="100"><template #default="{row}">{{ wdTypeLabel(row.type) }}</template></el-table-column>
           <el-table-column label="金额" width="100"><template #default="{row}">¥{{ fenToYuan(row.amount_fen) }}</template></el-table-column>
@@ -129,6 +141,8 @@ const size = ref(15);
 
 // Stats
 const stats = ref(null); const statsLoading = ref(false); const days = ref(30);
+// P3-52: 断网错误态（''=无错误; 非空=加载失败, 模板显 el-alert 区分「失败/无数据」）
+const statsError = ref(''); const txError = ref(''); const wdError = ref('');
 
 // Tx
 const txList = ref([]); const txTotal = ref(0); const txPage = ref(1);
@@ -158,11 +172,20 @@ function wdStatusType(s) {
   return m[s] || 'info';
 }
 
+// P3-52: 断网/网关错误文案中文化（admin.js 失败返回 { ok:false, code:'http_*', msg }）
+function friendlyErr(r, fallback) {
+  const m = String(r?.msg || '');
+  if (/Network Error/i.test(m) || r?.code === 'http_ERR') return '网络异常，请检查网络后重试';
+  if (r?.code === 'http_504' || /timeout/i.test(m)) return '网关超时，请稍后重试';
+  return r?.msg || r?.code || fallback;
+}
+
 async function loadStats() {
   statsLoading.value = true;
   const r = await call('finance_stats', { days: days.value });
   statsLoading.value = false;
-  if (r.ok) stats.value = r.data; else stats.value = null;
+  if (r.ok) { stats.value = r.data; statsError.value = ''; }
+  else { stats.value = null; statsError.value = friendlyErr(r, '财务概览加载失败'); }
 }
 
 async function loadTx() {
@@ -172,8 +195,8 @@ async function loadTx() {
   if (txStatus.value) params.status = txStatus.value;
   const r = await call('finance_list', params);
   txLoading.value = false;
-  if (r.ok) { txList.value = r.data.list; txTotal.value = r.data.total; }
-  else ElMessage.error(r.msg || r.code || '交易流水加载失败'); // T-27.8: 失败不再静默
+  if (r.ok) { txList.value = r.data.list; txTotal.value = r.data.total; txError.value = ''; }
+  else { txError.value = friendlyErr(r, '交易流水加载失败'); ElMessage.error(txError.value); } // T-27.8: 失败不再静默; P3-52 文案中文化
 }
 
 async function loadWd() {
@@ -182,8 +205,8 @@ async function loadWd() {
   if (wdStatus.value) params.status = wdStatus.value;
   const r = await call('withdraw_list', params);
   wdLoading.value = false;
-  if (r.ok) { wdList.value = r.data.list; wdTotal.value = r.data.total; }
-  else ElMessage.error(r.msg || r.code || '提现记录加载失败'); // T-27.8: 失败不再静默
+  if (r.ok) { wdList.value = r.data.list; wdTotal.value = r.data.total; wdError.value = ''; }
+  else { wdError.value = friendlyErr(r, '提现记录加载失败'); ElMessage.error(wdError.value); } // T-27.8: 失败不再静默; P3-52 文案中文化
 }
 
 // 提现审批(PRD §5.1 职责分离): 账号体系下第一人提交后需另一账号复核; key 链路单步
