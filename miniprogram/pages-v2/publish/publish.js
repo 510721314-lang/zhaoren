@@ -219,14 +219,6 @@ Page({
   },
 
   onLoad(options) {
-    // P3-54: 草稿箱入口(nav-bar 右 slot)避让微信胶囊——按胶囊实际左缘算 margin, 取不到回退 92px(≈184rpx 死值)
-    try {
-      const rect = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect();
-      const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-      if (rect && rect.left && win && win.windowWidth) {
-        this.setData({ draftEntryMargin: Math.max(0, win.windowWidth - rect.left - 2) });
-      }
-    } catch (e) { console.warn('[publish] capsule rect fail:', e && e.errMsg); }
     // 平台总开关: 核心交易维护中 → 入口即提示并自动返回
     const { switchOn } = require('../../utils/bootstrap.js');
     if (!switchOn('access')) {

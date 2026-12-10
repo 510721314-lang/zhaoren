@@ -1,9 +1,10 @@
 <view class="v2 pub">
-  <nav-bar title="{{navTitle}}" bg="var(--bg-card)">
-    <view slot="right" class="pub__draft-entry" style="margin-right:{{draftEntryMargin || 0}}px" wx:if="{{draftCount > 0}}" data-count="{{draftCount}}" bindtap="openDraftBox" hover-class="btn-press">
-      📋草稿箱({{draftCount}})
-    </view>
-  </nav-bar>
+  <nav-bar title="{{navTitle}}" bg="var(--bg-card)"></nav-bar>
+
+  <!-- P3-54: 草稿箱入口移出胶囊行(与居中标题物理重叠, nav-bar 右 slot 无解) → 页面区顶部右对齐横条 -->
+  <view class="pub__draft-row" wx:if="{{draftCount > 0}}" bindtap="openDraftBox" hover-class="btn-press">
+    <text>📋 草稿箱({{draftCount}})</text><text class="pub__draft-arrow">›</text>
+  </view>
 
   <!-- 发布页顶部 Banner（后台可配；未配置/空数据时整块不渲染，不留空白） -->
   <!-- 2026-11-22: 移除重复的 statusBarHeight+46 占位符 —— nav-bar(fixed 默认 true) 自带 .navbar__placeholder 已占位, 叠加导致 banner 上方多出一个导航栏高的空白 -->

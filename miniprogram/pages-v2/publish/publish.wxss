@@ -3,9 +3,18 @@
   background: var(--bg-page);
   padding: 0 20rpx 180rpx;
 }
-.pub__draft-entry {
+/* P3-54: 草稿箱入口(页面区顶部横条, 右对齐; 原 nav-bar 右 slot 与胶囊/标题重叠已废弃) */
+.pub__draft-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8rpx;
+  padding: 16rpx 28rpx;
   font-size: var(--font-sm);
   color: var(--brand-primary);
+}
+.pub__draft-arrow {
+  color: var(--text-tertiary);
 }
 
 .pub__block {
