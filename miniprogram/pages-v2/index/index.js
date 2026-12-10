@@ -112,6 +112,11 @@ Page({
     try {
       const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
       this.setData({ statusBarHeight: info.statusBarHeight || 20, greeting: this.computeGreeting() });
+      // P3-65: 右上「城市+铃铛」避让微信胶囊(动态 margin; 取不到回退 0=原状)
+      const rect = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect();
+      if (rect && rect.left && info.windowWidth) {
+        this.setData({ navRightMargin: Math.max(0, info.windowWidth - rect.left - 2) });
+      }
     } catch (e) {}
     this.fetchUser();
     this.fetchSquare(true);   // S8: 冷启动允许先用 SWR 本地缓存秒开
