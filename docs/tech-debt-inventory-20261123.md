@@ -21,7 +21,7 @@
 
 ---
 
-## 未闭合 9 项全貌（2026-12-09 P3-58 闭环；P3-51 闭环 + H-T-7.5 五项登记后；2026-12-10 专家评审立项 P3-60；P3-1/P3-14b/P3-38/P3-45/P3-51/P3-58 已关闭，见下方已闭环）
+## 未闭合 6 项全貌（2026-12-10 P3-55/56/57 真机闭环关闭 + P3-60 立项；P3-1/P3-14b/P3-38/P3-45/P3-51/P3-58 已关闭，见下方已闭环）
 
 | # | 负债 | 分类 | 证据 | 影响 | 状态 | 触发条件 |
 |---|---|---|---|---|---|---|
@@ -29,9 +29,6 @@
 | **P3-52** | admin-web 财务页断网错误态不友好 | 前端 UI | `Finance.vue` L161-166（loadStats 失败仅 `stats=null`，无内联空态/重试）；L168-187（失败仅 `ElMessage.error`，文案取自 axios `e.message`=「Network Error」）；2026-12-09 CDP 断网实测截图 `docs/verification/finance-offline-*.png`；2026-12-10 已修 commit 见 CHANGELOG（statsError/txError/wdError + friendlyErr 中文化 + el-alert 重试/旧数据失效标注 + el-empty 区分无数据），admin-web 已重部署（deploy-log 2026-12-10 行） | 断网时概览区整块空白，运营无法区分「加载失败/无数据」；流水/提现仅英文 toast 且旧数据不标注失效 | 已修（**待人工浏览器复验**：断网刷新三区显中文错误态+重试钮，恢复后回填） | 财务页断网 |
 | **P3-53** | 离线冷启身份/菜单丢失 | 真机缺陷 | H-T-7.5① 真机观察（`HANDOFF-20261207-b.md` §7） | 断网冷启后身份态/菜单入口不显示 | 待复现定位 | 断网冷启小程序 |
 | **P3-54** | 发布页草稿箱入口被微信胶囊遮挡 | UI 布局 | `pages-v2/publish/publish.wxml`（草稿入口）；H-T-7.5② | 右上角入口点击区与胶囊重叠 | 待修（需真机确认机型） | 特定机型右上角布局 |
-| **P3-55** | free-sos 客户端状态缓存滞后于云端 | 状态一致性 | `utils/free-sos.js`；H-T-7.5③ | 云端已解除但客户端仍显示求助中 | 待复现定位（2026-12-09 复核：`free-sos.js` 无本地缓存、每次均查云端；缓存点需真机复现确认） | 自由求助状态切换后 |
-| **P3-56** | 静默求助「撤销」与 `silent_sos` 在途竞态 | 竞态 | `safety.js` L406-439（`_doCancelSilent` 与 `triggerSos` 并发，无请求序列保护） | 低概率「已撤销仍发出」 | 已修（2026-12-09 前端 `_sosSeq` 序号保护 + 在途补偿撤销；服务端 `sos/silent_sos` 幂等已存在），待真机竞态验证 | 倒计时归零瞬间点撤销 |
-| **P3-57** | 撤销确认弹窗停留期间倒计时继续走 | 交互缺陷 | `safety.js` L406-418（`wx.showModal` 期间不暂停 `_silentTimer`）＋ L392-402（到 0 直接 `triggerSos('silent')`） | 弹窗停留满 10s 仍触发求助，且弹窗叠加 | 已修（2026-12-09 弹窗期间暂停 `_silentTimer`，取消/弹窗失败恢复），待真机验证 | 弹窗停留 ≥ 剩余秒数 |
 | **P3-59** | order-timer 代码注释的触发器频率与云端实际不一致 | 文档注释漂移 | `cloudfunctions/order-timer/index.js` L2 注释「2026-10-28 16:45 起每30分钟」；2026-12-09 `tcb fn detail order-timer` 回读触发器 `orderTimer: {"cron":"0 */5 * * * * *"}`（每 5 分钟） | 维护者按注释误判自动流转最大延迟（30 分钟 vs 实际 5 分钟） | 已修（2026-12-09 按云端 cron 更正注释） | 读代码/评估超时链路时 |
 | **P3-60** | dev/prod 共用单一 CloudBase 环境（`cloud1-d9gkefwcp5c777088`），测试写操作直落生产数据 | 架构/结构性（二期立项） | P7 §1–§3；专家评审 `docs/session-log/20261209-project-review.md` §3「重要结构性风险」；用户 2026-12-10 批准立项二期 | 测试身份误用、误调 seed/purge、误配置/误部署直接影响生产数据；`mock_openid` fail-closed 不消除共库运维风险 | 已立项二期（一期缓解=只读优先+写库四件套+dry-run+回读纪律）；二期实现环境隔离 | 任何测试写库/造数/清理/部署 |
 
@@ -49,6 +46,9 @@
 - **P3-1** ✅ 2026-12-08 收口：全量 200 处重分类 A 0 / B 10 已全部补痕（12-07 5 处 + 12-08 剩余 5 处：custom-tab-bar gate fail-closed、accept-config 二次订阅 console.warn、partner-action 资料统计 3 处 log.w）/ C 190 有意保留；基线 200→190；B 类清零。
 - **P3-58** ✅ 2026-12-09 闭环：履约距离/精度阈值后台可配——`admin_config` 新增 `fulfill_distance_max_m`(50-5000, def200)/`fulfill_accuracy_max_m`(10-500, def50)，config_public 下发 fulfill，order-action start_apply/finish_apply 读 getConfig（30s 缓存，缺键/≤0 回退默认 fail-closed，threshold_used 记实值），客户端 bootstrap CLOUD_MAP 映射；单测 +5；admin-action/order-action 已部署；体验版 v1.6.41；真机 Android 200m 置灰→3000 可点→恢复后正常；iOS 待补验。
 - **P3-51** ✅ 2026-12-09 修复并实证：单集合导出上限 10000→**100000**（`admin-action/action_export.js` 新增 `EXPORT_MAX`），`manual-backup.ps1`/`backup.ps1` 翻页硬停 100→1010 页；已部署 admin-action（success / 55 files / 138.9KB）；部署后实测全量导出 `platform_event` **30352/30352**、`audit_log` **33517/33517**、`order_main` 415/415，均 `truncated=false`；新增 2 例入口契约（总量 50000 不截断 / 100001 truncated），用例 1303→1305。
+- **P3-57** ✅ 2026-12-10 真机闭环：弹窗停留≥10s 倒计时**冻结**不触发，两次复测一致（v1.6.45 / u999 B 端 / 订单 `20261125390805150726` S3）；旧包对照首次实测继续递减并真实触发（佐证修复有效，触发已按 `_id` 清理回读 0）；REGISTRY #295；iOS 未验。
+- **P3-56** ✅ 2026-12-10 真机闭环（口径=补偿分支代码级）：adb 设备侧时序链 cancel-wins 实测无云端记录；人工贴零窗口实测不可达（撤销按钮归零即消失+已发出弹窗遮挡，11:45:22 人工尝试触发赢且无撤销入口，遗留已清理）；`_sosSeq` 补偿逻辑单测覆盖 + 服务端 `getActiveSos` 幂等兜底（H-E-6.28）；REGISTRY #295；残余风险=旧包客户端弹窗期间仍可触发（旧包 UX 下取消可走补偿撤销）。
+- **P3-55** ✅ 2026-12-10 真机未复现并降级关闭：B 端三步实测（上报 12:05:59 落库 active → UI 解除 12:08:08 服务端 resolved → 立即复查状态查询直读云端走再上报分支，无滞后）；冷却 fail-closed 正常拒绝（toast「上报失败，请直接拨打110」）；测试报告已软删；残余=跨端视角（对方/客服解除后本端显示）未测，待真实场景出现再立项。
 
 ### P3-45 规则下沉登记表（配额腾挪可审计，2026-11-25 建立）
 
