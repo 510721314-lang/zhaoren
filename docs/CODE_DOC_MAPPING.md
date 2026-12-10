@@ -172,6 +172,8 @@
 | `COMPONENTS.md` | `miniprogram/components/**` |
 | `PAGE_SPEC.md` | `miniprogram/pages-v2/**`、`miniprogram/custom-tab-bar/` |
 | `RELEASE.md` | `scripts/build-admin-web.ps1`、`cloudfunctions/*/config.json`、`docs/runbooks/` |
+| `bug-scan-report-20261209.md` | `scripts/check-doc-links.js`、`cloudfunctions/`、`miniprogram/`、`admin-web-frontend/` |
+| `session-log/20261209-project-review.md` | `ARCHITECTURE.md`、`TECH_DESIGN.md`、`product-overview-for-llm.md`、`tech-debt-inventory-20261123.md`、`cloudfunctions/order-action/action_lifecycle.js`、`miniprogram/utils/order-evidence.js` |
 | `PRD.md` | `PRD/PRD.md`（指针） |
 
 ## 7. 差异报告（R7 填充）

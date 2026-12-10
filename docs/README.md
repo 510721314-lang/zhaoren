@@ -50,6 +50,8 @@
 | [CODE_DOC_MAPPING.md](CODE_DOC_MAPPING.md) | 代码 ↔ 文档双向映射（差异自检底座） | 骨架已就绪 |
 | [AGENTS.md](AGENTS.md) | AI / 工程师须知（纯指针，规则正文在 `.trae/rules/`） | 已就绪 |
 | [audit-20261108-code-scan.md](audit-20261108-code-scan.md) | 最近一次静态扫描结论 | 历史快照 |
+| [bug-scan-report-20261209.md](bug-scan-report-20261209.md) | 2026-12-09 全项目 BUG 扫描与模块加固方案 | 当前快照（只读） |
+| [session-log/20261209-project-review.md](session-log/20261209-project-review.md) | 项目系统评审：架构、安全、数据、测试与技术债 | 本次评审 |
 
 ### 2.5 历史与冻结
 
