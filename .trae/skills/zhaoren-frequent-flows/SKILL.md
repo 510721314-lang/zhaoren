@@ -94,6 +94,8 @@ npm.cmd run verify:attest    # 秒级：核验上次全链绿的凭证（exitCod
   -d "上传描述文本"
 ```
 
+> **⚠️ `--project` 必须用仓库根 `C:\zhaoren`（2026-12-10 实证）**：误传 `C:\zhaoren\miniprogram`（代码子目录）会报 `Using AppID: undefined` + `请检查 project.config.json 是否存在及是否有效 (code 10)`——project.config.json 在仓库根（内含 miniprogramRoot 指向子目录）。
+
 ### 验证口径
 
 ```

@@ -58,6 +58,7 @@ find user_account：projection {openid,nickname,partner_credit_score}，
 
 - **禁止** PowerShell `>` 重定向二进制（会损坏 PNG）。
 - 截图显示 460×1024，实际 1080×2400，换算比例 ≈2.347：`实际x=显示x*2.347`。
+- **坐标必须现场校准，禁盲算（2026-12-10 实证）**：AppBrand 视口存在**动态 y 偏移**（实测一轮会话内出现过 y 方向偏移 209px：`实际y=显示y*2.347+209`），x 方向仍 ≈2.347。盲算 ×2.347 会导致 tap 落在错误元素上（如想点 tabBar 却触发上方卡片）。校准法：①先 tap 一个**已知显示坐标**的小元素，截图看实际触发了哪个元素；②由「预期显示坐标 vs 实际触发显示坐标」反推偏移量；③之后所有 tap 按修正公式换算；④HOME/am start/重进小程序后偏移可能变化，需重校准。
 - 列表会滚动/回弹，**每次点击前先截图重新定位**，不要复用旧坐标。
 - **连续截帧取证（抓"瞬间逐秒"类画面，2026-12-09 实证）**：宿主机 for 循环逐次 `adb shell screencap -p /sdcard/f_$i.png` + `Start-Sleep -Milliseconds 350`，60 帧约 21s；不要在设备 shell 内写 `$((i+1))`（会被 PowerShell 提前展开报 `unexpected operator`）。适用：静默求助倒计时逐秒、Toast 闪现、状态瞬时切换。拉帧用 `adb pull` 后逐帧 Read 读数字，不必分析全部帧。
 - **校验写法（2026-12-09 修正）**：截图/点击的前台校验必须 `dumpsys window | grep mCurrentFocus | grep -q 'com.tencent.mm.*AppBrand'`；**仅 `grep -q AppBrand` 会命中后台残留窗口**，实测前台为证券直播仍放行（误截误点）。
@@ -79,6 +80,7 @@ find user_account：projection {openid,nickname,partner_credit_score}，
 - 数字输入：输入后先 `keyevent 4` 收键盘，再点「确认」，否则会点到键盘。
 - Toast 抓取：点击后 **600–800ms** 内截图，晚了就消失。
 - `wx.showModal` 是系统弹窗，adb 可直接点（与 automator 不同）。
+- **custom-tab-bar 独立渲染层 tap 无效（2026-12-10 实证）**：底部自定义 tabBar（含中央发布钮）是独立渲染层，`input tap` 注入事件只到达页面层——5 次实测全部穿透到下层页面卡片（想点「发布/切换 tab」却打开详情页）。tabBar 页切换与发布钮**需用户手动点击**或改走页面内跳转入口（如广场页引导卡）；`wx.showModal` 类系统弹窗不受影响。
 - **连点测试必须真并行**：串行 `input tap` 每次约 1.8s，不算「<0.5s 连点」；用一条 shell 内并发：
   `adb shell "input tap x y & input tap x y & input tap x y & wait"`。
 - **前台被抢**（股票/短视频/通话）时先用 `dumpsys window | grep mCurrentFocus` 判 `u0/u999`；恢复微信 = `am start -n com.tencent.mm/.ui.LauncherUI` → 双开选择器点「微信」(298,1973)；小程序入口用「发现→小程序→最近使用→体验版」。返回健用 `keyevent 4` 比点坐标稳。
