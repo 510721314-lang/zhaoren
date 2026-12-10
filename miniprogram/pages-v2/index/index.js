@@ -60,7 +60,7 @@ Page({
     loading: false,  // 不阻塞渲染: 首页先展示骨架, 数据返回后填充, 避免云函数超时导致白屏
     statusBarHeight: 20,
     city: '成都',
-    greeting: '你好',
+    // P3-66 批: 顶部问候语已删(原 greeting 字段/computeGreeting 一并移除)
     scenes: SCENES,
     filteredScenes: SCENES,   // 搜索关键词实时过滤后的场景
     primaryScenes: INITIAL_SPLIT.primary,   // 主宫格常驻场景(更多场景之外)
@@ -111,7 +111,7 @@ Page({
     this.__skipNextShow = true;
     try {
       const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-      this.setData({ statusBarHeight: info.statusBarHeight || 20, greeting: this.computeGreeting() });
+      this.setData({ statusBarHeight: info.statusBarHeight || 20 });
       // P3-65: 右上「城市+铃铛」避让微信胶囊(动态 margin; 取不到回退 0=原状)
       const rect = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect();
       if (rect && rect.left && info.windowWidth) {
@@ -120,16 +120,6 @@ Page({
     } catch (e) {}
     this.fetchUser();
     this.fetchSquare(true);   // S8: 冷启动允许先用 SWR 本地缓存秒开
-  },
-
-  // 按时段生成问候语(图2: 夜深了，需要什么帮忙？)
-  computeGreeting() {
-    const h = new Date().getHours();
-    if (h >= 23 || h < 5) return '夜深了';
-    if (h < 11) return '早上好';
-    if (h < 13) return '中午好';
-    if (h < 18) return '下午好';
-    return '晚上好';
   },
 
   fetchUser() {

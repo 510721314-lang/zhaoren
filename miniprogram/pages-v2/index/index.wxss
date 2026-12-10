@@ -20,15 +20,7 @@
   padding: 6rpx 24rpx 14rpx;
   gap: 16rpx;
 }
-.home__hello {
-  font-size: 40rpx;
-  font-weight: 700;
-  color: var(--text-1);
-  flex: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
+/* P3-66 批: 问候语已删——城市升级为导航行左侧主体, 铃铛居右 */
 .home__nav-right {
   display: flex;
   align-items: center;
@@ -36,8 +28,9 @@
   flex-shrink: 0;
 }
 .home__city {
-  font-size: var(--font-md);
-  color: var(--text-3);
+  font-size: 34rpx;
+  font-weight: 600;
+  color: var(--text-1);
   display: flex;
   align-items: center;
 }
