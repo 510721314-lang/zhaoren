@@ -1,6 +1,6 @@
 <view class="v2 pub">
   <nav-bar title="{{navTitle}}" bg="var(--bg-card)">
-    <view slot="right" class="pub__draft-entry" wx:if="{{draftCount > 0}}" data-count="{{draftCount}}" bindtap="openDraftBox" hover-class="btn-press">
+    <view slot="right" class="pub__draft-entry" style="margin-right:{{draftEntryMargin || 0}}px" wx:if="{{draftCount > 0}}" data-count="{{draftCount}}" bindtap="openDraftBox" hover-class="btn-press">
       📋草稿箱({{draftCount}})
     </view>
   </nav-bar>
