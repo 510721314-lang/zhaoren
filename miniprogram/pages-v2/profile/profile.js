@@ -483,11 +483,12 @@ Page({
       fail: () => wx.showToast({ title: '弹窗加载失败', icon: 'none' }),
       success: (res) => {
         if (!res.confirm && !res.cancel) return;
-        require('../../utils/free-sos.js').startFreeSos('profile');
+        const p = require('../../utils/free-sos.js').startFreeSos('profile');
         if (res.confirm) {
           wx.makePhoneCall({ phoneNumber: '110', fail: () => wx.showToast({ title: '请手动拨打110', icon: 'none' }) });
         } else {
-          wx.showToast({ title: '已通知客服', icon: 'success' });
+          // P3-63: 成功安抚 toast 等异步结果后弹, 避免覆盖失败时的服务端透传文案（内部成功/解除已有各自 toast, 此处仅补 reported 成功分支）
+          p.then((r) => { if (r && r.ok && r.action === 'reported') wx.showToast({ title: '已通知客服', icon: 'success' }); });
         }
       }
     });
