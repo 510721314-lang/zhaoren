@@ -117,8 +117,10 @@
 }
 .home__bell-badge {
   position: absolute;
-  top: -6rpx;
-  right: -10rpx;
+  /* P3-65: 徽标与铃铛图标分离——外移出铃铛主体并加描边, 避免数量信息压在图标上 */
+  top: -16rpx;
+  right: -16rpx;
+  border: 2rpx solid #ffffff;
   background: var(--func-danger);
   color: var(--text-invert);
   font-size: var(--font-xs);
