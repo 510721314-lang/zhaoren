@@ -206,6 +206,8 @@ module.exports = function(arr){
     <view class="pf__link" bindtap="onFreeSos">
       <text class="pf__link-ic">🚨</text>
       <text class="pf__link-name">紧急求助</text>
+      <!-- P3-66: 求助解除两态按钮(激活=红底突出可点 / 未激活=灰色禁用), catchtap 防触发行的上报流程 -->
+      <view class="pf__sos-resolve {{freeSosActive ? 'is-active' : ''}}" catchtap="onResolveSos">求助解除</view>
       <text class="pf__link-arrow">›</text>
     </view>
   </view>

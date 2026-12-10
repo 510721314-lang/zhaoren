@@ -309,6 +309,20 @@
   font-size: var(--font-xs);
   color: var(--text-4);
 }
+/* P3-66: 求助解除两态按钮(active=红底突出可点 / 默认=灰色禁用) */
+.pf__sos-resolve {
+  margin-right: 16rpx;
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  font-size: var(--font-sm);
+  background: var(--bg-segment);
+  color: var(--text-disabled);
+}
+.pf__sos-resolve.is-active {
+  background: var(--func-danger);
+  color: #ffffff;
+}
+
 .pf__card-sub-title {
   margin-top: 16rpx;
   padding-top: 16rpx;

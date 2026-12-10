@@ -46,4 +46,19 @@ function startFreeSos(source) {
   }).catch(function () { toast('网络异常, 请直接拨打110'); return { ok: false }; });
 }
 
-module.exports = { startFreeSos };
+// P3-66: 静默查询当前是否有进行中的自由求助(供 profile「求助解除」两态按钮渲染, 不弹任何 toast)
+function getFreeSosStatus() {
+  return callCloud('safety-report', { action: 'free_sos_status' }).then(function (r) {
+    return { ok: !!r.ok, active: !!(r.ok && r.data && r.data.active), report_id: (r.data && r.data.report_id) || '' };
+  }).catch(function () { return { ok: false, active: false, report_id: '' }; });
+}
+
+// P3-66: 解除指定求助(供 profile「求助解除」按钮; 二次确认由调用方完成, 本函数只负责解除+结果 toast)
+function resolveFreeSos(reportId) {
+  return callCloud('safety-report', { action: 'free_sos_resolve', report_id: reportId }).then(function (x) {
+    toast(x.ok ? '已解除求助' : (x.msg || '解除失败'));
+    return { ok: !!x.ok };
+  }).catch(function () { toast('网络异常,解除失败'); return { ok: false }; });
+}
+
+module.exports = { startFreeSos, getFreeSosStatus, resolveFreeSos };

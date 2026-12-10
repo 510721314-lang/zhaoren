@@ -123,6 +123,8 @@ Page({
   onShow() {
     // 2026-11-25 B+: 耍伴高频停留页每次显示查一次「被选定」强制弹窗(不做定时轮询, 省用量)
     try { require('../../utils/select-confirmed-alert.js').checkOnce(); } catch (e) { console.warn('[select-alert] profile onShow 检查失败', e && e.message); }
+    // P3-66: 「求助解除」两态按钮——每次 onShow 刷新是否处于求助进行中
+    this.refreshFreeSosStatus();
     this.setData({ isRedline: redline.isInRedline() });
     try {
       this.setData({ isGuest: !require('../../utils/bootstrap.js').isLoggedIn() });
@@ -490,6 +492,32 @@ Page({
           // P3-63: 成功安抚 toast 等异步结果后弹, 避免覆盖失败时的服务端透传文案（内部成功/解除已有各自 toast, 此处仅补 reported 成功分支）
           p.then((r) => { if (r && r.ok && r.action === 'reported') wx.showToast({ title: '已通知客服', icon: 'success' }); });
         }
+      }
+    });
+  },
+
+  // P3-66: 查询是否有进行中的自由求助(供「求助解除」两态按钮渲染, 静默失败保持灰色)
+  refreshFreeSosStatus() {
+    require('../../utils/free-sos.js').getFreeSosStatus().then((s) => {
+      this.setData({ freeSosActive: !!s.active, sosReportId: s.report_id || '' });
+    });
+  },
+
+  // P3-66: 「求助解除」按钮——active 时二次确认后解除并复位灰色; inactive 时直接 return(视觉禁用兜底)
+  onResolveSos() {
+    if (!this.data.freeSosActive) return;
+    wx.showModal({
+      title: '解除求助',
+      content: '确认解除当前进行中的求助？',
+      confirmText: '确认解除',
+      cancelText: '再想想',
+      confirmColor: '#fa5151',
+      fail: () => wx.showToast({ title: '弹窗加载失败', icon: 'none' }),
+      success: (r) => {
+        if (!r.confirm) return;
+        require('../../utils/free-sos.js').resolveFreeSos(this.data.sosReportId).then((x) => {
+          if (x.ok) this.setData({ freeSosActive: false, sosReportId: '' });
+        });
       }
     });
   },
