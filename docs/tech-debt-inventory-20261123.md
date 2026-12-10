@@ -14,14 +14,14 @@
 | verify 凭证（E-6.66） | `.verify-offline-status.json`（链尾生成、gitignored）；`npm run verify:attest` 链外校验 exitCode=0 / HEAD 一致 / 24h 内，不一致即 FAIL |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
-| 体验版 | **v1.6.48**（2026-12-10 上传，TOTAL 903.2KB（924,870B）/ 主包 705,738B < 2MB；承载 P3-54 v2（草稿箱入口移出胶囊行→页面区顶部横条）+ P3-63；上传时文档 HEAD `9ff9752c`；上一版 v1.6.47） | |
+| 体验版 | **v1.6.49**（2026-12-10 上传，TOTAL 903.4KB（925,086B）/ 主包 705,954B < 2MB；承载 P3-65（首页导航右上「城市+铃铛」动态 margin 避让胶囊，P3-54 同族）+ 此前 P3-54 v2/P3-63；上传时文档 HEAD `4aca7de4`；上一版 v1.6.48） | | |
 | 规则配额 | inject 19054B / 余量 402B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-12-09 §46 摘要补「宣称前跑 verify:attest」后余量 410→402B；2026-12-09 真机规则 §5 补 `mCurrentFocus` 严格校验写法（压缩后）；L0-HEADROOM 阈值 512B 未达，新增规则前须先下沉旧条） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。
 
 ---
 
-## 未闭合 4 项全貌（2026-12-10 P3-53/P3-64 定性关闭移闭环（adb 实验实证）；此前同日 P3-64 新增/P3-63 新增/P3-59 归档移闭环；此前同日 P3-61/P3-62 真机验收、P3-52 CDP 复验、P3-55/56/57 真机、OBS-01 均已关闭，见下方已闭环）
+## 未闭合 5 项全貌（2026-12-10 P3-65 新增（用户真机反馈首页右上遮挡，P3-54 同族）+ P3-53/P3-64 定性关闭移闭环；此前同日 P3-61/P3-62 真机验收、P3-52 CDP 复验、P3-55/56/57 真机、OBS-01 均已关闭，见下方已闭环）
 
 | # | 负债 | 分类 | 证据 | 影响 | 状态 | 触发条件 |
 |---|---|---|---|---|---|---|
@@ -29,6 +29,7 @@
 | **P3-54** | 发布页草稿箱入口被微信胶囊遮挡 | UI 布局 | vivo V2241HA 真机实锤 `docs/verification/p354-1-publish-top.png`（胶囊行遮挡）；**v1 修复（动态 margin 避让，v1.6.47）真机复验无效**——margin 生效后入口与居中标题物理重叠（p354-2-still-overlap.png，用户确认现象 A：标题右缘≈227px vs 入口需占≈179-279px，胶囊行空间不足属硬约束）；**v2 修复（2026-12-10，v1.6.48）**：入口移出 nav-bar 右 slot → 页面区顶部右对齐横条（publish.wxml L2-9 + wxss pub__draft-row + js 回退 margin 逻辑），3 文件约 22 行，verify:offline EXIT=0 | 草稿箱入口无法点 | 已修待真机（v1.6.48：发布页导航栏下方应见「📋 草稿箱(n) ›」右对齐横条，不碰胶囊不压标题） | vivo 类机型右上角 |
 | **P3-60** | dev/prod 共用单一 CloudBase 环境（`cloud1-d9gkefwcp5c777088`），测试写操作直落生产数据 | 架构/结构性（二期立项） | P7 §1–§3；专家评审 `docs/session-log/20261209-project-review.md` §3「重要结构性风险」；用户 2026-12-10 批准立项二期 | 测试身份误用、误调 seed/purge、误配置/误部署直接影响生产数据；`mock_openid` fail-closed 不消除共库运维风险 | 已立项二期（一期缓解=只读优先+写库四件套+dry-run+回读纪律）；二期实现环境隔离 | 任何测试写库/造数/清理/部署 |
 | **P3-63** | profile 自由求助「已通知客服」toast 先于异步上报结果弹出（失败时同样显示成功文案，误导） | UX 文案 | `pages-v2/profile/profile.js` L486-491（原 L486 fire-and-forget 调 startFreeSos + L490 立即 toast「已通知客服」，wx.showToast 单例覆盖内部真实结果 toast）；2026-12-10 云端核验会话发现（P3-62 真机验收观察②） | 上报失败/冷却拒绝时用户看到「已通知客服」成功文案，误判上报成功 | 已修（改为 `p.then(r => r.ok && r.action==='reported')` 后才弹安抚 toast；失败/解除走 free-sos.js 内部透传 toast；node --check EXIT=0；**随 v1.6.47 已上传**，真机验收：断网点仅上报应显透传文案而非「已通知客服」） | profile 页点「紧急求助」选仅上报后 |
+| **P3-65** | 首页导航右上「城市+铃铛(未读徽标)」与微信胶囊重叠（P3-54 同族） | UI 布局 | `pages-v2/index/index.wxml` L2-12（自绘导航行 padding-top=statusBarHeight+6 与胶囊同带；右侧元素组 right 对齐无避让）；用户 2026-12-10 真机反馈；此前 D5 实验「点胶囊位置弹不出菜单」实为该悬浮件占位佐证；2026-12-10 已修：index.js onLoad 动态 getMenuButtonBoundingClientRect 算 navRightMargin（winWidth-rect.left-2，取不到回退 0）+ wxml 注入 style，2 文件约 9 行；首页问候语左对齐无居中标题冲突，margin 路线可行（与 P3-54 v1 失败场景的本质区别）；随 v1.6.49 上传 | 城市切换/铃铛(55 徽标)点击区被胶囊压住不可点 | 已修待真机（v1.6.49 首页右上角视觉确认） | 全机型右上角 |
 
 ## 已闭环（保留索引，禁重开，2026-12-06 台账清理）
 
