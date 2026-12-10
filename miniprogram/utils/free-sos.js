@@ -39,7 +39,7 @@ function startFreeSos(source) {
       });
     }
     return callCloud('safety-report', { action: 'free_sos', source: src }).then(function (x) {
-      if (!x.ok) { toast('上报失败, 请直接拨打110'); return { ok: false, action: 'reported' }; }
+      if (!x.ok) { toast(x.msg || '上报失败, 请直接拨打110'); return { ok: false, action: 'reported' }; } // P3-62: 透传服务端原因(如冷却「求助刚解除,请10分钟后再试」), 缺失回落原固定文案
       wx.showToast({ title: '已上报平台安全中心', icon: 'none', duration: 2500 });
       return { ok: true, action: 'reported' };
     }).catch(function () { toast('网络异常, 请直接拨打110'); return { ok: false, action: 'reported' }; });
