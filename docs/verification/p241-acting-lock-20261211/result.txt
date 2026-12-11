@@ -1,0 +1,16 @@
+#241 写操作互斥（弹窗/请求在途）- 模拟器动态取证（2026-12-11）
+环境：DevTools 模拟器（登录 A，prod 云环境），order-detail W7（S2，A=user）
+方法：wx.cloud.callFunction 注入「cancel_request 永不结算」保留在途窗口
+
+## 运行输出（逐字）
+PASS #241 夹具单可发起取消申请
+PASS #241 点「申请取消」弹出确认弹窗 :: modalN=1
+PASS #241 请求在途 _acting=true :: {"acting":true}
+PASS #241 15s 轮询刷新不放锁 :: {"acting":true}
+PASS #241 在途期间第二个写操作被拦（无弹窗） :: modalN=0
+PASS #241 隐藏页面正常放锁 :: {"acting":false}
+PASS #241 结算/隐藏后第二个写操作恢复可用 :: modalN=1
+
+## 口径说明
+- 覆盖 REGISTRY #241 判据①②③的动态行为：在途期间第二写操作被 order-modal 入口静默拦截；startCountdown（轮询刷新路径）不放锁；onHide/离页走 clearTimers 放锁；放锁后恢复可用。
+- 真机弱网长在途窗口未单独取（模拟器注入在途窗口更稳定）；夹具 W7 未产生任何云写入（cancel_request 请求被拦截在客户端）。

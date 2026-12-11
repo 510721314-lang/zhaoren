@@ -1,0 +1,21 @@
+#245 / #247 账号态（游客/冻结/网络异常）- 模拟器动态取证（2026-12-11）
+环境：DevTools 模拟器（登录 A oLDJ73Yz…，prod 云环境）
+冻结方式：临时把 A 的 user_account.status 置 frozen，测后还原（回读 normal）
+
+## 运行输出（逐字）
+A baseline status="normal"
+PASS #245① 游客进我的静默（无登录失败提示） :: {"isGuest":true,"toast":[],"route":"pages-v2/profile/profile"}
+PASS #245③ 网络异常提示（网络异常/登录失败） :: ["网络异常,请检查网络"]
+freeze write status=0 readback=frozen
+PASS #245② 冻结号我的页展示真实冻结文案 :: ["账号已冻结"]
+PASS #247 冻结号附近地图 loading 正常关闭 :: {"loading":false,"route":"pages-v2/nearby-map/nearby-map","shareOn":false}
+PASS #247 冻结号附近地图无空引用报错 :: errs=[]
+restore write status=0 readback="normal"
+PASS #245/#247 账号状态已还原 :: baseline="normal" now="normal"
+
+## 方法
+- ①：peek_login 注入 found:false + 清本地 userInfo（模拟未登录访客），我的页 isGuest=true 且无「登录失败」toast。
+- ③：peek_login 注入 fail 回调（cloudCall 3 次尝试失败→ok:false），我的页 toast「网络异常,请检查网络」。
+- ②：user_account.status=frozen 后进我的页 → toast「账号已冻结」（user-login action_account.js L392）。
+- #247：冻结态进附近地图 → loading 正常关闭、shareOn=false、无 Cannot read property / TypeError。
+截图：f1-frozen-profile.png / f2-frozen-nearby-map.png

@@ -1,0 +1,16 @@
+#227 取消申请拒绝竞态 - 模拟器真实云调用取证（2026-12-11）
+环境：DevTools 模拟器（登录 A oLDJ73Yz…，prod 云环境），order-action 真实云函数
+夹具：X7/X8/X9/X10（S2 + 预置 cancel_request pending）；测后全部软删回读 0，B 信用分还原 795
+
+## 运行输出（逐字）
+PASS #227① 撤回后拒绝：提示状态已处理 :: ["无进行中的取消申请"]
+PASS #227① 订单不进 S10.5 且无 pre_dispute :: status=S2 cr=withdrawn
+PASS #227② 正常拒绝 → S10.5 + pre_dispute_status=S2 :: status=S10.5 pre=S2 cr=rejected
+PASS #227③ 同意取消 → S7 + 退款流水 1 条 :: status=S7 refundN=1 toast=["已同意,订单已取消退款"]
+creditLogs=1 bBefore={"score":795} bAfter={"score":790}
+PASS #227④ 撤回申请 → 订单保持 S2 + cancel_request=withdrawn + frozen 清除 :: status=S2 cr=withdrawn frozen=false toast=["已撤回"]
+PASS #227 夹具与连带数据已清理 + B 信用分还原 :: {"orders":0,"notify":0,"pay":0,"credit":0,"statusLog":0,"bScore":795}
+
+## 口径说明
+- ① 为台本「A 撤回 → B 立即点拒绝」的确定性复现：撤回先落库、页面/客户端仍持旧态点拒绝，服务端以「无进行中的取消申请」拒绝，不进 S10.5。
+- 预读→CAS 毫秒窗口内撤回的极端分支（stats.updated=0 → oa_status_conflict）不可稳定注入，由 cloudfunctions/_shared/order_action_cancel.test.js 单测守护（REGISTRY #227 依据列）。

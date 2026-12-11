@@ -1,0 +1,15 @@
+#240 发布页 AA 弹窗防连点 - 模拟器动态取证（2026-12-11）
+环境：DevTools 模拟器（登录 A，prod 云环境），publish 页真实 onPublish/confirmPublish 链路
+
+## 运行输出（逐字，第二轮修正观测钩子后）
+PASS #240 双击只弹 1 个 AA 弹窗 :: {"n":1,"lock":true}
+PASS #240 取消 AA 弹窗后锁复位 :: {"before":true,"after":false,"hasSuccess":true}
+PASS #240 取消后可再次触发弹窗 :: {"n":1,"title":"AA费用确认"}
+PASS #240 提交前双击仍只 1 弹窗 :: modalN=1
+afterConfirm={"route":"pages-v2/demand-detail/demand-detail","publishing":false,"toast":["发布成功"],...}
+P240 demands n=1 ids=["b10112376b1b8075001d877958f7c2c8"] nos=["DR2026121152b250f3c1e8e7de"]
+readback=0
+
+## 结论
+- 双击（同一 tick 连续两次 onPublish）只弹 1 个 AA 窗口；取消后 __publishLock 复位可再次弹窗；确认后只建 1 条需求并跳详情；夹具需求按 _id 软删回读 0。
+- 首轮 FAIL 为探针缺陷：前一脚本的 wx.showModal 包装残留在同一 JS 上下文，__lastModal 未取到 success；非被测代码问题。修正观测钩子（保留原生引用）后全 PASS。

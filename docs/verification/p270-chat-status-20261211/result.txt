@@ -1,0 +1,18 @@
+#270 聊天订单状态归一 - 模拟器 + 真机取证（2026-12-11）
+环境：DevTools 模拟器（A 登录，prod 云）+ Android 真机（同 A）
+夹具：C8(S3_6)/D8(S3_5) 订单 + 四确认 8/8 + 会话；测后全部软删回读 0
+
+## 模拟器（chat 页直开，status 归一断言）
+PASS #270 C7-S3_6 orderStatus 归一 :: got=S3_6 role=user
+PASS #270 C7-S3_6 无 S1 超时条/一键确认 :: limit=已解锁自由沟通|
+PASS #270 C7-S3_6 四确认清单不误显示 :: confList=false
+PASS #270 D7-S3_5 orderStatus 归一 :: got=S3_5 role=user
+PASS #270 D7-S3_5 无 S1 超时条/一键确认 :: limit=⚠ 四确认完成前仅可使用模板消息沟通|
+PASS #270 D7-S3_5 四确认清单不误显示 :: confList=false
+
+## 真机（消息 tab → 会话 → 聊天页）
+- 消息列表状态标签：C8「履约完毕确认中」(=S3.6)、D8「履约中断」(=S3.5)，均非「待确认」(S1)。
+- C8 聊天页：标题「松哥很忙 · 线上陪伴」、四确认 4/4 已确认、限制条「已解锁自由沟通」，无 S1 倒计时/一键确认。
+- D8 聊天页：同上（4/4、已解锁自由沟通）。
+截图：m1-msg-list-status-tags.png / m2-c8-s3_6-chat.png / m3-d8-s3_5-chat.png
+说明：当前聊天页无独立「状态文字条」，状态语义经消息列表标签 + 四确认/解锁态 + orderStatus 归一断言共同证明无 S1 误判。

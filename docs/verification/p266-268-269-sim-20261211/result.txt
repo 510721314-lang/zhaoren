@@ -1,0 +1,19 @@
+#266 / #268 / #269 逻辑层批次 - 模拟器动态取证（2026-12-11）
+环境：DevTools 模拟器（登录 A，prod 云环境），真实页面 + 真实云函数调用
+
+## #266 服务页 onShow 刷新（请求计数注入）
+PASS #266 首次进入只请求 1 次 :: calls=1 listLen=4
+PASS #266 返回后刷新（+1 次请求） :: calls=2
+方法：包装 wx.cloud.callFunction 统计 action=service_list；reLaunch 服务页（onLoad 1 次、onShow 首次跳过），navigateTo 协议页后 navigateBack → onShow 触发第 2 次。
+
+## #268 聊天页定时器清理（Console 捕获）
+PASS #268 聊天进出无卸载后 setData 红错 :: errs=[]
+方法：进入 W7 聊天页 → switchTab 首页（触发 onHide+onUnload）→ 再进聊天 → 再切走；捕获 console error 流，无「setData on unloaded page」/unloaded 类红错。
+
+## #269 工作台附近容错（fail 回调注入）
+PASS #269 轮询失败无未处理 Promise 拒绝 :: unhandled=0 cloudFailLogs=3
+PASS #269 失败后 fetching 复位（finally 生效） :: fetching=false
+PASS #269 失败不写坏列表（保持原值） :: listLen=0
+PASS #269 下一周期重试成功（fetching 复位且请求返回） :: listLen=0
+方法：注入 home-action:nearby 恒定 fail（cloudCall 3 次尝试全失败后按 ok:false 返回），无未处理拒绝、__nearbyFetching 由 finally 复位；撤掉注入后重试调用正常返回。
+注：nearby 列表为空因当前仅订单夹具、无 matching 需求，不影响本项判据（重试请求成功即达标）。

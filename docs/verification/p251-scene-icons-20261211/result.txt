@@ -1,0 +1,12 @@
+#251 耍伴入驻页场景图标 - 模拟器动态取证（2026-12-11）
+环境：DevTools 模拟器（登录 A，prod 云环境），reLaunch pages-v2/pkg-low/partner-apply/partner-apply
+
+## 运行输出（逐字）
+PASS #251 9 场景图标数据非空 :: n=9 icons=🏥,🛠️,🎡,🫂,🐾,🚄,💬,📚,🏋️
+PASS #251 9 图标 DOM 渲染非空白 :: domN=9 uniq=9 texts=🏥,🛠️,🎡,🫂,🐾,🚄,💬,📚,🏋️
+PASS #251② 场景选择切换正常（点击第1个场景 selected=true，再点 false）
+
+## 结论
+- P2-12 修复（s.emoji→s.icon）后 9 个场景图标全部渲染且互不重复；场景勾选交互不回归。
+- A 已是 approved 耍伴，入驻页顶部走「已入驻」横幅，但「可接场景」区块照常渲染（wxml 无身份门槛），故无需未入驻账号亦可验图标。
+截图：apply-9-icons.png
