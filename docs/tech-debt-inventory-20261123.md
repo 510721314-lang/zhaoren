@@ -14,7 +14,7 @@
 | verify 凭证（E-6.66） | `.verify-offline-status.json`（链尾生成、gitignored）；`npm run verify:attest` 链外校验 exitCode=0 / HEAD 一致 / 24h 内，不一致即 FAIL |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
-| 体验版 | **v1.6.53**（2026-12-11 上传，TOTAL 905.1KB（926,860B）/ 主包 707,568B < 2MB；承载 P3-67 附近可接首进骨架悬挂修复（`__loadToken` 初始化 + 过期分支复位 loading）；上传时 HEAD `4c166150`；上一版 v1.6.52） | | | | |
+| 体验版 | **v1.6.54**（2026-12-11 上传，TOTAL 919.2KB（941,243B）/ 主包 720,031B < 2MB；承载 P3-68 广场/附近「附近陪伴师」横滑模块（square→active_partners 零云端改动）；上传时 HEAD `140ad713`；上一版 v1.6.53） | | | | |
 | 规则配额 | inject 19054B / 余量 402B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-12-09 §46 摘要补「宣称前跑 verify:attest」后余量 410→402B；2026-12-09 真机规则 §5 补 `mCurrentFocus` 严格校验写法（压缩后）；L0-HEADROOM 阈值 512B 未达，新增规则前须先下沉旧条） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。
@@ -27,7 +27,7 @@
 |---|---|---|---|---|---|---|
 | **P3-46** | 「支付提醒」订阅链仅 Android 单端真机验证 | 真机补验 | REGISTRY #171 | iOS 锁屏通知/点击路由未实证 | 环境阻塞（无 iOS 设备；云端发送成功≠iOS 展示） | **人工验收单就绪**（2026-12-10：`docs/runbooks/ios-device-acceptance.md` 四项含拍摄凭证/编辑资料/P3-58，持 iOS 设备者照单执行回填） | 待 iOS 测试设备执行验收单 |
 | **P3-60** | dev/prod 共用单一 CloudBase 环境（`cloud1-d9gkefwcp5c777088`），测试写操作直落生产数据 | 架构/结构性（二期立项） | P7 §1–§3；专家评审 `docs/session-log/20261209-project-review.md` §3「重要结构性风险」；用户 2026-12-10 批准立项二期 | 测试身份误用、误调 seed/purge、误配置/误部署直接影响生产数据；`mock_openid` fail-closed 不消除共库运维风险 | 已立项二期；**阶段1 设计定稿**（2026-12-10：`docs/specs/env-isolation-spec.md`——envList local 覆盖机制/21 函数双部署+SHA 双回读/触发器配额双倍风险/admin_config 克隆单向/迁移 8 步）；**下一步=阶段2 用户创建 dev 环境（计费决策，AI 不代操作）**；一期缓解=只读优先+写库四件套+dry-run+回读纪律 | 任何测试写库/造数/清理/部署 |
-| **P3-68** | 广场/附近页耍伴头像展示（新功能立项） | 产品新功能（方案待批准） | 用户 2026-12-11 指令「广场/附近耍伴头像立项为新功能」；现状：广场 `square.wxml` 与附近可接 `nearby-list.wxml` 均渲染需求卡（demand-card，无头像字段），partner-card 全仓仅用于需求详情「推荐耍伴」 | 用户期望广场/附近可见耍伴头像，当前两页无该展示 | 已立项；推荐方案=复用首页「人气陪伴师」同源（`home-action feed → active_partners` 含 avatar，零云端改动）在两页顶部加横滑模块；待用户批准方案后落笔 | 广场/附近页面改版 |
+| **P3-68** | 广场/附近页耍伴头像展示（新功能） | 产品新功能（已实现，待真机验收） | 用户 2026-12-11 确认方案（两页都加+标题「附近陪伴师」）；实现 commit `140ad713`：广场页从既有 square 响应提取 `active_partners`（零额外调用）、附近页 `square limit:1` 轻调用；横滑卡=头像+昵称+信用分，头像走 image 属性位（check-avatar-binding 门禁 0 违规），无头像 👤 兜底；点击进耍伴详情 | 广场/附近现可见耍伴头像（用户诉求达成） | **已实现**（模拟器 8/8 PASS：两页模块渲染/点击跳详情/无红错；verify:offline EXIT=0）；体验版 v1.6.54 已上传；**待用户真机验收后关闭** | 广场/附近页面 |
 
 ## 已闭环（保留索引，禁重开，2026-12-06 台账清理）
 
