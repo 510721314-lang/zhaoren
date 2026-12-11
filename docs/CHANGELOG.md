@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-11 | **fix：耍伴详情头像溢出撑爆头部卡**——根因 `partner-detail.wxss` 全文无 `.pd__avatar-img` 规则（image 回退默认 320×240、被 flex 挤压成窄高形）且 `.pd__avatar` 无 overflow:hidden，竖版海报头像溢出压到场景标签区（用户截图实证）；修复=容器加裁剪 + 图片宽高 100% 锁死（对齐 v1.6.52 msg__/pcard__/ev__avatar-img 同款修法，补齐批次漏项；纯 CSS，WXML/JS 零改动） | 耍伴详情页头部展示层 | verify:offline EXIT=0；check:avatar 0 违规；模拟器 4/4 PASS（容器 60×60、图片锁死 62×62）；待真机 |
 | 2026-12-11 | **feat(P3-68)：广场/附近可接新增「附近陪伴师」横滑模块**（commit `140ad713`，体验版 v1.6.54，TOTAL 919.2KB / main 703.2KB）——数据复用首页人气陪伴师同源 `square→active_partners` 前10（**零云端改动**；广场页直接从既有 fetchSquare 响应提取零额外调用，附近页 `square limit:1` 轻调用）；卡片=头像+昵称+信用分，头像走 image 属性位（遵守 check-avatar-binding 门禁），无头像 👤 兜底；点击进耍伴详情（partnerOpenid）；已上传 v1.6.54 并登记 deploy-log | 广场页、附近可接页（纯展示新增，不动需求卡链路） | verify:offline EXIT=0；check:avatar 0 违规；模拟器 8/8 PASS；待真机验收 |
 | 2026-12-11 | **verified：P3-67 真机验收通过关闭**（v1.6.53 首进「附近可接」≤3s 出列表，用户确认测试通过）；REGISTRY #304 状态转已验证；nearby-list.js 已加 @VERIFIED 2026-12-11 标记；P3-68 广场/附近耍伴头像新功能出方案（复用 feed→active_partners，待批准） | nearby-list（P3-67 修复验证收口） | 真机通过；tech-debt 未闭合 4→3 |
 | 2026-12-11 | **fix(P3-67)：附近可接首进永久骨架屏**（commit `4c166150`，体验版 v1.6.53）——根因 `nearby-list.js:53/56`：`__loadToken` 未初始化，首屏响应 `token=0` 与 `undefined` 比较恒不等被判过期丢弃且不复位 `loading`；修复=onLoad 初始化 `__loadToken=0` + 过期分支兜底 `setData({loading:false})`；模拟器验证首进 3 轮均 ~1s loaded、下拉刷新/返回刷新正常、无 Console 红错；已上传 v1.6.53（TOTAL 905.1KB / main 691.0KB）；P3-68 广场/附近耍伴头像新功能已立项 | 附近可接列表（REGISTRY #4）、首页「更多」入口 | 模拟器 6/6 PASS；真机待复验 |
