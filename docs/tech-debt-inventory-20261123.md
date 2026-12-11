@@ -21,12 +21,13 @@
 
 ---
 
-## 未闭合 2 项全貌（2026-12-10 P3-54/P3-63/P3-65/P3-66 四项真机验收通过移闭环（用户确认「测试通过」）；此前同日 P3-53/P3-64 定性关闭、P3-65/P3-66/P3-54/P3-63 修复批次+ P3-53/P3-64 定性关闭移闭环；此前同日 P3-61/P3-62 真机验收、P3-52 CDP 复验、P3-55/56/57 真机、OBS-01 均已关闭，见下方已闭环）
+## 未闭合 3 项全貌（2026-12-11 P3-67 立项：附近可接首进骨架悬挂；2026-12-10 P3-54/P3-63/P3-65/P3-66 四项真机验收通过移闭环（用户确认「测试通过」）；此前同日 P3-53/P3-64 定性关闭、P3-65/P3-66/P3-54/P3-63 修复批次+ P3-53/P3-64 定性关闭移闭环；此前同日 P3-61/P3-62 真机验收、P3-52 CDP 复验、P3-55/56/57 真机、OBS-01 均已关闭，见下方已闭环）
 
 | # | 负债 | 分类 | 证据 | 影响 | 状态 | 触发条件 |
 |---|---|---|---|---|---|---|
 | **P3-46** | 「支付提醒」订阅链仅 Android 单端真机验证 | 真机补验 | REGISTRY #171 | iOS 锁屏通知/点击路由未实证 | 环境阻塞（无 iOS 设备；云端发送成功≠iOS 展示） | **人工验收单就绪**（2026-12-10：`docs/runbooks/ios-device-acceptance.md` 四项含拍摄凭证/编辑资料/P3-58，持 iOS 设备者照单执行回填） | 待 iOS 测试设备执行验收单 |
 | **P3-60** | dev/prod 共用单一 CloudBase 环境（`cloud1-d9gkefwcp5c777088`），测试写操作直落生产数据 | 架构/结构性（二期立项） | P7 §1–§3；专家评审 `docs/session-log/20261209-project-review.md` §3「重要结构性风险」；用户 2026-12-10 批准立项二期 | 测试身份误用、误调 seed/purge、误配置/误部署直接影响生产数据；`mock_openid` fail-closed 不消除共库运维风险 | 已立项二期；**阶段1 设计定稿**（2026-12-10：`docs/specs/env-isolation-spec.md`——envList local 覆盖机制/21 函数双部署+SHA 双回读/触发器配额双倍风险/admin_config 克隆单向/迁移 8 步）；**下一步=阶段2 用户创建 dev 环境（计费决策，AI 不代操作）**；一期缓解=只读优先+写库四件套+dry-run+回读纪律 | 任何测试写库/造数/清理/部署 |
+| **P3-67** | 附近可接页首进永久骨架屏（`__loadToken` 未初始化 → 首屏响应被判过期丢弃且 loading 不复位） | 前端逻辑 bug（已定性，待批准修复） | 2026-12-11 模拟器实证三连：①干净复测首进 loaded=false/loading=true（66–90s，3 轮）；②app.cloudCall 注入观测：云调用 **1.7s 成功结算 ok:true**，页面仍未更新；③`__loadToken=undefined`，仅补 `__loadToken=0` 后手动重拉即 loaded=true/page=1。真机 v1.6.52 复现 2 次（首页「更多」/广场入口），下拉刷新可恢复。证据 docs/verification/avatar-font-fix-20261211/obs-nearby-list-skeleton-hang.png | 首进「附近可接」永久骨架（loading 无法自愈），仅下拉刷新恢复；影响 REGISTRY #4 附近列表与首页「更多」入口 | 根因 `miniprogram/pages-v2/nearby-list/nearby-list.js:53`（`token = this.__loadToken || 0` = 0）与 `:56`（`token !== this.__loadToken` → `0 !== undefined` 恒真 → return 丢弃结果，且该早退分支不复位 `loading`）；复位路径 resetLoadMore 会先自增 token 故不触发；**修复方案=onLoad 初始化 `this.__loadToken = 0`（1 行）+ 丢弃分支兜底复位 loading；待用户批准后落笔** | 首次进入「附近可接」页 |
 
 ## 已闭环（保留索引，禁重开，2026-12-06 台账清理）
 
