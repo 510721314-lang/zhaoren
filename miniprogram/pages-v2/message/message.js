@@ -89,7 +89,7 @@ Page({
       this.setData({
         entries: Object.assign({}, this.data.entries, {
           system: {
-            avatar: '🔔',
+            avatar_icon: '🔔',
             counterpart: '系统通知',
             last_msg: latest ? (latest.title || latest.body || '') : '暂无新通知',
             last_msg_at: latest ? this.formatTime(latest.created_at) : '',

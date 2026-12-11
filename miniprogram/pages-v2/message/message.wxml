@@ -23,7 +23,8 @@ module.exports = { getIcon: getIcon };
   <!-- M2 固定入口 -->
   <view class="msg__entries">
     <view class="msg__entry" bindtap="onSystemTap" wx:if="{{entries.system}}">
-      <view class="msg__entry-avatar">{{entries.system.avatar}}
+      <!-- 2026-12-11 头像只走 emoji 文本字段 avatar_icon；照片头像禁止文本渲染 -->
+      <view class="msg__entry-avatar">{{entries.system.avatar_icon}}
         <text class="msg__badge" wx:if="{{entries.system.unread_count}}">{{entries.system.unread_count}}</text>
       </view>
       <view class="msg__entry-main">
@@ -61,7 +62,11 @@ module.exports = { getIcon: getIcon };
         data-id="{{item._id}}"
         bindtap="onCardTap"
       >
-        <view class="msg__avatar">{{item.avatar || sceneIcon.getIcon(item.sceneName)}}</view>
+        <!-- 2026-12-11 修字号爆版: 照片头像(cloud:// fileID)必须走 image, 禁止当文本渲染; 无头像回退场景 emoji -->
+        <view class="msg__avatar">
+          <image wx:if="{{item.avatar}}" class="msg__avatar-img" src="{{item.avatar}}" mode="aspectFill" />
+          <block wx:else>{{sceneIcon.getIcon(item.sceneName)}}</block>
+        </view>
         <view class="msg__main">
           <view class="msg__row1">
             <text class="msg__name">{{item.displayTitle}}</text>

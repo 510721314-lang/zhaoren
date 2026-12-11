@@ -19,6 +19,13 @@
   justify-content: center;
   font-size: var(--font-display-lg);
   flex-shrink: 0;
+  overflow: hidden;
+}
+/* 2026-12-11 照片头像走 image 填充圆框（cloud:// fileID 禁止文本渲染） */
+.pcard__avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
 }
 .pcard__info {
   flex: 1;

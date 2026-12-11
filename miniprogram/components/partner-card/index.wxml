@@ -1,6 +1,9 @@
 <view class="pcard" bindtap="onCard">
   <view class="pcard__top">
-    <view class="pcard__avatar">{{normalized.avatar}}</view>
+    <view class="pcard__avatar">
+      <!-- 2026-12-11 同消息页事故: cloud:// fileID 头像必须走 image, 禁止文本渲染 -->
+      <image wx:if="{{normalized.avatar}}" class="pcard__avatar-img" src="{{normalized.avatar}}" mode="aspectFill" />
+    </view>
     <view class="pcard__info">
       <view class="pcard__name-line">
         <text class="pcard__name">{{normalized.nickname}}</text>

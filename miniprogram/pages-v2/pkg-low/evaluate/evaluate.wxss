@@ -6,6 +6,8 @@
 
 .ev__summary { display: flex; justify-content: space-between; align-items: center; }
 .ev__summary-avatar { font-size: var(--font-display-xxl); }
+/* 2026-12-11 照片头像走 image（cloud:// fileID 禁止文本渲染） */
+.ev__summary-avatar-img { width: 88rpx; height: 88rpx; border-radius: 50%; flex-shrink: 0; }
 .ev__summary-title { font-size: var(--font-lg); font-weight: 600; color: var(--text-1); }
 .ev__summary-meta { margin-top: 8rpx; font-size: var(--font-sm); color: var(--text-3); }
 

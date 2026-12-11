@@ -17,7 +17,7 @@
           <view class="ev__summary-title">{{order.partner_name}}</view>
           <view class="ev__summary-meta">{{scene.name}} · {{order.service_date}}</view>
         </view>
-        <view class="ev__summary-avatar">{{order.partner_avatar}}</view>
+        <image wx:if="{{order.partner_avatar}}" class="ev__summary-avatar-img" src="{{order.partner_avatar}}" mode="aspectFill" />
       </view>
     </view>
 

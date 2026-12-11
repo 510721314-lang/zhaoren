@@ -47,6 +47,13 @@
   justify-content: center;
   font-size: var(--font-display);
   flex-shrink: 0;
+  overflow: hidden;
+}
+/* 照片头像（cloud:// fileID 或 https）走 image 填充圆框，防止长串文本撑爆字号 */
+.msg__avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
 }
 .msg__badge {
   position: absolute;
