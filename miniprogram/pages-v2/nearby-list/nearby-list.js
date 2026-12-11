@@ -20,6 +20,8 @@ Page({
   },
 
   onLoad() {
+    // P3-67: token 必须初始化，否则首屏响应回来时 `0 !== undefined` 恒真，被误判为过期请求丢弃 → 骨架屏永久悬挂
+    this.__loadToken = 0;
     // onLoad 已拉首屏, 首次 onShow 跳过避免双拉
     this.__skipNextShow = true;
     this.loadMore();
@@ -53,7 +55,11 @@ Page({
     const token = this.__loadToken || 0;
     const page = this.data.page + 1;
     callCloud('home-action', { action: 'nearby', page, page_size: this.data.pageSize }).then((r) => {
-      if (token !== this.__loadToken) return; // 过期请求丢弃(刷新版本号变更), 不覆盖新结果
+      if (token !== this.__loadToken) {
+        // P3-67: 过期请求丢弃时兜底复位 loading，防止任何 token 竞态导致骨架屏悬挂
+        this.setData({ loading: false });
+        return;
+      }
       if (r.ok && r.data) {
         const list = (this.data.list || []).concat(r.data.list || []);
         this.setData({
