@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-11 | **feat(P3-69)：新增悬空类门禁 `check-dangling-wxss-class.js`**（用户批准立项并当日闭环）——WXML class/hover-class 引用必须在 wxss / JS '.foo' 选择器 / externalClasses 中有定义，杜绝 pd__avatar-img 型「引用了不存在的 CSS 类」事故复发；解析三分法（静态 token / 三元结果侧字面量必查，数据绑定+动态前缀豁免）；存量基线 `dangling-class-baseline.json` 27 项禁新增（同 check-silent-catch 口径，`--update` 须 review）；check-gate-mounts 三同步（verify-only 21→22）+ verify/verify:offline 双挂 | 纯测试基础设施，不进小程序包体；门禁拦截面=全部 67 个 WXML | 种坏样例 FAIL 带行号→还原回绿；verify:offline EXIT=0（A/B 473） |
 | 2026-12-11 | **verified：耍伴详情头像溢出修复真机验收通过关闭**（v1.6.55 用户确认测试通过）；REGISTRY #306 状态转已验证；partner-detail.wxss 已加 @VERIFIED 2026-12-11 标记；至此 v1.6.52 头像约束批次（消息页/耍伴卡/评价页/耍伴详情四处）全部闭环 | 耍伴详情页头部展示层 | 真机通过；模拟器 4/4 PASS 前证 |
 | 2026-12-11 | **体验版上传 v1.6.55**（承载 `95e28e9e`）：耍伴详情头像溢出修复（partner-detail.wxss 补 `.pd__avatar-img` 规则 + `.pd__avatar` 容器 overflow:hidden，海报头像锁定 120rpx 圆内，补 v1.6.52 批次漏项）；DevTools CLI upload ✔ TOTAL **919.3KB**（941,312B / main 720,100B < 2MB）；已登记 deploy-log；tech-debt 头部体验版行同步 | 耍伴详情页头部展示层 | 上传前 verify:offline EXIT=0（attest head=8be57ec0）；模拟器 4/4 PASS；待真机：头像圆形不溢出；自动成为体验版 |
 | 2026-12-11 | **fix：耍伴详情头像溢出撑爆头部卡**——根因 `partner-detail.wxss` 全文无 `.pd__avatar-img` 规则（image 回退默认 320×240、被 flex 挤压成窄高形）且 `.pd__avatar` 无 overflow:hidden，竖版海报头像溢出压到场景标签区（用户截图实证）；修复=容器加裁剪 + 图片宽高 100% 锁死（对齐 v1.6.52 msg__/pcard__/ev__avatar-img 同款修法，补齐批次漏项；纯 CSS，WXML/JS 零改动） | 耍伴详情页头部展示层 | verify:offline EXIT=0；check:avatar 0 违规；模拟器 4/4 PASS（容器 60×60、图片锁死 62×62）；待真机 |
