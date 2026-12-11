@@ -14,7 +14,7 @@
 | verify 凭证（E-6.66） | `.verify-offline-status.json`（链尾生成、gitignored）；`npm run verify:attest` 链外校验 exitCode=0 / HEAD 一致 / 24h 内，不一致即 FAIL |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
-| 体验版 | **v1.6.51**（2026-12-10 上传，TOTAL 904.5KB（926,226B）/ 主包 707,094B < 2MB；承载首页顶部重排（删问候语，城市左+铃铛右，用户指令）+ 此前 P3-65 badge 分离/P3-66 求助解除两态/P3-54 v2/P3-63；上传时文档 HEAD `7bfb1eb4`；上一版 v1.6.50） | | | | |
+| 体验版 | **v1.6.52**（2026-12-11 上传，TOTAL 914.2KB（936,172B）/ 主包 714,960B < 2MB；承载头像字号爆版修复（消息页/需求详情推荐耍伴卡/评价页头像改 image 渲染）+ 新增 check-avatar-binding 防复发门禁（verify/verify:offline 双挂）；上传时 HEAD `fc66b611`；上一版 v1.6.51） | | | | |
 | 规则配额 | inject 19054B / 余量 402B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-12-09 §46 摘要补「宣称前跑 verify:attest」后余量 410→402B；2026-12-09 真机规则 §5 补 `mCurrentFocus` 严格校验写法（压缩后）；L0-HEADROOM 阈值 512B 未达，新增规则前须先下沉旧条） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。
