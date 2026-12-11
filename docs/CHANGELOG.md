@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-11 | **perf(配额治理第三批)+feat：轮询收尾 + 评价页头像点亮**——①order-poll 通知轮询 15s→30s、notices 通知列表页 30s→60s（chat.js 15s 刻意保留：11-11 R1 @VERIFIED 决策 + tick 驱动四确认窗口对齐，经用户「接受建议」叫停）；②order-action detail 投影补下发 `partner_avatar`（action_query.js +5 行，白名单 https:/cloud:// 口径，向后兼容）并**已部署回读 MATCH**（Nodejs16.13/256MB 未变）；前端轮询部分待 v1.6.57 上传，云函数部分即时生效 | 订单通知延迟 30s、消息中心 60s、评价页摘要头像（真机立即可看） | node --check 0；verify:offline EXIT=0（A/B 473）；zhaoren-audit 补课 Phase0/2 全绿；tcb 回读 SHA256 MATCH；待真机：评价页头像 + 通知延迟可接受 |
 | 2026-12-11 | **verified：P3-68 附近陪伴师真机验收通过关闭**（广场/附近两页模块展示+点卡进详情，用户确认「测试通过」）；REGISTRY #305 状态转已验证；square.js/nearby-list.js 已加 @VERIFIED 2026-12-11 标记；tech-debt 未闭合 3→2（P3-46/P3-60） | 广场页、附近可接页（纯展示新增） | 真机通过；模拟器 8/8 PASS 前证 |
 | 2026-12-11 | **体验版上传 v1.6.56**（承载 `5614c3a0`）：配额治理第二批轮询降频（需求详情接单感知 15s→30s + 首页角标节流 30s→60s）；DevTools CLI upload ✔ TOTAL **919.2KB**（941,311B / main 720,099B < 2MB）；已登记 deploy-log；tech-debt 头部体验版行同步 | 需求详情接单感知、首页角标（延迟上限翻倍） | 上传前 verify:offline EXIT=0（attest head=ecf04df3）；模拟器冒烟 3/3 PASS；待真机；自动成为体验版 |
 | 2026-12-11 | **perf(P3 配额治理第二批)：轮询再降频**——需求详情接单感知 15s→30s（demand-detail.js:164）、首页角标 peek_login 节流 30s→60s（index.js:144，通知页已读回退走 dirty 脏标记路径不受影响）；客服轮询核实已是 30s 无改动；两文件各 1 行常量 + 注释；候选下批（未立项）：order-poll 15s / chat 15s / notices 30s | 需求详情 S2 发布者接单感知（延迟上限 15→30s）、首页未读角标（滞后上限 30→60s） | node --check 0；模拟器冒烟 3/3 PASS（首页冷启正常+两常量生效）；verify:offline EXIT=0；待真机 v1.6.56（待上传） |
