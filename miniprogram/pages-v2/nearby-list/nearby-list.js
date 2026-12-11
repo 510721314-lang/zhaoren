@@ -31,6 +31,7 @@ Page({
   },
 
   // P3-68: 附近陪伴师横滑(与首页人气陪伴师同源 square→active_partners; limit:1 轻调用最小化需求负载); 失败仅降级隐藏模块
+  // @VERIFIED 2026-12-11 已真机验证：附近可接页模块展示/点卡进详情正常（v1.6.54 起多版在用，用户确认测试通过）
   fetchPartners() {
     callCloud('home-action', { action: 'square', limit: 1 }).then((r) => {
       if (r.ok && r.data) this.setData({ partners: (r.data.active_partners || []).slice(0, 10) });

@@ -93,6 +93,7 @@ Page({
       rawList: list,
       todayCount: list.filter((d) => d.status === 'matching').length,
       // P3-68: 附近陪伴师横滑——square 响应自带 active_partners(与首页人气陪伴师同源), 零额外云调用
+      // @VERIFIED 2026-12-11 已真机验证：广场页模块展示/点卡进详情正常（v1.6.54 起多版在用，用户确认测试通过）
       partners: ((data && data.active_partners) || []).slice(0, 10)
     });
     this.buildList();
