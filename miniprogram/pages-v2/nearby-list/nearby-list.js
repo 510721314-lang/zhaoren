@@ -6,6 +6,7 @@ const CONFIG = require('../../config/index.js');
 Page({
   data: {
     list: [],
+    partners: [],      // P3-68 附近陪伴师横滑(square→active_partners 前10, limit:1 轻调用)
     page: 0,           // 已加载到的页码
     pageSize: CONFIG.PAGING.nearbyLimit,
     hasMore: true,
@@ -26,6 +27,26 @@ Page({
     // onLoad 已拉首屏, 首次 onShow 跳过避免双拉
     this.__skipNextShow = true;
     this.loadMore();
+    this.fetchPartners();     // P3-68: 陪伴师模块与首屏列表并行, 失败不阻塞
+  },
+
+  // P3-68: 附近陪伴师横滑(与首页人气陪伴师同源 square→active_partners; limit:1 轻调用最小化需求负载); 失败仅降级隐藏模块
+  fetchPartners() {
+    callCloud('home-action', { action: 'square', limit: 1 }).then((r) => {
+      if (r.ok && r.data) this.setData({ partners: (r.data.active_partners || []).slice(0, 10) });
+    }).catch((e) => { console.warn('[nearby-list] 陪伴师模块加载失败', e && e.message); });
+  },
+
+  onPartnerTap(e) {
+    const openid = e.currentTarget.dataset.openid;
+    if (!openid) {
+      wx.showToast({ title: '耍伴数据异常', icon: 'none' });
+      return;
+    }
+    wx.navigateTo({
+      url: `/pages-v2/partner-detail/partner-detail?partnerOpenid=${openid}`,
+      fail: () => wx.showToast({ title: '耍伴详情打开失败', icon: 'none' })
+    });
   },
 
   onShow() {

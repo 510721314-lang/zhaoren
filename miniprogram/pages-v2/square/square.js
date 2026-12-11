@@ -21,6 +21,7 @@ Page({
     activeSort: 0,
     list: [],
     rawList: [],       // 云端原始需求列表
+    partners: [],      // P3-68 附近陪伴师横滑(取自 square 响应 active_partners 前10, 零额外云调用)
     todayCount: 0,
     onlinePartners: 8,
     isRedline: false,
@@ -90,7 +91,9 @@ Page({
     const list = (data && data.list) || [];
     this.setData({
       rawList: list,
-      todayCount: list.filter((d) => d.status === 'matching').length
+      todayCount: list.filter((d) => d.status === 'matching').length,
+      // P3-68: 附近陪伴师横滑——square 响应自带 active_partners(与首页人气陪伴师同源), 零额外云调用
+      partners: ((data && data.active_partners) || []).slice(0, 10)
     });
     this.buildList();
   },
@@ -145,6 +148,18 @@ Page({
         this.setData({ cards });
       }
     }).catch(() => { /* 活动拉取失败静默降级, 广场仍可用 */ });
+  },
+
+  onPartnerTap(e) {
+    const openid = e.currentTarget.dataset.openid;
+    if (!openid) {
+      wx.showToast({ title: '耍伴数据异常', icon: 'none' });
+      return;
+    }
+    wx.navigateTo({
+      url: `/pages-v2/partner-detail/partner-detail?partnerOpenid=${openid}`,
+      fail: () => wx.showToast({ title: '耍伴详情打开失败', icon: 'none' })
+    });
   },
 
   onActivityTap(e) {

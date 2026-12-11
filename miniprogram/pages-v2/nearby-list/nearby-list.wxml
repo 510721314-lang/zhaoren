@@ -6,6 +6,19 @@
     <text class="nlist__head-sub" wx:if="{{list.length > 0}}">已加载 {{list.length}} 条</text>
   </view>
 
+  <!-- P3-68 附近陪伴师横滑(复用 feed→active_partners; 头像遵守 avatar 约束: 只走 image 属性位) -->
+  <view class="ps" wx:if="{{partners.length > 0}}">
+    <view class="ps__title"><text class="ps__bar"></text>附近陪伴师</view>
+    <scroll-view scroll-x class="ps__scroll" enhanced show-scrollbar="{{false}}">
+      <view class="ps__item" wx:for="{{partners}}" wx:key="openid" data-openid="{{item.openid}}" bindtap="onPartnerTap">
+        <image wx:if="{{item.avatar}}" class="ps__avatar" src="{{item.avatar}}" mode="aspectFill" lazy-load></image>
+        <view wx:else class="ps__avatar ps__avatar--ph">👤</view>
+        <view class="ps__name">{{item.nickname}}</view>
+        <view class="ps__score" wx:if="{{item.partner_credit_score > 0}}">{{item.partner_credit_score}}分</view>
+      </view>
+    </scroll-view>
+  </view>
+
   <!-- 需求卡片 -->
   <view class="nlist__list" wx:if="{{loaded}}">
     <view class="fade-in-up" style="animation-delay:{{index * 0.04}}s;" wx:for="{{list}}" wx:key="_id">
