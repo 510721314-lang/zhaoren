@@ -24,6 +24,7 @@
   flex-shrink: 0;
   overflow: hidden;
 }
+/* @VERIFIED 2026-12-11 已真机验证：耍伴详情海报头像锁定 120rpx 圆内不溢出（体验版 v1.6.55，用户确认测试通过） */
 /* 头像图锁死在 120rpx 圆形容器内(对齐 v1.6.52 msg__/pcard__/ev__avatar-img 修法;
    此前 pd__avatar-img 无规则, image 回退默认 320x240 致海报图撑爆头部卡) */
 .pd__avatar-img {
