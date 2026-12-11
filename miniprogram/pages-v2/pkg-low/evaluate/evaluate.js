@@ -69,7 +69,10 @@ Page({
         start_time: d.start_time,
         duration_hours: d.duration_h,
         amount_fen: d.total_fen,
-        service_completed_at: d.service_completed_at || 0 // P2-11: 完成时间(ms), 用于算评价真实剩余
+        service_completed_at: d.service_completed_at || 0, // P2-11: 完成时间(ms), 用于算评价真实剩余
+        // 2026-12-11 #310: 摘要对方昵称+头像接线(wxml L17/L20 一直绑定此二字段, 此前从未映射→标题空白/头像恒缺)
+        partner_name: d.partner_nickname || '',
+        partner_avatar: d.partner_avatar || ''
       };
       this.setData({ order, scene, loading: false });
       this.startCountdown();
