@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-11 | **verified：P3-67 真机验收通过关闭**（v1.6.53 首进「附近可接」≤3s 出列表，用户确认测试通过）；REGISTRY #304 状态转已验证；nearby-list.js 已加 @VERIFIED 2026-12-11 标记；P3-68 广场/附近耍伴头像新功能出方案（复用 feed→active_partners，待批准） | nearby-list（P3-67 修复验证收口） | 真机通过；tech-debt 未闭合 4→3 |
 | 2026-12-11 | **fix(P3-67)：附近可接首进永久骨架屏**（commit `4c166150`，体验版 v1.6.53）——根因 `nearby-list.js:53/56`：`__loadToken` 未初始化，首屏响应 `token=0` 与 `undefined` 比较恒不等被判过期丢弃且不复位 `loading`；修复=onLoad 初始化 `__loadToken=0` + 过期分支兜底 `setData({loading:false})`；模拟器验证首进 3 轮均 ~1s loaded、下拉刷新/返回刷新正常、无 Console 红错；已上传 v1.6.53（TOTAL 905.1KB / main 691.0KB）；P3-68 广场/附近耍伴头像新功能已立项 | 附近可接列表（REGISTRY #4）、首页「更多」入口 | 模拟器 6/6 PASS；真机待复验 |
 | 2026-12-11 | **v1.6.52 真机回归（补充项）**：①消息页 PASS——全部会话头像=圆形照片、系统通知铃铛保留、无巨型/叠字；②需求详情「推荐耍伴」卡 PASS——横滑至「松哥很忙」卡，照片头像正常圆形渲染、卡片布局无爆版（blank 头像卡为空白圆，正常）；③评价页 PASS——S5 夹具单（TEST840710820E5）经「去评价」进入，页面布局正常无爆版；注：`order.partner_avatar` 服务端 detail 投影未下发（grep 零命中），故评价页摘要头像留空，属既有字段缺失非本次回归；④观察：附近可接页首进骨架悬挂再次复现（v1.6.52 真机两次），列入待立项观察；S5 夹具订单+会话已软删回读 0；证据 docs/verification/avatar-font-fix-20261211/real-*.png | 消息中心、需求详情推荐耍伴、评价页（纯展示层） | 真机三处 PASS；骨架悬挂为既有观察项 |
 | 2026-12-11 | **体验版上传 v1.6.52**（承载 `4e01e568`）：头像字号爆版修复（消息页/广场耍伴卡/评价页改 image 渲染）+ 新增 `check-avatar-binding.js` 防复发门禁（verify/verify:offline 双挂）；DevTools CLI upload ✔ TOTAL **914.2KB**（936,172B / main 714,960B < 2MB）；已登记 deploy-log；上传前 verify:offline EXIT=0 | 消息列表/广场耍伴卡/评价页头像展示层 | 待真机：三处照片头像正常显示、无超大字号；自动成为体验版 |
