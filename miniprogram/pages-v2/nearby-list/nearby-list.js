@@ -1,3 +1,4 @@
+// @VERIFIED 2026-12-11 已真机验证：附近可接首进 ≤3s 出列表，不再永久骨架（v1.6.53，P3-67 修复，用户确认测试通过）
 // 附近可接需求列表: 复用 home-action nearby(按发布时间倒序), 每页20条, 下拉刷新 + 触底加载更多
 const { callCloud } = require('../../utils/cloud.js');
 const CONFIG = require('../../config/index.js');
