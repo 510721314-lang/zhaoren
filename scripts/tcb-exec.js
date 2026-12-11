@@ -24,7 +24,7 @@ function findEnvId() {
   if (process.env.TCB_ENV_ID) return process.env.TCB_ENV_ID;
   try {
     const p = path.join(__dirname, '..', 'miniprogram', 'envList.js');
-    const m = fs.readFileSync(p, 'utf8').match(/CLOUD_ENV\s*:\s*'([^']+)'/);
+    const m = fs.readFileSync(p, 'utf8').match(/let CLOUD_ENV\s*=\s*'([^']+)'/);
     if (m) return m[1];
   } catch (e) {}
   return '';
