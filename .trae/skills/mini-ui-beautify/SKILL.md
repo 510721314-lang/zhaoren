@@ -23,3 +23,8 @@ description: 原生微信小程序存量项目UI美化——设计token收敛、
 - 点击区 ≥ 88rpx；颜色对比度满足 AA。
 - setData 只传变化字段，禁止整列重设。
 - 所有改动必须附：文件路径、改前/改后、需在开发者工具复检的项。
+
+## 头像/定尺寸图渲染走查（2026-12-11 v1.6.52→55 头像溢出批次实证）
+- **四要素模式**（缺一即布局失控风险）：①头像字段只走 `<image src>` 属性位，禁止渲染进文本节点（cloud:// fileID 可直接作 src）；②容器定死宽高 + border-radius + `overflow: hidden`；③img 设 `width/height: 100%`（不设则回退默认 320×240，被 flex 挤压成窄高形溢出）；④`mode="aspectFill"`。
+- **悬空类走查**：WXML 引用的 class 必须在对应 WXSS 有定义（实证：partner-detail 的 `pd__avatar-img` 在 wxss 全文无规则，海报头像撑爆头部卡）。静态扫描法：grep WXML 的 `class="..."` 标识符 → 逐个到同页 wxss 确认存在。check-avatar-binding 门禁只防文本渲染，**不防悬空类**。
+- **同族缺陷批次修复防漏项**：修同族 UI 缺陷（如某类头像位）禁止只修报障页——先全仓 grep 同类引用点（class 前缀/同字段）列清单逐个过，否则漏网页面真机才暴露（v1.6.52 修 3 处漏 partner-detail，v1.6.55 才补齐）。
