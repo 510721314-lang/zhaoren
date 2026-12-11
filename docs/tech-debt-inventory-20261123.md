@@ -14,20 +14,21 @@
 | verify 凭证（E-6.66） | `.verify-offline-status.json`（链尾生成、gitignored）；`npm run verify:attest` 链外校验 exitCode=0 / HEAD 一致 / 24h 内，不一致即 FAIL |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
-| 体验版 | **v1.6.52**（2026-12-11 上传，TOTAL 914.2KB（936,172B）/ 主包 714,960B < 2MB；承载头像字号爆版修复（消息页/需求详情推荐耍伴卡/评价页头像改 image 渲染）+ 新增 check-avatar-binding 防复发门禁（verify/verify:offline 双挂）；上传时 HEAD `fc66b611`；上一版 v1.6.51） | | | | |
+| 体验版 | **v1.6.53**（2026-12-11 上传，TOTAL 905.1KB（926,860B）/ 主包 707,568B < 2MB；承载 P3-67 附近可接首进骨架悬挂修复（`__loadToken` 初始化 + 过期分支复位 loading）；上传时 HEAD `4c166150`；上一版 v1.6.52） | | | | |
 | 规则配额 | inject 19054B / 余量 402B / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；2026-12-09 §46 摘要补「宣称前跑 verify:attest」后余量 410→402B；2026-12-09 真机规则 §5 补 `mCurrentFocus` 严格校验写法（压缩后）；L0-HEADROOM 阈值 512B 未达，新增规则前须先下沉旧条） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。
 
 ---
 
-## 未闭合 3 项全貌（2026-12-11 P3-67 立项：附近可接首进骨架悬挂；2026-12-10 P3-54/P3-63/P3-65/P3-66 四项真机验收通过移闭环（用户确认「测试通过」）；此前同日 P3-53/P3-64 定性关闭、P3-65/P3-66/P3-54/P3-63 修复批次+ P3-53/P3-64 定性关闭移闭环；此前同日 P3-61/P3-62 真机验收、P3-52 CDP 复验、P3-55/56/57 真机、OBS-01 均已关闭，见下方已闭环）
+## 未闭合 4 项全貌（2026-12-11 P3-68 新功能立项：广场/附近耍伴头像；P3-67 已修复待真机；2026-12-10 P3-54/P3-63/P3-65/P3-66 四项真机验收通过移闭环（用户确认「测试通过」）；此前同日 P3-53/P3-64 定性关闭、P3-65/P3-66/P3-54/P3-63 修复批次+ P3-53/P3-64 定性关闭移闭环；此前同日 P3-61/P3-62 真机验收、P3-52 CDP 复验、P3-55/56/57 真机、OBS-01 均已关闭，见下方已闭环）
 
 | # | 负债 | 分类 | 证据 | 影响 | 状态 | 触发条件 |
 |---|---|---|---|---|---|---|
 | **P3-46** | 「支付提醒」订阅链仅 Android 单端真机验证 | 真机补验 | REGISTRY #171 | iOS 锁屏通知/点击路由未实证 | 环境阻塞（无 iOS 设备；云端发送成功≠iOS 展示） | **人工验收单就绪**（2026-12-10：`docs/runbooks/ios-device-acceptance.md` 四项含拍摄凭证/编辑资料/P3-58，持 iOS 设备者照单执行回填） | 待 iOS 测试设备执行验收单 |
 | **P3-60** | dev/prod 共用单一 CloudBase 环境（`cloud1-d9gkefwcp5c777088`），测试写操作直落生产数据 | 架构/结构性（二期立项） | P7 §1–§3；专家评审 `docs/session-log/20261209-project-review.md` §3「重要结构性风险」；用户 2026-12-10 批准立项二期 | 测试身份误用、误调 seed/purge、误配置/误部署直接影响生产数据；`mock_openid` fail-closed 不消除共库运维风险 | 已立项二期；**阶段1 设计定稿**（2026-12-10：`docs/specs/env-isolation-spec.md`——envList local 覆盖机制/21 函数双部署+SHA 双回读/触发器配额双倍风险/admin_config 克隆单向/迁移 8 步）；**下一步=阶段2 用户创建 dev 环境（计费决策，AI 不代操作）**；一期缓解=只读优先+写库四件套+dry-run+回读纪律 | 任何测试写库/造数/清理/部署 |
-| **P3-67** | 附近可接页首进永久骨架屏（`__loadToken` 未初始化 → 首屏响应被判过期丢弃且 loading 不复位） | 前端逻辑 bug（已定性，待批准修复） | 2026-12-11 模拟器实证三连：①干净复测首进 loaded=false/loading=true（66–90s，3 轮）；②app.cloudCall 注入观测：云调用 **1.7s 成功结算 ok:true**，页面仍未更新；③`__loadToken=undefined`，仅补 `__loadToken=0` 后手动重拉即 loaded=true/page=1。真机 v1.6.52 复现 2 次（首页「更多」/广场入口），下拉刷新可恢复。证据 docs/verification/avatar-font-fix-20261211/obs-nearby-list-skeleton-hang.png | 首进「附近可接」永久骨架（loading 无法自愈），仅下拉刷新恢复；影响 REGISTRY #4 附近列表与首页「更多」入口 | 根因 `miniprogram/pages-v2/nearby-list/nearby-list.js:53`（`token = this.__loadToken || 0` = 0）与 `:56`（`token !== this.__loadToken` → `0 !== undefined` 恒真 → return 丢弃结果，且该早退分支不复位 `loading`）；复位路径 resetLoadMore 会先自增 token 故不触发；**修复方案=onLoad 初始化 `this.__loadToken = 0`（1 行）+ 丢弃分支兜底复位 loading；待用户批准后落笔** | 首次进入「附近可接」页 |
+| **P3-67** | 附近可接页首进永久骨架屏（`__loadToken` 未初始化 → 首屏响应被判过期丢弃且 loading 不复位） | 前端逻辑 bug（已修复，待真机复验关闭） | 2026-12-11 模拟器实证三连：①干净复测首进 loaded=false/loading=true（66–90s，3 轮）；②app.cloudCall 注入观测：云调用 **1.7s 成功结算 ok:true**，页面仍未更新；③`__loadToken=undefined`，仅补 `__loadToken=0` 后手动重拉即 loaded=true/page=1。真机 v1.6.52 复现 2 次（首页「更多」/广场入口），下拉刷新可恢复。证据 docs/verification/avatar-font-fix-20261211/obs-nearby-list-skeleton-hang.png | 首进「附近可接」永久骨架（loading 无法自愈），仅下拉刷新恢复；影响 REGISTRY #4 附近列表与首页「更多」入口 | **已修复**（commit `4c166150`）：onLoad 初始化 `__loadToken=0` + 过期分支兜底 `setData({loading:false})`；模拟器首进 3 轮均 ~1s loaded、下拉/返回刷新正常、无 Console 红错；体验版 v1.6.53 已上传；**待真机首进复验后关闭** | 首次进入「附近可接」页 |
+| **P3-68** | 广场/附近页耍伴头像展示（新功能立项） | 产品新功能（待需求细化） | 用户 2026-12-11 指令「广场/附近耍伴头像立项为新功能」；现状：广场 `square.wxml` 与附近可接 `nearby-list.wxml` 均渲染需求卡（demand-card，无头像字段），partner-card 全仓仅用于需求详情「推荐耍伴」 | 用户期望广场/附近可见耍伴头像，当前两页无该展示 | 已立项；待明确：①展示谁的头像（推荐耍伴/需求发布者）②落点（需求卡内联/独立推荐模块）③云端是否需下发 avatar 字段④无头像兜底样式 | 广场/附近页面改版 |
 
 ## 已闭环（保留索引，禁重开，2026-12-06 台账清理）
 
