@@ -5,7 +5,10 @@
 ## 前置条件
 
 - 三重备份：**git bundle**（代码层）+ **robocopy 热备**（代码层）+ **云端 DB 导出**（数据层），缺一不可
-- 所有备份产物一律落 **`C:\zhaoren-bak`**（硬约束）
+- 双根目录口径（2026-12-11 校正，取代旧「一律落 C:\zhaoren-bak」单根约束）：
+  - **节点备份**（bundle/热备/manual 数据层/资产/CHECKSUMS）→ `C:\zhaoren-bak`
+  - **计划任务日链**（full/incr/verify 产物与日志）→ `H:\zhaoren-bak`（2026-11-18 起）
+  - 密钥统一落 `H:\zhaoren-bak\KEY\`（admin-key / backup-enc-key；2026-12-11 校正 auto-backup.ps1 路径断链——密钥迁入 KEY 目录后脚本仍指 C:\ 致计划任务 12-01 起全 FAIL）
 - 备份脚本密钥：`-AdminKey` 参数或环境变量 **`AWK_KEY`**（backup.ps1/restore.ps1 兼容旧名 `ADMIN_WEB_KEY`）；云端 DB 导出走 admin-action `export_admin_config` / `export_collection`（需 X-Admin-Key）
 - 相关脚本（磁盘真实存在）：
   - `c:\zhaoren\.predeploy\manual-backup.ps1`（**L2+L3+L5+L6+L7 数据层正脚本**，必须用这个；2026-10-01 修复两处过时：export 需 confirm 二次确认、cli 探测旧机器路径；2026-10-09 实测 36 集合全导出 + 20 函数代码 + 32 索引台账；**2026-10-13 补 `complaint` → 37 集合**，与服务端 `EXPORT_COLLECTIONS` 白名单对齐）
@@ -47,8 +50,9 @@ robocopy c:\zhaoren "C:\zhaoren-bak\zhaoren_files_$(Get-Date -Format 'yyyyMMdd-H
 & 'c:\zhaoren\.predeploy\manual-backup.ps1' -AdminKey "<key>"
 ```
 
-- 产物：`C:\zhaoren-bak\zhaoren_backup_<yyyyMMdd-HHmm>\`（`admin_config/` + `db/` + `manifest.json`）
-- 33 个集合导出（以 `manifest.total_tables` 为准；项目全量口径写 34，差异 1 集合待复跑 manual-backup 时与 manifest 核对——`platform_event`/`audit_log`/`order_main`/`im_message` 等，空集合也导出为 0/0）
+- 产物：`C:\zhaoren-bak\zhaoren_backup_<yyyyMMdd-HHmm>\`（`admin_config/` + `db/` + `meta/` + `manifest.json`）
+- **39 个集合**（2026-12-09 manifest 实测口径，含 pay_transaction/settlement/admin_accounts/withdraw_lock/legal_doc/questions/exam_sessions/certificates/study_records/study_content/service_sop 等；空集合也导出为 0/0；服务端 `EXPORT_COLLECTIONS` 白名单为权威）
+- L6 口径（2026-11-18）：云函数代码下载走 **tcb CLI**（`tcb fn code download <fn> <dest> --env-id <env>`，API 密钥认证不依赖 DevTools 登录态），非 cli.bat
 
 ### 4. 异地备份（飞书云空间 lark-cli，可选但推荐）
 
@@ -89,6 +93,19 @@ powershell -ExecutionPolicy Bypass -File c:\zhaoren\.predeploy\restore.ps1 -Back
 - **git bundle**：`git bundle verify` 确认 HEAD 与本地一致
 
 ## 坑
+
+- **配额约束（2026-12-11 新增）**：云函数调用次数配额周期内 <5万 时，暂停 full/manual 数据层重跑（39 表分页导出数千~万级调用）；incremental（仅 5 张热表）与 verify 可继续。余量 <1万 走常驻规则禁一切写操作。以面板「调用次数」为准（用户每日提供）。
+- **密钥迁移必须同步脚本路径（2026-12-11 事故沉淀）**：密钥文件挪目录后，auto-backup.ps1 等硬编码路径脚本会静默断链——表现为计划任务连续 FAIL 且 CSV 失败原因列写明路径，首现即查路径而不是重试。
+
+### 6. 腾讯云 COS 异地备份（设计稿 · 待接入，2026-12-11）
+
+> 账号 ID `100018586445`。仓内此前无腾讯云备份记录，本节为新增通道设计，待用户补齐桶与密钥后实施。
+
+- 前置输入（AI 不代查/不代建）：①COS 存储桶名（`<名称>-<APPID>`，APPID 为 125 开头串 ≠ 账号 ID）+ 地域；②API 密钥（CAM→API 密钥管理）存 `H:\zhaoren-bak\KEY\cos-credential.txt`（`secret_id=…` / `secret_key=…` 两行，不入库）
+- 通道定位：与飞书**双异地并行**（full 产物三件套 bundle + DB zip + CHECKSUMS 双推）
+- 工具：coscli（腾讯云官方 CLI）；流程对齐飞书三步闭环纪律：上传 → `list` 核对 → 本地 SHA256 与 ETag/回读比对
+- 桶侧建议：开版本控制 + 生命周期保留最近 5 节点（对齐飞书 B-4 口径）
+- 接线点：`auto-backup.ps1` full 模式 Lark 推送段之后追加 COS 上传段；首次接入后择机跑一次 full 验证（避开配额紧张期）
 
 - `export_admin_config` / `export_collection` **需 `confirm:true` 二次确认**，否则返回 `export_need_confirm`
 - 网关**间歇 504**（3s 硬限 + 冷启动，同一请求上次成功下次超时）→ 调用必须带**重试循环**（5 次 × 间隔 1s，通常第 2 次成功）；失败集合补拉后手动更新 `manifest.total_tables`
