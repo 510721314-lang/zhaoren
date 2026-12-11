@@ -22,6 +22,14 @@
   justify-content: center;
   font-size: var(--font-display-lg);
   flex-shrink: 0;
+  overflow: hidden;
+}
+/* 头像图锁死在 120rpx 圆形容器内(对齐 v1.6.52 msg__/pcard__/ev__avatar-img 修法;
+   此前 pd__avatar-img 无规则, image 回退默认 320x240 致海报图撑爆头部卡) */
+.pd__avatar-img {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 .pd__head-info {
   margin-left: 24rpx;
