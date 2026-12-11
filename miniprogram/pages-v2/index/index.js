@@ -141,7 +141,9 @@ Page({
     const now = Date.now();
     let dirty = false;
     try { dirty = !!wx.getStorageSync('notice_unread_dirty'); } catch (e) {}
-    if (!dirty && this.__badgeAt && now - this.__badgeAt < 30000) return;
+    // 2026-12-11 配额治理: 节流 30s→60s(云函数调用周期余量紧张); 云端自带未读缓存, 角标滞后上限 60s
+    // 通知页读过消息的即时回退走下方 dirty 脏标记路径, 不受本节流影响
+    if (!dirty && this.__badgeAt && now - this.__badgeAt < 60000) return;
     this.__badgeAt = now;
     if (dirty) {
       try { wx.removeStorageSync('notice_unread_dirty'); } catch (e) {}
