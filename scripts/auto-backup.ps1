@@ -5,7 +5,7 @@
 #   powershell -File scripts\auto-backup.ps1 -Mode verify       # 每日 06:00 任务(校验汇总)
 # 备份根: H:\zhaoren-bak (full\ / incremental\ / logs\)
 # 依赖: .predeploy\manual-backup.ps1(L2~L7 脱敏链) / scripts\raw-export-encrypted.ps1(B 通道加密原值)
-#       C:\zhaoren-bak\admin-key-20261009.txt(admin key) / C:\zhaoren-bak\backup-enc-key.txt(加密密码)
+#       H:\zhaoren-bak\KEY\admin-key-20261009.txt(admin key) / H:\zhaoren-bak\KEY\backup-enc-key.txt(加密密码)  ← 2026-12-11 校正：原 C:\zhaoren-bak 路径因密钥迁移至 KEY 目录失效，致 12-01 起计划任务全 FAIL
 # 纪律: 跑前必检 UTF-8 BOM(20261013 BOM 事故)；断言失败硬 FAIL exit 1，禁静默假成功
 param(
   [Parameter(Mandatory=$true)][ValidateSet('full','incremental','verify')][string]$Mode,
@@ -13,8 +13,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $PROJECT = 'C:\zhaoren'
-$ADMIN_KEY_FILE = 'C:\zhaoren-bak\admin-key-20261009.txt'
-$ENC_KEY_FILE   = 'C:\zhaoren-bak\backup-enc-key.txt'
+$ADMIN_KEY_FILE = 'H:\zhaoren-bak\KEY\admin-key-20261009.txt'
+$ENC_KEY_FILE   = 'H:\zhaoren-bak\KEY\backup-enc-key.txt'
 $LOG_DIR  = Join-Path $BackupRoot 'logs'
 $LOG_FILE = Join-Path $LOG_DIR  'backup-log.csv'
 $HOT_COLLECTIONS = 'audit_log,order_main,order_status_log,platform_event,im_message'
