@@ -106,7 +106,7 @@ function startTipPoll(page) {
       // 静默刷新同步最新状态/时间(不闪 loading)
       page.fetchData({ orderId: page.__orderId }, true);
     }).catch(() => {});
-  }, 15000); // 2026-10-26 用量治理: 通知轮询 8s→15s(调用量降约 47%), 通知延迟上限 15s 可接受
+  }, 30000); // 2026-10-26 用量治理: 通知轮询 8s→15s; 2026-12-11 配额治理第二批: 15s→30s(调用再降约 50%, 通知延迟上限 30s 可接受)
 }
 
 // 迁自 order-detail.js stopTipPoll

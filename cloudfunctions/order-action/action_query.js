@@ -56,6 +56,12 @@ async function detail(ctx) {
   let userNickname = '发单人', partnerNickname = '耍伴';
   if (uR.data && uR.data[0] && uR.data[0].nickname) userNickname = uR.data[0].nickname;
   if (pR.data && pR.data[0] && pR.data[0].nickname) partnerNickname = pR.data[0].nickname;
+  // 评价页摘要头像补下发(2026-12-11): partner 的 user_account 行在上方 pR 已查出, 投影漏透出;
+  // 白名单口径同广场 active_partners(https:/cloud://), 防 openid 串被当头像; 旧调用方忽略新字段向后兼容
+  let partnerAvatar = '';
+  if (pR.data && pR.data[0] && /^(https?:|cloud:\/\/)/.test(pR.data[0].avatar || '')) {
+    partnerAvatar = pR.data[0].avatar;
+  }
 
   // 需求方查看耍伴联系方式(阶段C/D, 2026-10-14 规范 §2.2 确认弹窗): 实名全名(real_name) +
   // 脱敏号(phone_mask = 加密存储的展示掩码, 无需解密; phone 明文字段在 user-login 落库时已 _.remove)
@@ -196,6 +202,7 @@ async function detail(ctx) {
       safety,
       user_nickname: userNickname,
       partner_nickname: partnerNickname,
+      partner_avatar: partnerAvatar,     // 2026-12-11 新增: 评价页摘要头像(白名单已过滤, 空串=无头像)
       partner_contact: partnerContact,   // 需求方视角: 耍伴实名 + 脱敏号(仅 role=user 且有数据时非空)
       milestone: order.milestone || null,
       user_confirm: order.user_confirm || null,
