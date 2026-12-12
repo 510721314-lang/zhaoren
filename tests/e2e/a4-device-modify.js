@@ -43,12 +43,16 @@ async function connect() {
 }
 
 async function buildS2(mp, kind, startTs) {
-  const loc = { name: '测试地点', address: '测试地点', latitude: 39.9042, longitude: 116.4074, city: '成都' };
+  // 组3 真机拍照需与设备实际位置接近：用 ORDER_LAT/ORDER_LNG/ORDER_CITY 覆盖（默认北京测试坐标）
+  const lat = Number(process.env.ORDER_LAT || 39.9042);
+  const lng = Number(process.env.ORDER_LNG || 116.4074);
+  const city = process.env.ORDER_CITY || '成都';
+  const loc = { name: '测试地点', address: '测试地点', latitude: lat, longitude: lng, city };
   const pub = mustOk(`publish(${kind})`, await callCloud(mp, 'demand-publish', {
     action: 'publish', scene: SCENE, title: `A4${kind}${String(Date.now()).slice(-7)}`,
     description: 'A4 真机 B 侧弹窗验收', pricing_type: 'fixed', fixed_price_fen: 3000,
     content_options: ['排队代办'], start_time: startTs, duration_h: 1,
-    location: loc, service_address: '测试地点', publish_location: { latitude: 39.9042, longitude: 116.4074 },
+    location: loc, service_address: '测试地点', publish_location: { latitude: lat, longitude: lng },
     project_attr: 'commercial', match_mode: 'broadcast',
     aa_tier: '0-50', aa_promise_checked: true, disclaimer_signed: true,
     headcount: 1, gender_pref: '不限', contact_phone: '13800000000', contact_phone_source: 'custom',
@@ -56,7 +60,7 @@ async function buildS2(mp, kind, startTs) {
   await sleep(1500);
   const take = mustOk(`take(${kind})`, await callCloud(mp, 'order-create', {
     action: 'create_from_take', demand_id: pub._id,
-    partner_location: { latitude: 39.9042, longitude: 116.4074, accuracy: 10 },
+    partner_location: { latitude: lat, longitude: lng, accuracy: 10 },
   }, PARTNER_OPENID));
   mustOk(`confirm(${kind})`, await callCloud(mp, 'order-action', { action: 'confirm_all', order_id: take.order_id }, PARTNER_OPENID));
   mustOk(`confirm2(${kind})`, await callCloud(mp, 'order-action', { action: 'confirm_all', order_id: take.order_id }, USER_OPENID));
@@ -101,8 +105,11 @@ async function open() {
 
 async function close() {
   const stage = JSON.parse(fs.readFileSync(STAGE_FILE, 'utf8'));
-  const orderIds = [stage.cancel.order_id, stage.modify.order_id].filter(Boolean);
-  const demandIds = [stage.cancel.demand_id, stage.modify.demand_id].filter(Boolean);
+  const orderIds = [], demandIds = [];
+  Object.keys(stage).forEach((k) => {
+    const v = stage[k];
+    if (v && typeof v === 'object' && v.order_id) { orderIds.push(v.order_id); if (v.demand_id) demandIds.push(v.demand_id); }
+  });
   const mp = await connect();
   try {
     const p = await callCloud(mp, 'init-db', { action: 'purge_test_data', confirm: 'PURGE', order_ids: orderIds, demand_ids: demandIds }, USER_OPENID);
@@ -119,12 +126,65 @@ async function close() {
   } finally { try { await mp.disconnect(); } catch (_) {} }
 }
 
+// 组2c 加时弹窗：造 S3 订单（B 履约申请 + A 确认到场），再由 A 发起加时 → 停在 pending（B 侧需点「同意加时」弹窗）
+async function extStage() {
+  const mp = await connect();
+  try {
+    mustOk('force_set_env(dev)', await callCloud(mp, 'init-db', { action: 'force_set_env', env: 'dev', reason: 'a4-device-extend', confirm: true }, USER_OPENID));
+    console.log(`等待 env 缓存过期 ${ENV_WAIT_SEC}s ...`);
+    await sleep(ENV_WAIT_SEC * 1000);
+    await callCloud(mp, 'user-login', { action: 'simulate_realname' }, PARTNER_OPENID);
+    await callCloud(mp, 'order-create', { action: 'sign_disclaimer', scene: SCENE }, PARTNER_OPENID);
+    const lat = Number(process.env.ORDER_LAT || 30.6570);
+    const lng = Number(process.env.ORDER_LNG || 104.0657);
+    const o = await buildS2(mp, 'EXT', nextDayAt(15));
+    mustOk('start_apply', await callCloud(mp, 'order-action', {
+      action: 'start_apply', order_id: o.order_id,
+      start_location: { latitude: lat, longitude: lng, accuracy: 10 },
+      start_evidence: { photos: [{ file_id: 'cloud://e2e-ext-1.jpg', kind: 'scene' }, { file_id: 'cloud://e2e-ext-2.jpg', kind: 'closeup' }] },
+    }, PARTNER_OPENID));
+    mustOk('start_confirm', await callCloud(mp, 'order-action', { action: 'start_confirm', order_id: o.order_id }, USER_OPENID));
+    const ex = mustOk('extend(A)', await callCloud(mp, 'order-action', {
+      action: 'extend', order_id: o.order_id, add_hours: 1,
+      reason: '现场服务耗时超出原预估，需要延长一小时完成', reason_type: 'content_adjust',
+    }, USER_OPENID));
+    let stage = {};
+    try { stage = JSON.parse(fs.readFileSync(STAGE_FILE, 'utf8')); } catch (_) {}
+    stage.extend = { order_id: o.order_id, demand_id: o.demand_id, order_no: o.order_no };
+    stage.at = Date.now();
+    fs.writeFileSync(STAGE_FILE, JSON.stringify(stage, null, 2), 'utf8');
+    console.log(`STAGE_READY extend=${o.order_no} pending_add_hours=${ex.add_hours || 1}`);
+  } catch (e) {
+    try { await callCloud(mp, 'init-db', { action: 'force_set_env', env: 'prod', reason: 'a4-device-extend error revert', confirm: true }, USER_OPENID); } catch (_) {}
+    throw e;
+  } finally { try { await mp.disconnect(); } catch (_) {} }
+}
+
+async function startStage() {
+  const mp = await connect();
+  try {
+    mustOk('force_set_env(dev)', await callCloud(mp, 'init-db', { action: 'force_set_env', env: 'dev', reason: 'a4-device-camera', confirm: true }, USER_OPENID));
+    console.log(`等待 env 缓存过期 ${ENV_WAIT_SEC}s ...`);
+    await sleep(ENV_WAIT_SEC * 1000);
+    await callCloud(mp, 'user-login', { action: 'simulate_realname' }, PARTNER_OPENID);
+    await callCloud(mp, 'order-create', { action: 'sign_disclaimer', scene: SCENE }, PARTNER_OPENID);
+    const o = await buildS2(mp, 'CAM', nextDayAt(14));
+    fs.writeFileSync(STAGE_FILE, JSON.stringify({ start: { order_id: o.order_id, demand_id: o.demand_id, order_no: o.order_no }, at: Date.now() }, null, 2), 'utf8');
+    console.log(`STAGE_READY start=${o.order_no} order_id=${o.order_id}`);
+  } catch (e) {
+    try { await callCloud(mp, 'init-db', { action: 'force_set_env', env: 'prod', reason: 'a4-device-camera error revert', confirm: true }, USER_OPENID); } catch (_) {}
+    throw e;
+  } finally { try { await mp.disconnect(); } catch (_) {} }
+}
+
 const mode = process.argv[2];
 (async () => {
   try {
     if (mode === 'open') await open();
+    else if (mode === 'start') await startStage();
+    else if (mode === 'ext') await extStage();
     else if (mode === 'close') await close();
-    else { console.log('usage: node tests/e2e/a4-device-modify.js open|close'); process.exit(1); }
+    else { console.log('usage: node tests/e2e/a4-device-modify.js open|start|ext|close'); process.exit(1); }
     process.exit(0);
   } catch (e) {
     console.error('FATAL:', e.message);

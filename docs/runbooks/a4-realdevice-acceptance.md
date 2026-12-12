@@ -95,13 +95,22 @@
 
 ---
 
+## 组2c 加时 / 组3 拍照（2026-12-12 收工前尝试，**未取证**）
+
+- 23:29 造 S3 单 `20261212642785999348`（A 已确认到场），由 A 发起 **1 小时加时**（`pending_extend.add_hours=1`，确认窗 5 分钟，`expire_at=23:34:25`）；同时备好组3 拍照单 `20261212879835085255`（成都天府广场坐标，`fulfill_distance_max_m` 临时 200→**5000**）。
+- 23:30 **USB 断连**（`adb devices` = 空），自动截图通道失效；用户未在 5 分钟窗内点击 → 两单均未取证（加时弹窗与相机水印仍待做）。
+- **收工清理**：按 `_id` 点名 purge 两单（pay_transaction 2 / system_notice 17 / disclaimer_signature 2 / order_status_log 9 / order_main 2 / demand 2）；`force_set_env prod` 回读 `env=prod / mock_gate=prod`；`fulfill_distance_max_m` 恢复 **200**、`fulfill_accuracy_max_m=50`、`daily_order_cap=0`（DB 回读）。
+- **恢复条件**：USB 重新连接（或直接由人工操作）后重跑 `node tests/e2e/a4-device-modify.js ext`（组2c）/ `start`（组3），分别 ≤5 分钟与不限时窗内完成点击。
+
+---
+
 ## 结果回填表
 
 | # | 项目 | 设备/系统 | 结论（PASS/FAIL） | 证据文件 | 备注 |
 |---|---|---|---|---|---|
 | 1 | 收银台 + AA 承诺书 | 模拟器（V2241HA 真机仅取证） | 部分 PASS（自动化：提示条/按钮文案/AA 卡/勾选状态机） | artifacts/a4-ui-*.json | 未勾拦截 toast 与点击命中区待真机 |
-| 2 | 二次确认弹窗（改期/加时/取消） | 真机 V2241HA / Android | **PASS**（改期 + 取消双弹窗，DB 回读闭环） | 09/10/11/12/17/18/19-*.png | 加时弹窗未单独取证（同型） |
-| 3 | 照片水印 + 定位 | — | 未自动化 | — | 模拟器无相机/真实定位 |
+| 2 | 二次确认弹窗（改期/加时/取消） | 真机 V2241HA / Android | **部分 PASS**（改期 + 取消双弹窗 DB 闭环） | 09/10/11/12/17/18/19-*.png | 加时弹窗未取证（USB 断连，见上节） |
+| 3 | 照片水印 + 定位 | — | 未自动化（备单未执行） | — | 模拟器无相机/真实定位；已备单，USB 恢复后重跑 `start` |
 | 4 | 订阅消息 / SOS | 真机通道已取证（仅配置） | 未自动化 | 01-mine-tab.png | 推送送达与点击路由待人工 |
 | 5 | 补充项 | 模拟器 | PASS（S2 详情按钮，无「申请加时」） | artifacts/a4-ui-*.json | — |
 
