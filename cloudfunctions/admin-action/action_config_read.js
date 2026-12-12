@@ -34,7 +34,9 @@ function config_get(ctx) {
     limits: {
       publish_distance_max_km: config.publish_distance_max_km !== undefined ? config.publish_distance_max_km : 50,
       take_distance_max_km: config.take_distance_max_km !== undefined ? config.take_distance_max_km : 50,
-      youth_limit_fen: config.youth_limit_fen !== undefined ? config.youth_limit_fen : 20000
+      youth_limit_fen: config.youth_limit_fen !== undefined ? config.youth_limit_fen : 20000,
+      // 2026-12-12 试点限流: 平台日订单闸门回显(否则运营页只显示 schema 默认值, 与实际配置不符)
+      daily_order_cap: config.daily_order_cap !== undefined ? config.daily_order_cap : 0
     },
     insurance: {
       coverage_accident_fen: config.insurance_coverage_accident_fen !== undefined ? config.insurance_coverage_accident_fen : 50000000,
