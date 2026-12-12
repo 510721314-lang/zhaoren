@@ -30,6 +30,8 @@
 
 ## 已闭环（保留索引，禁重开，2026-12-06 台账清理）
 
+- **P4-01** ⏸ 2026-12-12 评审定性 P4 并**登记不修**（禁重复立项为 P3）：`scripts/check-doc-links.test.js:45` 夹具用字符串拼 `file:///`、`scripts/check-doc-links.js:48` 先 `split('#')` 再解码，未用 `pathToFileURL`/`fileURLToPath`；仅当 TEMP/夹具路径含 `#` 时 `#` 后路径被当 fragment 丢弃致「目标不存在应 FAIL」误判。实测默认环境 7/7 PASS、`npm test` 1315/1315，属环境限定。触发面极窄 + 改动触碰已验证门禁（core §1/§22 三同步），收益不成比例；真遇到含 `#` 路径环境再立项。来源：双代理交叉评审（`docs/bug-scan-report-20261211.md` §3.5/§7）。
+
 - **P3-67** ✅ 2026-12-11 真机验收通过关闭（v1.6.53）：附近可接首进骨架悬挂——根因 `__loadToken` 未初始化致首屏响应被判过期丢弃且 loading 不复位；修复=onLoad 初始化 + 过期分支兜底复位（commit `4c166150`，2 处）；模拟器 6/6 PASS + 用户真机确认测试通过；REGISTRY #304；代码已加 @VERIFIED 标记。禁重开。
 - **P3-68** ✅ 2026-12-11 真机验收通过关闭：广场/附近可接「附近陪伴师」横滑模块（v1.6.54 起多版在用，用户确认「测试通过」）——数据源 square→active_partners 零云端改动、附近页 `square limit:1` 轻调用（commit `140ad713`）；模拟器 8/8 PASS + 真机确认；REGISTRY #305；square.js/nearby-list.js 已加 @VERIFIED 标记。禁重开。
 - **P3-69** ✅ 2026-12-11 立项并当日闭环（静态门禁，无需真机）：悬空类检查 `scripts/check-dangling-wxss-class.js`——WXML class/hover-class 引用必须在 wxss/JS '.foo' 选择器/externalClasses 声明中有定义；三分法解析（静态 token 必查 / 三元结果侧字面量必查 / 数据绑定+动态前缀豁免）；**存量基线禁新增口径**（同 check-silent-catch：`dangling-class-baseline.json` 27 项键=文件::类名，行号漂移免疫，`--update` 刷新须 review）；验证=种坏样例 `pd__gate-poison` FAIL 带行号→还原回绿、首轮基线 81→修解析 bug（{{}} 含空格跨 token/比较字面量误判）后收敛 31→30 入基线；check-gate-mounts 三同步（verify-only 22 项）；verify/verify:offline 双挂 EXIT=0（A/B 473）。源头事故=pd__avatar-img 悬空（REGISTRY #306）。禁重开。
