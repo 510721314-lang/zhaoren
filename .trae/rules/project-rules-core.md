@@ -123,8 +123,8 @@ alwaysApply: true
 - §44 push判据：禁凭exit code/空输出判成功，须`git ls-remote origin master`同通道核对SHA==本地HEAD；声明已推送须附实证值（完整判据见归档§44 + 技能zhaoren-frequent-flows流程4）。
 - §45 通知：三段取证(im_message/im_conversation/system_notice)；writeNotice 4副本同批改；覆盖顺延created_at；提示音走alert-feedback。
 - §46 verify真值：宣称全链绿须实跑`verify:offline`看EXIT，禁凭单段门禁绿或台账声明；宣称前加跑`verify:attest`核凭证(exitCode/HEAD/24h)；红先查gitignore残留再改码（详见归档§46）。
-- §47 Audits与automator诊断：①Wedata「体验分析」≠体验评分(Audits)，仅开发者工具GUI「工具→Audits」可跑；②原生automator.connect只认wsEndpoint（勿与MCP封装认的port混用）；③connect成功≠可调试，报Remote debug connection lost=调试通道未就绪，非代码问题，回退手工（详见归档§47 + 技能miniprogram-automation-test）。
-- §48 e2e 真值：①切回 prod 须直读 quick_check 核对 env，禁凭脚本 PASS；②冷启/setData/内存/Audits 只能真机或 GUI(§47)取，取不到标「未测」禁编造；③页面 FAIL 先核注册+目录再判缺陷；④automator 不能驱动 showModal/无网络 mock/不能真切后台，须标「真机必验」，禁伪称通过（详见归档§48）。
+- §47 Audits/automator：①Wedata「体验分析」≠体验评分，仅IDE GUI「工具→Audits」可跑；②automator.connect只认wsEndpoint；③connect成功≠可调试，Remote debug lost=通道未就绪→回退手工（归档§47+技能miniprogram-automation-test）
+- §48 e2e真值：①切回prod直读quick_check核env，禁凭脚本PASS；②冷启/setData/内存/Audits只真机或GUI(§47)，取不到标未测禁编造；③页面FAIL先核注册目录；④automator不能驱动showModal/网络mock/真后台→标「真机必验」禁伪称（归档§48）
 
 ## 附录A · 不可变红线（`.trae/rules.md` §三）
 
