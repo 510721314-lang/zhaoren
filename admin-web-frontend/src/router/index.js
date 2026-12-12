@@ -41,6 +41,8 @@ const routes = [
       // ── 7. 运营配置 ──
       { path: 'config', redirect: '/operations' },  // 旧入口跳转
       { path: 'operations', component: () => import('../views/Operations.vue'), meta: { title: '运营配置' } },
+      // 2026-12-12 试点管控独立页(量级控制 + 范围说明)
+      { path: 'pilot', component: () => import('../views/Pilot.vue'), meta: { title: '试点管控' } },
       { path: 'reason-types', component: () => import('../views/ReasonTypes.vue'), meta: { title: '理由文案' } },
       { path: 'config-log', component: () => import('../views/ConfigLog.vue'), meta: { title: '参数变更日志' } },
       { path: 'legal', component: () => import('../views/Legal.vue'), meta: { title: '法律合规' } },
