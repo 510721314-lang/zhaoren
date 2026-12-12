@@ -5,6 +5,8 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-12 | **verify(云端只读)：定时触发器现状回读（停备份后确认未误伤）**——`tcb fn detail` 实测：**`zz-warmup` 触发器 `warmupTimer` cron `0 */15 7-22 * * * *`（64 次/天）在位未动**；**`order-timer` 触发器 `orderTimer` cron `0 */5 * * * * *`（288 次/天）在位未动**。用户裁定「先别停 zz-warmup，只停备份任务」，本轮仅 backup 三任务 Disabled，云函数触发器零改动。当前常驻云调用≈352 次/天（业务必需） | 无（只读核验） | 两触发器均在位；备份三任务仍 Disabled |
+
 | 2026-12-12 | **ops(backup)：按用户指令停用全部备份计划任务（云函数调用配额保护）**——提权执行 `Disable-ScheduledTask`，`zhaoren-backup-full` / `-incr` / `-verify` 均 **State=Disabled**（任务内返回值 + 提权后独立复核双证）。即：今晚 00:00 full（DB 39 表导出，数千~万级调用）、04:00 incr（约 700 调用）、06:00 verify（含 restore dry-run 云调用）**全部不再自动执行**。**代价：数据层无新备份**（现有最新仍为 12-06 manual 35/39 表）；代码副本已由 20261212-120557 bundle 覆盖（本地 + 飞书三分片，还原演练 SHA 一致）。**恢复命令**（管理员 PowerShell）：`Enable-ScheduledTask -TaskName 'zhaoren-backup-full','zhaoren-backup-incr','zhaoren-backup-verify'` | 备份日链全部暂停；无业务代码/云函数改动 | 三任务 State=Disabled 双证；未再产生任何云调用 |
 
 | 2026-12-12 | **ops(backup)：三个备份计划任务重建成功**——提权执行 `scripts/register-backup-tasks.ps1`（`Start-Process -Verb RunAs`，UAC 已确认，ELEVATED_EXIT=0）。复核：`zhaoren-backup-full` / `-incr` / `-verify` 均 **State=Ready**，NextRunTime 分别 **12/13 00:00 / 04:00 / 06:00**；Action=`wscript.exe "C:\zhaoren\scripts\run-hidden.vbs" "C:\zhaoren\scripts\auto-backup.ps1" -Mode <mode>`；**WorkingDirectory=`C:\zhaoren`**（lark 相对 `--local-dir .backup-lark` 依赖此 cwd，已核实正确）；`LastTaskResult=267011`（0x41303 = 任务尚未运行，正常）。**今晚 00:00 将首次自动执行 full**（含 DB 39 表导出，预计数千~万级云函数调用，注意当日配额水位 H-C-4.17） | 计划任务日链（full/incr/verify）恢复；备份单一 C 根；无业务代码改动 | 三任务 State=Ready + NextRunTime 正确 + CWD 正确；真实执行结果待次日 `C:\zhaoren-bak\logs\backup-log.csv` |
