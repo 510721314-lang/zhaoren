@@ -85,7 +85,8 @@ lark-cli drive +push --as user --local-dir ".backup-lark" --folder-token RCsff3k
 - 服务器端：`~/zhaoren.git`（bare 镜像）、`~/zhaoren-bak/{full,incremental}`（存档）
 
 ```powershell
-$env:GIT_SSH_COMMAND = 'ssh -i "C:\zhaoren_key\KEY\openclaw-ops_ed25519" -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL'
+$env:GIT_SSH_COMMAND = 'ssh -i "C:\zhaoren_key\KEY\openclaw-ops_ed25519" -o StrictHostKeyChecking=accept-new'
+# ⚠️ 禁用 `-o UserKnownHostsFile=NUL`：Windows 下会在当前目录生成名为 NUL 的文件（git status 出现 ?? NUL）
 # 一次性：本地加镜像 remote（不入库，新机需重配）
 git remote add mirror ubuntu@1.14.92.35:zhaoren.git
 # 同步代码（分支 + 标签）
