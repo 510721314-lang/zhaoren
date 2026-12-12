@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>9:30 健康大使 · CMS v6.2 设计总览</title>
+<title>9:30 健康大使 · CMS v6.2 → v6.3 设计总览</title>
 <style>
   :root{
     --paper:#F4F1E9; --paper-deep:#EBE6D9; --card:#FFFDF8;
@@ -113,6 +113,25 @@
   .principle h4{font-size:14px;margin-bottom:5px}
   .principle p{font-size:12px;color:var(--muted);line-height:1.75}
 
+  /* ===== v6.3 四格骨架 + 三色版标 ===== */
+  .quad-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .quad-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 18px;box-shadow:var(--shadow);overflow:hidden}
+  .quad-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--qc)}
+  .quad-card .qno{font-family:var(--serif);font-size:12px;color:var(--qc);letter-spacing:.08em}
+  .quad-card h3{font-family:var(--serif);font-size:22px;margin:6px 0 2px;color:var(--ink)}
+  .quad-card .qsub{font-size:12px;font-weight:700;color:var(--qc)}
+  .quad-card p{font-size:12px;color:var(--muted);line-height:1.75;margin-top:8px}
+  .quad-card .qpages{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+  .quad-card .qpages span{font-size:10px;background:#F1EEE5;color:#5D6862;border-radius:5px;padding:2px 6px}
+  .quad-card.xue{--qc:#0B6B4F} .quad-card.xing{--qc:#A33B2F}
+  .quad-card.he{--qc:#B08A3E} .quad-card.yi{--qc:#1F3A5F}
+  .vlegend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .vlegend .vl{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-soft)}
+  .vlegend .vb{font-size:9.5px;font-weight:700;line-height:1;padding:3px 7px;border-radius:999px}
+  .vlegend .vb.v05{background:#175437;color:#fff}
+  .vlegend .vb.v10{background:#fff;border:1px solid #B08A3E;color:#8A5A14}
+  .vlegend .vb.v2,.vlegend .vb.v3{background:#F1EEE5;border:1px dashed #9AA39C;color:#7A847E}
+
   .tokens{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:4px}
   .token{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--card)}
   .token .swatch{height:58px}
@@ -164,6 +183,7 @@
     .hero{grid-template-columns:1fr;gap:28px}
     .hero-stats{grid-template-columns:repeat(4,1fr)}
     .principles{grid-template-columns:1fr 1fr}
+    .quad-grid{grid-template-columns:1fr 1fr}
     .tokens{grid-template-columns:repeat(3,1fr)}
     .entry-grid{grid-template-columns:1fr}
     .merge{grid-template-columns:1fr}
@@ -177,6 +197,7 @@
     .hero-stats{grid-template-columns:1fr 1fr}
     .tokens{grid-template-columns:1fr 1fr}
     .principles{grid-template-columns:1fr}
+    .quad-grid{grid-template-columns:1fr}
   }
 </style>
 </head>
@@ -186,18 +207,20 @@
   <div class="wrap topbar-in">
     <div class="brand">
       <div class="brand-mark">九</div>
-      <div>健康大使 · 时间银行<small>CMS v6.2 · DESIGN SYSTEM</small></div>
+      <div>健康大使 · 时间银行<small>CMS v6.2 → v6.3 · DESIGN SYSTEM</small></div>
     </div>
     <nav class="topnav">
+      <a href="#quad">四格骨架</a>
       <a href="#entries">设计稿入口</a>
       <a href="#principles">设计原则</a>
       <a href="#tokens">视觉 Token</a>
       <a href="#coverage">功能覆盖</a>
       <a href="#v62">v6.2 增量</a>
+      <a href="#v63">v6.3 改造</a>
       <a href="#merge">合并说明</a>
     </nav>
     <div class="spacer"></div>
-    <span class="seal">v6.2 增量覆盖</span>
+    <span class="seal">v6.3 改造已落地</span>
     <span class="seal mock">设计稿 · 不接接口</span>
   </div>
 </header>
@@ -211,14 +234,61 @@
       <p class="lede">
         依据《健康及生活养生资讯 CMS · 技术开发设计运维手册 v6.2》设计。
         用户端以 <b>一屏三段流</b> 为核心，管理端以 <b>内容 · 社区 · 健康 · 懂康帝 · 大使 · 时间银行</b> 六域组织，
-        覆盖 0.5 发稿版、1.0 闭环版 13 页、V2 扩展页，以及 v6.2 的三本账、双方互评、微信实名、递减继承与分佣收益。所有页面均为静态设计稿，<b>不接真实接口、不改业务代码</b>。
+        覆盖 0.5 发稿版、1.0 闭环版 13 页、V2 扩展页，以及 v6.2 的三本账、双方互评、微信实名、递减继承与分佣收益。v6.3 改造按 <b>学 / 行 / 合 / 一</b> 四格骨架重排总览，并用 <b>0.5 / 1.0 / V2 / V3</b> 三色版标覆盖 56 屏。所有页面均为静态设计稿，<b>不接真实接口、不改业务代码</b>。
       </p>
     </div>
     <div class="hero-stats">
       <div class="stat accent"><div class="n">13<small>页</small></div><div class="k">V1 闭环用户页面</div></div>
       <div class="stat"><div class="n">56<small>屏</small></div><div class="k">用户端设计屏 + 五屏流程</div></div>
-      <div class="stat"><div class="n">44<small>视图</small></div><div class="k">后台管理视图</div></div>
+      <div class="stat"><div class="n">58<small>视图</small></div><div class="k">后台管理视图</div></div>
       <div class="stat"><div class="n">52<small>集合</small></div><div class="k">手册 v6.2 数据模型</div></div>
+    </div>
+  </section>
+
+  <section class="section" id="quad">
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">FOUR-CELL SKELETON</div>
+        <div class="sec-title">四格骨架：一格一句</div>
+      </div>
+      <div class="sec-desc">v6.3 改造的核心：总览不再以「三段流」开场，改用四格图回答「这个页面属于哪一格」。</div>
+    </div>
+    <div class="quad-grid">
+      <div class="quad-card xue">
+        <div class="qno">① 学（知）</div>
+        <h3>碎片知识 → 元知识</h3>
+        <div class="qsub">先学会判断，再决定行动</div>
+        <p>内容卡、发稿器、7 维目录、一测与健康学历；只讲怎么判断，不出现指令式疗效话术。</p>
+        <div class="qpages"><span>A3</span><span>A4</span><span>D1</span><span>D3</span><span>D5</span></div>
+      </div>
+      <div class="quad-card xing">
+        <div class="qno">② 行（练）</div>
+        <h3>训练 7 维能力</h3>
+        <div class="qsub">把能力放进真实任务</div>
+        <p>任务广场、任务详情、陪伴发布器五屏、作品与设置；第一层先陪学 / 陪练，第二层再陪聊 / 陪游。</p>
+        <div class="qpages"><span>B1</span><span>B2</span><span>B3</span><span>B4</span><span>B10</span></div>
+      </div>
+      <div class="quad-card he">
+        <div class="qno">③ 合（能力＋时间＋数据）</div>
+        <h3>健康银行：三本账</h3>
+        <div class="qsub">跨账只读不写</div>
+        <p>时间账、三本账总览、能力账、数据账与我的收益；唯一写入口，三账独立集合。</p>
+        <div class="qpages"><span>B7</span><span>H1</span><span>H2</span><span>H3</span><span>H8</span></div>
+      </div>
+      <div class="quad-card yi">
+        <div class="qno">④ 一（产品工具）</div>
+        <h3>一个工具与平台</h3>
+        <div class="qsub">支撑整条链路</div>
+        <p>登录授权、首页三段流、运营后台与开放 API；产品工具不抢业务格的位置。</p>
+        <div class="qpages"><span>A1</span><span>A2</span><span>admin 58 视图</span><span>开放 API</span></div>
+      </div>
+    </div>
+    <div class="note" style="margin-top:18px">
+      <div class="ico">!</div>
+      <div>
+        <h4>判据</h4>
+        <p>每个页面都要能回答「我属于哪一格」；答不上来的，不属于本期。二级页顶部统一加「格 › 页面」面包屑，三份设计稿共用同一套四格色与版标。</p>
+      </div>
     </div>
   </section>
 
@@ -234,7 +304,7 @@
     <div class="entry-grid">
       <a class="entry" href="health-cms-v62-reader.html">
         <span class="tag">小程序 · 用户端</span>
-        <h3>从首页三段流到三本账</h3>
+        <h3>四格骨架：学 / 行 / 合 / 一</h3>
         <p>资讯、社区、懂康帝、健康档案、健康大使、时间银行、设置与合规。含 0.5 发稿版五页、1.0 闭环十三页、V2 七个扩展页，以及 v6.2 新增的三本账、双方互评、微信实名、递减继承、分佣收益与陪诊 V3 共 9 屏。</p>
         <div class="detail">
           <span><b>56</b> 屏 + 五屏流程</span><span><b>7</b> 个业务域</span><span><b>375×812</b> 手机画板</span><span>可点击放大</span>
@@ -242,12 +312,12 @@
         <div class="go">打开用户端设计稿 <span>→</span></div>
       </a>
 
-      <a class="entry admin" href="health-cms-v61-admin.html">
+      <a class="entry admin" href="health-cms-v62-admin.html">
         <span class="tag">admin-web · 管理端</span>
         <h3>内容、治理、账本与看板</h3>
-        <p>资讯与广告、UGC 治理、健康档案、懂康帝、健康大使、时间银行、动员资源、闭环看板。左侧 44 个视图可切换，含机审侧栏、采集全链路、医疗资料与 AI 报告、设备 / 微信运动接入、审计日志、异常空态、对账报告与双人复核示例。</p>
+        <p>资讯与广告、UGC 治理、健康档案、懂康帝、健康大使、时间银行、分佣结算、平台配置、三本账。左侧 58 个视图可切换，含机审侧栏、采集全链路、医疗资料与 AI 报告、设备 / 微信运动接入、审计日志、异常空态、对账报告与双人复核示例。</p>
         <div class="detail">
-          <span><b>44</b> 视图</span><span><b>6</b> 域菜单</span><span><b>1440</b> 桌面画板</span><span>可交互切换</span>
+          <span><b>58</b> 视图</span><span><b>11</b> 组菜单</span><span><b>1440</b> 桌面画板</span><span>可交互切换</span>
         </div>
         <div class="go">打开管理端设计稿 <span>→</span></div>
       </a>
@@ -301,6 +371,16 @@
       <div class="token"><div class="swatch" style="background:#EC4899"></div><div class="meta"><b>挑战</b><span>#EC4899</span></div></div>
       <div class="token"><div class="swatch" style="background:#14211B"></div><div class="meta"><b>正文墨色</b><span>#14211B</span></div></div>
       <div class="token"><div class="swatch" style="background:#F4F1E9;border-bottom:1px solid #E2DCCD"></div><div class="meta"><b>纸感底色</b><span>#F4F1E9</span></div></div>
+      <div class="token"><div class="swatch" style="background:#0B6B4F"></div><div class="meta"><b>四格 · 学（知）</b><span>#0B6B4F</span></div></div>
+      <div class="token"><div class="swatch" style="background:#A33B2F"></div><div class="meta"><b>四格 · 行（练）</b><span>#A33B2F</span></div></div>
+      <div class="token"><div class="swatch" style="background:#B08A3E"></div><div class="meta"><b>四格 · 合</b><span>#B08A3E</span></div></div>
+      <div class="token"><div class="swatch" style="background:#1F3A5F"></div><div class="meta"><b>四格 · 一（工具）</b><span>#1F3A5F</span></div></div>
+    </div>
+    <div class="vlegend">
+      <span class="vl"><span class="vb v05">0.5</span>已可开发 · 实心＋绿色角标 · A1–A5（5 屏）</span>
+      <span class="vl"><span class="vb v10">1.0</span>本期做 · 描边＋金色角标 · B1–B10、D1–D5、H1–H3</span>
+      <span class="vl"><span class="vb v2">V2</span>不在本期 · 40% 灰＋虚线框 · C1–C6、F1–F3</span>
+      <span class="vl"><span class="vb v3">V3</span>整段灰标 · E1–E13（AI 报告 / 健康档案）</span>
     </div>
   </section>
 
@@ -335,7 +415,7 @@
     </div>
 
     <div class="matrix">
-      <div class="matrix-head"><h3>管理端 · admin-web</h3><span class="pill">44 视图 · 左侧菜单切换</span></div>
+      <div class="matrix-head"><h3>管理端 · admin-web</h3><span class="pill">58 视图 · 11 组菜单切换</span></div>
       <table>
         <thead><tr><th style="width:130px">域</th><th>模块</th><th style="width:210px">关键能力</th><th style="width:100px">手册</th></tr></thead>
         <tbody>
@@ -347,6 +427,9 @@
           <tr><td><b>懂康帝</b></td><td>7 维内容、题库与训练、课程与讲师</td><td>三件套校验、题目 CRUD、评委会投票与平台否决</td><td class="ch">31.1 / 28</td></tr>
           <tr><td><b>健康大使</b></td><td>大使档案、任务与订单、认证与资质、榜单与勋章、动员资源库</td><td>冻结解冻、异常单复核、资质保单、四圈与话术、榜单快照</td><td class="ch">31.1 / 26 / 27</td></tr>
           <tr><td><b>时间银行</b></td><td>账本流水、兑换目录、公共池与捐赠、日终对账/冲正</td><td>哈希链校验、借贷成对、双人复核、对账差异 0</td><td class="ch">27.5 / 31.1 / 34.3</td></tr>
+          <tr><td><b>分佣结算</b></td><td>分佣参数、佣金台账、结算单、结算详情、对账、冲正退款</td><td>课程 / 服务分成、线下打款登记、冲正不写错账</td><td class="ch">27.8 / 29.6 / 30.5</td></tr>
+          <tr><td><b>平台配置</b></td><td>参数总览、评价规则、实名方式、授权回执 / 验收</td><td>配置只认实测、R-01～R-03 用例、脱敏回执</td><td class="ch">32.4 / 34.5</td></tr>
+          <tr><td><b>三本账</b></td><td>边界总览、能力账户、数据账户 / 导出</td><td>跨账只读不写、唯一写入口、导出双人审批</td><td class="ch">1.7 / 17.1 / 27.3</td></tr>
         </tbody>
       </table>
     </div>
@@ -412,6 +495,51 @@
     </div>
   </section>
 
+  <section class="section" id="v63">
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">V6.3 DELTA</div>
+        <div class="sec-title">v6.3 改造：四件事 + 三色版标</div>
+      </div>
+      <div class="sec-desc">原地更新 v62 三份文件，不新建 v63；v61 原件不动。屏与视图数量不变：reader 56 屏 + 五屏流程，admin 58 视图。</div>
+    </div>
+
+    <div class="matrix">
+      <div class="matrix-head"><h3>改造指令 × 落点</h3><span class="pill">PPTX 逐条</span></div>
+      <table>
+        <thead><tr><th style="width:170px">指令</th><th>落地内容</th><th style="width:260px">落点</th></tr></thead>
+        <tbody>
+          <tr><td><b>① 四格骨架</b></td><td>总览改四格图，一格一句；首页 A2 三段挂 学 / 行 / 合 色带；所有二级页加「格 › 页面」面包屑</td><td class="ch">本页四格区 · reader A2 与全屏 · admin crumb</td></tr>
+          <tr><td><b>② 三色版标</b></td><td>0.5 实心绿角标、1.0 描边金角标、V2 / V3 灰化虚线；56 屏全覆盖</td><td class="ch">reader 56 屏 + admin 图例</td></tr>
+          <tr><td><b>③ 陪伴三级</b></td><td>第一层陪学 / 陪练；第二层陪聊 / 陪游；V3 陪诊；任务类型单选按三级分组</td><td class="ch">reader B1 / B2 / B3 · admin 任务与订单</td></tr>
+          <tr><td><b>④ 发布器失败态</b></td><td>定位超 500m、停留不足 80%、48h 未确认、异常转人工，四张齐全</td><td class="ch">reader B3 流程下方 · admin 异常复核</td></tr>
+          <tr><td><b>E1–E13 灰标 V3</b></td><td>AI 报告 / 健康档案整段灰化，不进 0.5 / 1.0 排期</td><td class="ch">reader E1–E13 · 本页版标对照</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="matrix">
+      <div class="matrix-head"><h3>三色版标 × 屏号对照</h3><span class="pill">56 屏全覆盖</span></div>
+      <table>
+        <thead><tr><th style="width:150px">版标</th><th style="width:200px">含义</th><th>屏号</th><th style="width:130px">数量</th></tr></thead>
+        <tbody>
+          <tr><td><span class="vlegend" style="display:inline-flex"><span class="vl"><span class="vb v05">0.5</span></span></span></td><td>已可开发 · 实心＋绿色角标</td><td class="ch">A1–A5</td><td class="ch">5 屏</td></tr>
+          <tr><td><span class="vlegend" style="display:inline-flex"><span class="vl"><span class="vb v10">1.0</span></span></span></td><td>本期做 · 描边＋金色角标</td><td class="ch">0.1–0.4、B1–B2 / B4–B10、D1–D5、G1–G2、H1–H8</td><td class="ch">28 屏 + 五屏流程</td></tr>
+          <tr><td><span class="vlegend" style="display:inline-flex"><span class="vl"><span class="vb v2">V2</span></span></span></td><td>不在本期 · 40% 灰＋虚线框</td><td class="ch">C1–C6、F1–F3</td><td class="ch">9 屏</td></tr>
+          <tr><td><span class="vlegend" style="display:inline-flex"><span class="vl"><span class="vb v3">V3</span></span></span></td><td>整段灰标 · 不进 0.5 / 1.0</td><td class="ch">E1–E13、H9</td><td class="ch">14 屏</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <div class="ico">!</div>
+      <div>
+        <h4>交付验收</h4>
+        <p>首页与总览改成四格 ✚ 三色标注 56 屏全覆盖 ✚ 任务类型三级 ✚ 四张失败态 ✚ E1–E13 灰标 V3。五点全过才算 v6.3；三份文件共用同一套四格色、版标、圆角与间距。</p>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="merge">
     <div class="sec-head">
       <div>
@@ -443,8 +571,8 @@
   </section>
 
   <footer>
-    <div><b>9:30 健康大使 · 时间银行 CMS v6.2</b> · 设计稿（静态）</div>
-    <div>依据手册 1.7 / 26.4 / 27.8 / 29.6 / 31 / 32.4 / 32.5 · 2026-12-03</div>
+    <div><b>9:30 健康大使 · 时间银行 CMS v6.2 → v6.3</b> · 设计稿（静态）</div>
+    <div>依据手册 1.7 / 26.4 / 27.8 / 29.6 / 31 / 32.4 / 32.5 · v6.3 改造 · 2026-12-04</div>
   </footer>
 </main>
 
