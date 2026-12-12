@@ -202,6 +202,7 @@
     "config_set: 切 dev 带 dev_hours=2 → ok(updated 含 env/dev_until)",
     "config_set: start/finish 超时阈值越界(0 / 1441) → config_bad_* 且不落库",
     "config_set: start/finish 超时阈值合法(15/30) → ok 且 updated 含两键、按整数落库",
+    "config_set: daily_order_cap 越界(501) → config_bad_* 且不落库；合法(0) → ok",
     "admin_login: 错误密码(未达上限) → login_bad + 原子自增 + 条件置锁写(gte 5, 未命中)",
     "admin_login: 第5次失败 → 条件置锁命中(pwd_lock_until≈now+10min, 计数清零)",
     "admin_login: 锁定中(即使密码正确) → login_locked, 不验密不写库",

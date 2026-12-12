@@ -127,6 +127,19 @@ test('config_set: start/finish 超时阈值合法(15/30) → ok 且 updated 含�
   assert.strictEqual(w.data.finish_confirm_timeout_min, 30);
 });
 
+// 2026-12-12 试点限流: 平台日订单闸门 daily_order_cap 注册 CONFIG_SCHEMA, 走通用 int 区间校验(0-500)
+test('config_set: daily_order_cap 越界(501) → config_bad_* 且不落库；合法(0) → ok', async () => {
+  const sdk = makeSdk({ openid: '', store: store('dev', [ADMIN]) });
+  const { main } = loadIndex(sdk);
+  const bad = await main({ action: 'config_set', daily_order_cap: 501, mock_openid: ADMIN }, {});
+  assert.strictEqual(bad.ok, false);
+  assert.strictEqual(bad.code, 'config_bad_daily_order_cap');
+  assert.ok(!sdk.writes.admin_config, '越界不应写 admin_config');
+  const ok0 = await main({ action: 'config_set', daily_order_cap: 0, mock_openid: ADMIN }, {});
+  assert.strictEqual(ok0.ok, true, '0=不限 应合法');
+  assert.ok((ok0.data.updated || []).indexOf('daily_order_cap') >= 0, 'updated 应含 daily_order_cap');
+});
+
 // ── 2026-10-13: admin_login 防爆破锁定(复用 _shared/security_policy.js, 与 user-login 同口径) ──
 const crypto2 = require('crypto');
 const SALT = 'salt_x1';

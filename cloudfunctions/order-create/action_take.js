@@ -381,6 +381,28 @@ async function createFromTakeAction(ctx) {
     }
   }
 
+  // ── 平台日订单总量闸门(2026-12-12 试点限流; admin_config.daily_order_cap; 0/缺省=不限 → 行为零变化) ──
+  // 口径对齐上方个人日上限: 排除已取消 S6, 防"接了退"刷量; 统计全平台当日有效订单
+  const dailyCap = Number(config.daily_order_cap) || 0;
+  if (dailyCap > 0) {
+    const c0 = cnDayStart(Date.now());
+    try {
+      const capRes = await col('order_main').where({
+        is_deleted: false,
+        status: _.nin(['S6']),
+        created_at: _.gte(c0).and(_.lt(c0 + DAY_MS))
+      }).count();
+      const todayTotal = Number(capRes.total) || 0;
+      if (todayTotal >= dailyCap) {
+        await logReject(openid, demand_id, 'daily_cap');
+        return { ok: false, code: 'order_daily_cap', msg: `今日订单已达试点上限 ${dailyCap} 单，请明天再来` };
+      }
+    } catch (e) {
+      log.d(`daily cap count fail: ${e.message}`);
+      return { ok: false, code: 'order_busy_check_fail', msg: '系统繁忙,请稍后重试' };
+    }
+  }
+
   // ── 创建订单 ──
   const now = Date.now();
   orderNo = genOrderNo();
