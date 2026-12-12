@@ -5,10 +5,10 @@
 ## 前置条件
 
 - 三重备份：**git bundle**（代码层）+ **robocopy 热备**（代码层）+ **云端 DB 导出**（数据层），缺一不可
-- 双根目录口径（2026-12-11 校正，取代旧「一律落 C:\zhaoren-bak」单根约束）：
+- 单根目录口径（2026-12-12 迁移，取代 12-11 双根口径）：**H: 盘已不可用（用户确认）**，节点备份与计划任务日链统一落 `C:\zhaoren-bak`：
   - **节点备份**（bundle/热备/manual 数据层/资产/CHECKSUMS）→ `C:\zhaoren-bak`
-  - **计划任务日链**（full/incr/verify 产物与日志）→ `H:\zhaoren-bak`（2026-11-18 起）
-  - 密钥统一落 `H:\zhaoren-bak\KEY\`（admin-key / backup-enc-key；2026-12-11 校正 auto-backup.ps1 路径断链——密钥迁入 KEY 目录后脚本仍指 C:\ 致计划任务 12-01 起全 FAIL）
+  - **计划任务日链**（full/incr/verify 产物与日志）→ `C:\zhaoren-bak`（full\ / incremental\ / logs\）
+  - 密钥统一落 `C:\zhaoren-bak\KEY\`（admin-key / backup-enc-key；2026-12-11 曾因密钥迁入 KEY 子目录而脚本仍指旧路径致 12-01 起全 FAIL；2026-12-12 H 盘不可用再迁回 C 根 KEY，**改根必须同步 `scripts/auto-backup.ps1`、`raw-export-encrypted.ps1`、`raw-decrypt.ps1`、`check-audit-prune.ps1` 四处密钥/根路径**——H-E-6.33 同类教训）
 - 备份脚本密钥：`-AdminKey` 参数或环境变量 **`AWK_KEY`**（backup.ps1/restore.ps1 兼容旧名 `ADMIN_WEB_KEY`）；云端 DB 导出走 admin-action `export_admin_config` / `export_collection`（需 X-Admin-Key）
 - 相关脚本（磁盘真实存在）：
   - `c:\zhaoren\.predeploy\manual-backup.ps1`（**L2+L3+L5+L6+L7 数据层正脚本**，必须用这个；2026-10-01 修复两处过时：export 需 confirm 二次确认、cli 探测旧机器路径；2026-10-09 实测 36 集合全导出 + 20 函数代码 + 32 索引台账；**2026-10-13 补 `complaint` → 37 集合**，与服务端 `EXPORT_COLLECTIONS` 白名单对齐）
@@ -101,7 +101,7 @@ powershell -ExecutionPolicy Bypass -File c:\zhaoren\.predeploy\restore.ps1 -Back
 
 > 账号 ID `100018586445`。仓内此前无腾讯云备份记录，本节为新增通道设计，待用户补齐桶与密钥后实施。
 
-- 前置输入（AI 不代查/不代建）：①COS 存储桶名（`<名称>-<APPID>`，APPID 为 125 开头串 ≠ 账号 ID）+ 地域；②API 密钥（CAM→API 密钥管理）存 `H:\zhaoren-bak\KEY\cos-credential.txt`（`secret_id=…` / `secret_key=…` 两行，不入库）
+- 前置输入（AI 不代查/不代建）：①COS 存储桶名（`<名称>-<APPID>`，APPID 为 125 开头串 ≠ 账号 ID）+ 地域；②API 密钥（CAM→API 密钥管理）存 `C:\zhaoren-bak\KEY\cos-credential.txt`（`secret_id=…` / `secret_key=…` 两行，不入库）
 - 通道定位：与飞书**双异地并行**（full 产物三件套 bundle + DB zip + CHECKSUMS 双推）
 - 工具：coscli（腾讯云官方 CLI）；流程对齐飞书三步闭环纪律：上传 → `list` 核对 → 本地 SHA256 与 ETag/回读比对
 - 桶侧建议：开版本控制 + 生命周期保留最近 5 节点（对齐飞书 B-4 口径）
