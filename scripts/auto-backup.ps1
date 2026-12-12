@@ -3,18 +3,18 @@
 #   powershell -File scripts\auto-backup.ps1 -Mode full         # 每日 00:00 任务(全量)
 #   powershell -File scripts\auto-backup.ps1 -Mode incremental  # 每日 04:00 任务(增量)
 #   powershell -File scripts\auto-backup.ps1 -Mode verify       # 每日 06:00 任务(校验汇总)
-# 备份根: H:\zhaoren-bak (full\ / incremental\ / logs\)
+# 备份根: C:\zhaoren-bak (full\ / incremental\ / logs\ / KEY\)   ← 2026-12-12 迁移：原 H: 盘已不可用（用户确认），日链回迁 C 盘单根
 # 依赖: .predeploy\manual-backup.ps1(L2~L7 脱敏链) / scripts\raw-export-encrypted.ps1(B 通道加密原值)
-#       H:\zhaoren-bak\KEY\admin-key-20261009.txt(admin key) / H:\zhaoren-bak\KEY\backup-enc-key.txt(加密密码)  ← 2026-12-11 校正：原 C:\zhaoren-bak 路径因密钥迁移至 KEY 目录失效，致 12-01 起计划任务全 FAIL
+#       C:\zhaoren-bak\KEY\admin-key-20261009.txt(admin key) / C:\zhaoren-bak\KEY\backup-enc-key.txt(加密密码)  ← 2026-12-12 二次迁移：H 盘不可用，密钥回迁 C 根 KEY 子目录（H-E-6.33 同类：改根必须同步密钥路径）
 # 纪律: 跑前必检 UTF-8 BOM(20261013 BOM 事故)；断言失败硬 FAIL exit 1，禁静默假成功
 param(
   [Parameter(Mandatory=$true)][ValidateSet('full','incremental','verify')][string]$Mode,
-  [string]$BackupRoot = 'H:\zhaoren-bak'
+  [string]$BackupRoot = 'C:\zhaoren-bak'
 )
 $ErrorActionPreference = 'Stop'
 $PROJECT = 'C:\zhaoren'
-$ADMIN_KEY_FILE = 'H:\zhaoren-bak\KEY\admin-key-20261009.txt'
-$ENC_KEY_FILE   = 'H:\zhaoren-bak\KEY\backup-enc-key.txt'
+$ADMIN_KEY_FILE = 'C:\zhaoren-bak\KEY\admin-key-20261009.txt'
+$ENC_KEY_FILE   = 'C:\zhaoren-bak\KEY\backup-enc-key.txt'
 $LOG_DIR  = Join-Path $BackupRoot 'logs'
 $LOG_FILE = Join-Path $LOG_DIR  'backup-log.csv'
 $HOT_COLLECTIONS = 'audit_log,order_main,order_status_log,platform_event,im_message'
@@ -85,7 +85,7 @@ function Enter-BackupLock([string]$m) {
 function Test-HWritable {
   $probe = Join-Path $BackupRoot ('.probe-' + [guid]::NewGuid().ToString('N'))
   try { Set-Content -Path $probe -Value 'ok' -Encoding ASCII; $ok = (Get-Content $probe) -eq 'ok' } finally { Remove-Item $probe -ErrorAction SilentlyContinue }
-  if (-not $ok) { throw "备份根不可写: $BackupRoot(H 盘在线?)" }
+  if (-not $ok) { throw "备份根不可写: $BackupRoot(盘符在线且可写?)" }
 }
 function Invoke-Guard {
   Test-Bom "$PROJECT\scripts\auto-backup.ps1"

@@ -1,12 +1,12 @@
 ﻿# raw-export-encrypted.ps1 — B 通道加密落盘：tcb 直连拉原值 → 逐文件 AES-256-CBC 加密 → 往返校验 → 删明文
 # 用法: powershell -File scripts\raw-export-encrypted.ps1 -OutDir 'H:\zhaoren_bak_day\full\xxx\raw' [-Hot] [-Collections 'a,b'] [-KeepPlain]
 # 文件格式(ZRBE1): magic 5B + salt 16B + iv 16B + AES-256-CBC(PKCS7) 密文；密钥 = PBKDF2(密码, salt, 100000, SHA1) 派生
-# 密码来源: -EncKeyFile(默认 C:\zhaoren-bak\backup-enc-key.txt，整文件 Trim 后为密码本体；禁入库禁回显)
+# 密码来源: -EncKeyFile(默认 C:\zhaoren-bak\KEY\backup-enc-key.txt，整文件 Trim 后为密码本体；禁入库禁回显)
 param(
   [Parameter(Mandatory=$true)][string]$OutDir,
   [string]$Collections = '',
   [switch]$Hot,
-  [string]$EncKeyFile = 'C:\zhaoren-bak\backup-enc-key.txt',
+  [string]$EncKeyFile = 'C:\zhaoren-bak\KEY\backup-enc-key.txt',
   [switch]$KeepPlain
 )
 $ErrorActionPreference = 'Stop'

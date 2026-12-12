@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 
 $key = $env:AWK_KEY
 if (-not $key) {
-  $kf = 'C:\zhaoren-bak\admin-key-20261009.txt'
+  $kf = 'C:\zhaoren-bak\KEY\admin-key-20261009.txt'
   if (Test-Path $kf) { $key = (Get-Content $kf -Raw -Encoding UTF8).Trim() }
 }
 $logPath = 'C:\zhaoren-bak\audit-prune-check.log'

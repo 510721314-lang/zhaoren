@@ -1,10 +1,10 @@
 ﻿# raw-decrypt.ps1 — B 通道解密/恢复工具（配合 raw-export-encrypted.ps1 的 ZRBE1 格式）
-# 用法: powershell -File scripts\raw-decrypt.ps1 -File <path.jsonl.enc> -OutFile <path.jsonl> [-EncKeyFile C:\zhaoren-bak\backup-enc-key.txt]
+# 用法: powershell -File scripts\raw-decrypt.ps1 -File <path.jsonl.enc> -OutFile <path.jsonl> [-EncKeyFile C:\zhaoren-bak\KEY\backup-enc-key.txt]
 # 灾难恢复: 解密得 JSONL(extended JSON，每行一文档) → 经 import 通道或手工回灌云端
 param(
   [Parameter(Mandatory=$true)][string]$File,
   [Parameter(Mandatory=$true)][string]$OutFile,
-  [string]$EncKeyFile = 'C:\zhaoren-bak\backup-enc-key.txt'
+  [string]$EncKeyFile = 'C:\zhaoren-bak\KEY\backup-enc-key.txt'
 )
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path $EncKeyFile)) { throw "加密密钥文件不存在: $EncKeyFile" }
