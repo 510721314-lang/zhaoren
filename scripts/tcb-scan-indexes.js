@@ -15,6 +15,8 @@ const COLLECTIONS = [
   'blog_post', 'blog_like', 'blog_comment', 'emergency_contact', 'user_profile',
   'partner_exam', 'partner_apply', 'dispute', 'withdraw_request', 'credit_log',
   'insurance_record', 'report', 'sms_log', 'device_bind', 'exam_bank', 'config_history',
+  // 2026-12-12 评审补漏: 设计台账含这两集合, 原清单缺失致 check-index-ledger 误判「集合不存在(幽灵)」
+  'legal_doc', 'service_sop',
   // 2026-10-26 学习考试中心 S2 新增集合(纳入实际索引复核)
   'questions', 'exam_sessions', 'certificates', 'study_records', 'study_content'
 ];
