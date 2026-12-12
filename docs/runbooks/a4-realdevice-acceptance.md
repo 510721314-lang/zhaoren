@@ -81,13 +81,17 @@
 
 ---
 
-## 真机联调记录（2026-12-12 · 组2 尝试，**阻塞**）
+## 真机联调记录（2026-12-12 · 组2 **PASS**）
 
-- **做法**：脚本 `tests/e2e/a4-device-modify.js open` 临时切 dev、造 S2 订单并由 A 端发起改期（订单停 **S2_5**，10 分钟确认窗），计划在真机 B 端点「同意改期」验 `wx.showModal` 二次确认。
-- **结果**：**未完成**。真机「我的」页显示身份与目标耍伴不一致——21:32 截图为 `199****6917` / 耍伴信用 801（=「松哥很忙」`oLDJ73VEzT_…`），22:58 同机变为 `135****5386` / 信用 822；且「我承接的订单」列表未见新建的 S2_5 订单（见 `02-msg-list.png`、`03-order-list.png`、`04-nav.png`）。
-- **处置**：已按纪律停手，未继续盲点；`node tests/e2e/a4-device-modify.js close` 完成点名清理（removed：pay_transaction 1 / system_notice 8 / disclaimer_signature 1 / order_status_log 4 / order_main 1 / demand 1）并回读 `env=prod / mock_gate=prod`。
-- **恢复条件**：确认该机登录账号为「松哥很忙」`oLDJ73VEzT_UTK-HfQgiFRV2LPA4`（或换一台已登录该账号的设备），重跑 `open` → 真机点「同意改期」→ 截图 → `close`。
-- **自动化已覆盖的替代证据**：S2 详情按钮组与 AA/收银台断言见上节；`wx.showModal` 本体仍只能人工真机。
+- **前置**：设备 vivo V2241HA 登录 **B 端「松哥很忙」**（199****6917 / 耍伴信用 801，见 `07-mine-b.png`）。
+- **做法**：`tests/e2e/a4-device-modify.js open` 临时切 dev，造两单（A=需求方 / B=耍伴）：①A 发起改期 → 停在 **S2_5**；②A 发起取消 → pending。全程 adb 前台校验后再点击（`dumpsys window | grep mCurrentFocus` 同命令内判定），逐屏截图。
+- **结果（均 PASS）**：
+  1. **改期弹窗**：详情页自动弹出 `wx.showModal`「有待确认的改期申请 · 对方申请改至 2026-12-13 19:00 · 稍后/去处理」（`09-detail-modify.png`）→ 点「去处理」→ 操作区「拒绝改期 / 同意改期」（`10-modify-confirm.png`）→ 点「同意改期」弹 **`wx.showModal`「确认将服务时间改为 2026-12-13 19:00?」**（`11-showmodal-agree.png`）→ 点「同意」→ toast「已同意改期」（`12-modify-result.png`）。
+     **DB 回读**：`status=S2`、`start_time=1797159600000`（19:00）、`modify_count=1`、`pending_modify` 已清。
+  2. **取消弹窗**：详情页「对方申请取消订单，请确认 / 同意取消 / 拒绝」（`17-cancel-buttons.png`）→ 点「同意取消」弹 **`wx.showModal`「同意后订单将按梯度退款给付款方，申请方将被扣除相应信用分，订单不可恢复」**（`18-showmodal-cancel.png`）→ 点「同意取消」→ 页面「已退款 / T+1到账 / 订单已退款」（`19-cancel-result.png`）。
+     **DB 回读**：`status=S7`、`fund.refunded_fen=2400/3000（80%）`、`cancel_request.status=agreed`、`confirmed_by=oLDJ73VEzT_…`、`refunded_at` 已写。
+- **清理**：`close` 点名清理两单（removed：pay_transaction 3 / system_notice 20 / disclaimer_signature 2 / order_status_log 9 / order_main 2 / demand 2），回读 `env=prod / mock_gate=prod`。
+- **加时弹窗**：本次未单独造加时申请（结构与改期同型，均为 `wx.showModal` 二次确认），如需逐字取证可复用同法造 S3 后由 A 发起加时。
 
 ---
 
@@ -96,7 +100,7 @@
 | # | 项目 | 设备/系统 | 结论（PASS/FAIL） | 证据文件 | 备注 |
 |---|---|---|---|---|---|
 | 1 | 收银台 + AA 承诺书 | 模拟器（V2241HA 真机仅取证） | 部分 PASS（自动化：提示条/按钮文案/AA 卡/勾选状态机） | artifacts/a4-ui-*.json | 未勾拦截 toast 与点击命中区待真机 |
-| 2 | 二次确认弹窗（改期/加时/取消） | 真机（V2241HA） | 阻塞 | 03-order-list.png | `wx.showModal` 不可自动化；真机联调遇账号不一致，见上节记录 |
+| 2 | 二次确认弹窗（改期/加时/取消） | 真机 V2241HA / Android | **PASS**（改期 + 取消双弹窗，DB 回读闭环） | 09/10/11/12/17/18/19-*.png | 加时弹窗未单独取证（同型） |
 | 3 | 照片水印 + 定位 | — | 未自动化 | — | 模拟器无相机/真实定位 |
 | 4 | 订阅消息 / SOS | 真机通道已取证（仅配置） | 未自动化 | 01-mine-tab.png | 推送送达与点击路由待人工 |
 | 5 | 补充项 | 模拟器 | PASS（S2 详情按钮，无「申请加时」） | artifacts/a4-ui-*.json | — |
