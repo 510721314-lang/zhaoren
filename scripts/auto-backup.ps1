@@ -205,7 +205,10 @@ function Get-CheckSums([string]$Dir) {
   $lines = @('# zhaoren auto-backup checksums ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), '# exempt: meta\functions_code\ (数万 node_modules 小文件; 完整性由 L6 云端下载机制保证, 不入逐文件哈希)')
   Get-ChildItem $Dir -Recurse -File | Where-Object { $_.Name -ne 'CHECKSUMS.txt' -and $_.FullName -notmatch '\\functions_code\\' } | ForEach-Object {
     $rel = $_.FullName.Substring($Dir.Length + 1)
-    $lines += (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() + '  ' + $rel
+    # 2026-12-12 修复: 路径含 [ ] 时 -Path(位置参数) 按通配符匹配失败返回 $null → .Hash.ToLower() 抛「不能对 Null 值表达式调用方法」(12-11 full 失败根因)
+    $h = Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256 -ErrorAction SilentlyContinue
+    if ($null -eq $h -or [string]::IsNullOrEmpty($h.Hash)) { Write-Host "[WARN] 跳过无法哈希(不写入 CHECKSUMS): $rel"; return }
+    $lines += $h.Hash.ToLower() + '  ' + $rel
   }
   [System.IO.File]::WriteAllLines((Join-Path $Dir 'CHECKSUMS.txt'), $lines, (New-Object System.Text.UTF8Encoding($true)))  # BOM: PS5.1 Get-Content 无 BOM 会按 GBK 读致中文路径乱码
 }
@@ -215,9 +218,12 @@ function Test-CheckSums([string]$Dir) {
   foreach ($l in $list) {
     $sha, $rel = $l -split '  ', 2
     $p = Join-Path $Dir $rel
-    if (-not (Test-Path $p)) { $bad++; Write-Host "[BAD] 缺失: $rel"; continue }
+    if (-not (Test-Path -LiteralPath $p)) { $bad++; Write-Host "[BAD] 缺失: $rel"; continue }
     $checked++
-    if ((Get-FileHash $p -Algorithm SHA256).Hash.ToLower() -ne $sha) { $bad++; Write-Host "[BAD] 不符: $rel" }
+    # 2026-12-12 修复: 同 Get-CheckSums——含 [ ] 路径须 -LiteralPath, 并防 $null 哈希(误报/抛错)
+    $h = Get-FileHash -LiteralPath $p -Algorithm SHA256 -ErrorAction SilentlyContinue
+    if ($null -eq $h -or [string]::IsNullOrEmpty($h.Hash)) { $bad++; Write-Host "[BAD] 无法哈希: $rel"; continue }
+    if ($h.Hash.ToLower() -ne $sha) { $bad++; Write-Host "[BAD] 不符: $rel" }
   }
   if ($bad -gt 0) { throw "CHECKSUMS 校验失败 $bad 处" }
   Write-Host "[CHECKSUMS] $checked 件全过: $Dir"
