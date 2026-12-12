@@ -81,12 +81,22 @@
 
 ---
 
+## 真机联调记录（2026-12-12 · 组2 尝试，**阻塞**）
+
+- **做法**：脚本 `tests/e2e/a4-device-modify.js open` 临时切 dev、造 S2 订单并由 A 端发起改期（订单停 **S2_5**，10 分钟确认窗），计划在真机 B 端点「同意改期」验 `wx.showModal` 二次确认。
+- **结果**：**未完成**。真机「我的」页显示身份与目标耍伴不一致——21:32 截图为 `199****6917` / 耍伴信用 801（=「松哥很忙」`oLDJ73VEzT_…`），22:58 同机变为 `135****5386` / 信用 822；且「我承接的订单」列表未见新建的 S2_5 订单（见 `02-msg-list.png`、`03-order-list.png`、`04-nav.png`）。
+- **处置**：已按纪律停手，未继续盲点；`node tests/e2e/a4-device-modify.js close` 完成点名清理（removed：pay_transaction 1 / system_notice 8 / disclaimer_signature 1 / order_status_log 4 / order_main 1 / demand 1）并回读 `env=prod / mock_gate=prod`。
+- **恢复条件**：确认该机登录账号为「松哥很忙」`oLDJ73VEzT_UTK-HfQgiFRV2LPA4`（或换一台已登录该账号的设备），重跑 `open` → 真机点「同意改期」→ 截图 → `close`。
+- **自动化已覆盖的替代证据**：S2 详情按钮组与 AA/收银台断言见上节；`wx.showModal` 本体仍只能人工真机。
+
+---
+
 ## 结果回填表
 
 | # | 项目 | 设备/系统 | 结论（PASS/FAIL） | 证据文件 | 备注 |
 |---|---|---|---|---|---|
 | 1 | 收银台 + AA 承诺书 | 模拟器（V2241HA 真机仅取证） | 部分 PASS（自动化：提示条/按钮文案/AA 卡/勾选状态机） | artifacts/a4-ui-*.json | 未勾拦截 toast 与点击命中区待真机 |
-| 2 | 二次确认弹窗（改期/加时/取消） | — | 未自动化 | — | `wx.showModal` 不可自动化 |
+| 2 | 二次确认弹窗（改期/加时/取消） | 真机（V2241HA） | 阻塞 | 03-order-list.png | `wx.showModal` 不可自动化；真机联调遇账号不一致，见上节记录 |
 | 3 | 照片水印 + 定位 | — | 未自动化 | — | 模拟器无相机/真实定位 |
 | 4 | 订阅消息 / SOS | 真机通道已取证（仅配置） | 未自动化 | 01-mine-tab.png | 推送送达与点击路由待人工 |
 | 5 | 补充项 | 模拟器 | PASS（S2 详情按钮，无「申请加时」） | artifacts/a4-ui-*.json | — |
