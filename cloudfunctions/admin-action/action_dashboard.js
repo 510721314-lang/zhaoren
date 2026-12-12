@@ -52,4 +52,36 @@ async function dashboard(ctx) {
   });
 }
 
-module.exports = { dashboard };
+// 2026-12-12 试点管控(只读): 当日订单用量, 供运营配置页「今日订单用量」卡片
+// 口径与 order-create 日闸门完全一致: is_deleted=false + status != S6 + created_at 落在当日
+async function pilot_status(ctx) {
+  const { col, _, todayStart, ok } = ctx;
+  const d0 = todayStart();
+  let today = 0;
+  try {
+    const r = await col('order_main').where({
+      is_deleted: false,
+      status: _.nin(['S6']),
+      created_at: _.gte(d0).and(_.lt(d0 + 86400000))
+    }).count();
+    today = r.total || 0;
+  } catch (e) {
+    return { ok: false, code: 'pilot_status_fail', msg: '读取当日订单数失败,请稍后重试' };
+  }
+  let cap = 0;
+  try {
+    const c = await col('admin_config').doc('global').get();
+    cap = Number((c && c.data && c.data.daily_order_cap) || 0);
+  } catch (e) {
+    cap = 0;   // 配置读取失败按「未限制」展示, 不阻断只读卡片
+  }
+  return ok({
+    day_start: d0,
+    today_orders: today,
+    daily_order_cap: cap,
+    remaining: cap > 0 ? Math.max(0, cap - today) : null,
+    reached: cap > 0 && today >= cap
+  });
+}
+
+module.exports = { dashboard, pilot_status };

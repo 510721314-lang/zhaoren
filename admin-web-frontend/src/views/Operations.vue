@@ -11,6 +11,18 @@
     <el-tabs v-model="activeTab">
       <!-- ── Tab 1: 阈值与开关(schema 驱动) ── -->
       <el-tab-pane label="阈值与开关" name="thresholds">
+        <!-- 2026-12-12 试点管控: 今日订单用量(只读; 口径与 order-create 日闸门一致) -->
+        <el-card v-if="pilot" shadow="never" style="margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+            <b>今日订单用量</b>
+            <span>已接单：<b>{{ pilot.today_orders }}</b> 单</span>
+            <span>试点上限：<b>{{ pilot.daily_order_cap > 0 ? pilot.daily_order_cap + ' 单' : '未限制' }}</b></span>
+            <el-tag v-if="pilot.reached" type="danger" size="small">已达上限，新抢单会被拒绝</el-tag>
+            <el-tag v-else-if="pilot.daily_order_cap > 0" type="success" size="small">剩余 {{ pilot.remaining }} 单</el-tag>
+            <el-button size="small" :loading="pilotLoading" @click="loadPilot">刷新</el-button>
+          </div>
+          <div class="ops-desc" style="margin-top:6px">口径：当日有效订单（排除已取消 S6）。上限在下方「距离与限额 → 平台每日订单上限」调整，0 = 不限制。</div>
+        </el-card>
         <el-alert type="info" :closable="false" style="margin-bottom:12px">
           每个参数下方的灰色文字为其用途与影响说明（由后台 CONFIG_SCHEMA 统一下发，改参数定义时同步维护）。保存仅提交发生变化的参数并需填写变更原因，立即写入配置历史（C 端约 5 分钟内生效）。高风险项：平台总开关、模拟支付开关、平台抽成、费率区间、信用阈值，调整前请评估影响面。
         </el-alert>
@@ -537,6 +549,21 @@ function clockText(min, s) {
 }
 
 // ───────── 加载 / 保存 ─────────
+// ───────── 试点管控: 今日订单用量(只读, 失败不影响配置主流程) ─────────
+const pilot = ref(null);
+const pilotLoading = ref(false);
+async function loadPilot() {
+  pilotLoading.value = true;
+  try {
+    const r = await call('pilot_status');
+    if (r && r.ok) pilot.value = r.data;
+  } catch (e) {
+    // 只读卡片异常不阻断配置页
+  } finally {
+    pilotLoading.value = false;
+  }
+}
+
 async function load() {
   const r = await call('config_get');
   if (r.ok && r.data) {
@@ -1156,6 +1183,7 @@ async function doOptSubmit() {
 
 onMounted(async () => {
   await load();
+  await loadPilot();
   await loadActivities();
   await loadSopProjects();
 });
