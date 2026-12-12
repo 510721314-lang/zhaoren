@@ -53,6 +53,7 @@
 | [bug-scan-report-20261209.md](bug-scan-report-20261209.md) | 2026-12-09 全项目 BUG 扫描与模块加固方案 | 当前快照（只读） |
 | [bug-scan-report-20261211.md](bug-scan-report-20261211.md) | 2026-12-11 全项目扫描、门禁复核与模块加固执行方案 | 当前快照 |
 | [session-log/20261209-project-review.md](session-log/20261209-project-review.md) | 项目系统评审：架构、安全、数据、测试与技术债 | 本次评审 |
+| [session-log/20261212-chengdu-pilot-plan.md](session-log/20261212-chengdu-pilot-plan.md) | 成都封闭验证与试运营放行方案 | 运营规划稿 |
 
 ### 2.5 历史与冻结
 
