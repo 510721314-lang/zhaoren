@@ -76,6 +76,28 @@ lark-cli drive +push --as user --local-dir ".backup-lark" --folder-token RCsff3k
 - 铁律：**先 `+status`（精确 SHA）再 `+push`，push 后再 `+status` 复核**，三者落地才视为异地备份成功。
 - 坑：`+push` 默认 `--if-exists=skip` 不覆盖远程同名文件；CHECKSUMS 等会被反复追加的文件必须用 `--if-exists overwrite`。
 
+### 4.1 第三地：云服务器镜像 + 存档（2026-12-12 接入，零安装）
+
+> 作用：与飞书并行的**第三份**（代码镜像 + 备份文件存档）。**不替代** CloudBase 与主备份链；单盘无冗余，不可作唯一异地。
+
+- 主机：腾讯云 CVM `ins-gfy93wrv`（成都 / 2C2G / 50G，可用约 41G），`ubuntu@1.14.92.35`
+- 密钥：`C:\zhaoren_key\KEY\openclaw-ops_ed25519`（**权限须仅当前用户可读**，否则 SSH 拒绝：`icacls <key> /inheritance:r /grant:r "$env:USERNAME:R"`）
+- 服务器端：`~/zhaoren.git`（bare 镜像）、`~/zhaoren-bak/{full,incremental}`（存档）
+
+```powershell
+$env:GIT_SSH_COMMAND = 'ssh -i "C:\zhaoren_key\KEY\openclaw-ops_ed25519" -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL'
+# 一次性：本地加镜像 remote（不入库，新机需重配）
+git remote add mirror ubuntu@1.14.92.35:zhaoren.git
+# 同步代码（分支 + 标签）
+git push mirror --all; git push mirror --tags
+# 同步备份文件（bundle + 分片 + sha 清单）
+scp -i "C:\zhaoren_key\KEY\openclaw-ops_ed25519" <files> ubuntu@1.14.92.35:zhaoren-bak/
+```
+
+- 校验判据（三者都要过）：①服务器 `git --git-dir=$HOME/zhaoren.git log -1 --format=%H` == 本地 `git rev-parse HEAD`；②`cd ~/zhaoren-bak && sha256sum -c code-sha256-*.txt` 全 `OK`；③`df -h ~` 余量充足（当前 41G）。
+- 实测（2026-12-12）：镜像 HEAD=`6fd32d82` 与本地一致；4 个文件 SHA 全 OK；`~/zhaoren-bak` 占用 83M。
+- 安全注意：22 对公网开放（已装 fail2ban）；后续建议禁密码登录、限来源 IP；服务器未装 rclone/coscli，COS 内网拉取待接入。
+
 ### 3. 恢复演练（restore.ps1，默认 dry-run）
 
 ```powershell
