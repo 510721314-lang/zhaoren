@@ -373,7 +373,7 @@ function buildOrderView(d, now = Date.now()) {
     scene_code: d.scene,
     scene_content_text: ((d.content_options && d.content_options.length ? d.content_options : (d.content_option ? [d.content_option] : [])) || []).join('/'),
     partner_name: d.partner_nickname,
-    user_name: d.user_nickname || '',                      // 2026-12-13: 详情页显示需求方昵称(服务端 detail 已下发 user_nickname)
+    user_name: d.user_nickname || '',                      // 2026-12-13: 需求方昵称(服务端 detail 已下发) @VERIFIED 2026-12-13 已真机验证：详情页需求方+耍伴双昵称并列
     partner_contact: pc,                                  // 阶段C/D: 需求方看耍伴实名+脱敏号(非需求方为 null)
     start_confirm_text: startConfirmText,                 // 阶段C/D: S2_6 需求方确认按钮文案
     location: d.location || {},
