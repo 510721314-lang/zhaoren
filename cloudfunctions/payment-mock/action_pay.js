@@ -362,9 +362,32 @@ async function mockTipAction(ctx) {
       }
 }
 
+// P3-72(2026-12-13) 加时补付脚手架(阶段1, fail-closed): 总闸默认关闭, 行为零变化;
+// 资金写入(paid_fen/total_fen/流水)按 docs/specs/real-pay-extend-funding-spec.md §3.4 在阶段2落地
+async function extendPayAction(ctx) {
+  const { event, openid, getOrder, getConfig, log } = ctx;
+  const cfg = await getConfig();
+  if (Number(cfg && cfg.real_pay_enabled) !== 1) {
+    return { ok: false, code: 'real_pay_disabled', msg: '模拟支付阶段不开放加时补付' };
+  }
+  const order_id = event && event.order_id;
+  if (!order_id) return { ok: false, code: 'pay_no_order', msg: '缺少订单 ID' };
+  const order = await getOrder(order_id);
+  if (!order) return { ok: false, code: 'pay_not_found', msg: '订单不存在' };
+  if (order.user_openid !== openid) return { ok: false, code: 'pay_not_owner', msg: '只能支付自己的订单' };
+  const pp = order.pending_extend_pay;
+  if (!pp || pp.status !== 'unpaid') {
+    return { ok: false, code: 'extend_pay_no_pending', msg: '当前没有待补付的加时' };
+  }
+  // 阶段1 脚手架: 不写资金, 显式拒绝; 阶段2 再实现原子补付
+  log.d(`extend_pay scaffold hit: ${order.order_no || order_id} seq=${pp.extend_seq || 0}`);
+  return { ok: false, code: 'extend_pay_not_ready', msg: '加时补付通道尚未上线' };
+}
+
 module.exports = {
   cashier_info: cashierInfoAction,
   mock_pay: mockPayAction,
   mock_refund: mockRefundAction,
   mock_tip: mockTipAction,
+  extend_pay: extendPayAction,
 };

@@ -229,6 +229,40 @@ test('mock_pay: 支付成功 → paid 订阅消息发送 + sent_count 消费', a
   assert.ok(notice, '原站内 paid 通知应保留');
 });
 
+// ── P3-72 阶段1: extend_pay 脚手架 fail-closed 三态 ──
+const P72_OID = 'a'.repeat(32);
+function extStore(cfgExtra, pendingExtendPay) {
+  const s = baseStore(cfgExtra || {});
+  s.order_main = { [P72_OID]: { _id: P72_OID, order_no: 'ORD-P72', status: 'S3', user_openid: OPENID, partner_openid: 'o_partner_2', pending_extend_pay: pendingExtendPay } };
+  return s;
+}
+
+test('extend_pay: 总闸默认关闭 → real_pay_disabled', async () => {
+  const sdk = makeSdk({ openid: OPENID, store: extStore({}, { extend_seq: 1, amount_fen: 3000, status: 'unpaid' }) });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'extend_pay', order_id: P72_OID, mock_openid: OPENID }, {});
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, 'real_pay_disabled');
+});
+
+test('extend_pay: 总闸开但无待补付 → extend_pay_no_pending', async () => {
+  const sdk = makeSdk({ openid: OPENID, store: extStore({ real_pay_enabled: 1 }, null) });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'extend_pay', order_id: P72_OID, mock_openid: OPENID }, {});
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, 'extend_pay_no_pending');
+});
+
+test('extend_pay: 总闸开 + 待补付 → 阶段1 脚手架 extend_pay_not_ready(不写资金)', async () => {
+  const sdk = makeSdk({ openid: OPENID, store: extStore({ real_pay_enabled: 1 }, { extend_seq: 1, amount_fen: 3000, status: 'unpaid' }) });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'extend_pay', order_id: P72_OID, mock_openid: OPENID }, {});
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, 'extend_pay_not_ready');
+  assert.strictEqual((sdk.writes.order_main || []).length, 0, '阶段1 不得写 order_main');
+  assert.strictEqual((sdk.writes.pay_transaction || []).length, 0, '阶段1 不得写流水');
+});
+
 // 14. 未配置 paid 模板 → 静默降级, 支付 ok 不受影响
 test('mock_pay: 未配 paid 模板 → 静默降级(NO_TMPL), 支付仍 ok', async () => {
   const sent = [];
