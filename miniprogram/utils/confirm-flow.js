@@ -4,6 +4,7 @@
 // 依赖经 page 首参 ctx 注入（先例 utils/order-poll.js）；禁止 require 页面（循环引用）
 // 契约：buildConfirmationView(page, d) → { patch, nextStatus, wasUnlocked, unlocked }
 //   - patch：17 键集合（快照守护见 scripts/pages-chat.test.js C17），fallback 合并在此侧完成（约束①）
+// @VERIFIED 2026-12-13 已真机验证：加时在途横幅一口价口径（B 端聊天页「加时 1 小时 · 一口价不加价」；v1.6.64）
 //   - 实例态同步写回：page.__s1Deadline（轮询 tick 与 confirmItem 窗口校验直读 page 实例，约束/代理A#1）；
 //     __confLoaded 纯死写已于 P3-40 偿还删除（2026-11-13，全仓零读取，与 firstLoad 弃置同口径）
 //   - 死代码随迁口径（阶段A 双代理审核收口 2026-11-12）：firstLoad 死变量经审核确认全文件零读取点，

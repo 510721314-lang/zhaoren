@@ -3,6 +3,7 @@
 // 逐字搬迁自 pages-v2/chat/chat.js（零行为变更）；依赖经 page 首参 ctx 注入（先例 utils/order-poll.js）；
 // 禁止 require 页面（循环引用）。once 键前缀口径：本模块弹窗群用 status: / chat_notice: / chat_comm:，
 // 与 confirm-flow 无键交集（方案 §三-阶段A 约束④）。
+// @VERIFIED 2026-12-13 已真机验证：加时申请 extend_apply 弹窗（B 端聊天页，正文含一口价不加价；v1.6.64）
 //
 // ── @VERIFIED 随迁（用户 2026-11-12 书面批准，标记同迁语义不变）──
 // @VERIFIED 2026-11-10 已真机验证：通知去重键含 created_at，二次同类事件两次都提示（applyNotices）
