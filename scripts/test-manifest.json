@@ -1114,6 +1114,8 @@
     "softCanSend: authorized=false 但计数仍有余额 → 放行尝试",
     "softCanSend: 额度确已用尽(granted==sent) → 拦截",
     "授权 2 条 → granted_count=2, 尚未发送仍可发",
+    "累计 5/5 用尽后再授权 → granted 增长且可发(修复验证)",
+    "余额封顶: 连续授权时未消费余额不超过 5",
     "发送成功消费 1 条; 2 条授权发 1 条后仍可发",
     "发送成功消费最后 1 条 → authorized=false",
     "43101 收口: sent_count 抬到 granted_count 并关闭授权",

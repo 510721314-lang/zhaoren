@@ -5,7 +5,9 @@
 //   { authorized, granted_count, sent_count, last_authorized_at, last_sent_at, quota_empty_at, updated_at }
 // 兼容存量：无计数字段时按 granted_count=1 / sent_count=0 处理；authorized=false 时按 0 处理。
 
-const MAX_GRANT = 5;   // 单键累计授权上限（防异常客户端无限累加）
+// 2026-12-13 修正(方案A): 原 MAX_GRANT 把「累计授权数」封顶 5, 存量 granted==sent==5 的用户
+// 再授权被 Math.min 截断 → authorized 恒 false, 该模板永久失效; 语义改为「未消费余额上限」(防刷额)
+const MAX_BALANCE = 5;
 
 // 归一化：把存量布尔模型与计数模型统一成 { granted, sent, canSend }
 function stateOf(raw) {
@@ -28,8 +30,11 @@ function softCanSend(raw) {
 // 授权：累计 granted_count（客户端上报本次实际 accept 次数 1/2），保留已发送计数
 function authorizePatch(raw, count, now) {
   const st = stateOf(raw);
-  const add = Math.max(0, Math.min(MAX_GRANT, Number(count) || 1));
-  const granted = Math.min(MAX_GRANT, st.granted + add);
+  const add = Math.max(0, Math.min(MAX_BALANCE, Number(count) || 1));
+  // 2026-12-13 修复: 累计授权数不再封顶; 仅「未消费余额」封顶 MAX_BALANCE 条
+  // 累计授权 = 已消费 + min(上限, 现有余额 + 本次增量)
+  const balance = Math.max(0, st.granted - st.sent);
+  const granted = st.sent + Math.min(MAX_BALANCE, balance + add);
   return Object.assign({}, raw, {
     authorized: granted > st.sent,
     granted_count: granted,
@@ -98,4 +103,4 @@ async function sendOnce(cloud, args, sender) {
   }
 }
 
-module.exports = { stateOf, softCanSend, authorizePatch, revokePatch, sentPatch, exhaustedPatch, withKey, sendOnce, MAX_GRANT };
+module.exports = { stateOf, softCanSend, authorizePatch, revokePatch, sentPatch, exhaustedPatch, withKey, sendOnce, MAX_BALANCE };

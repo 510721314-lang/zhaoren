@@ -35,6 +35,21 @@ test('授权 2 条 → granted_count=2, 尚未发送仍可发', () => {
   assert.strictEqual(p.authorized, true);
 });
 
+// 2026-12-13 缺陷修复(方案A): 原实现把累计授权数封顶 5, granted==sent==5 后再授权永久无效
+test('累计 5/5 用尽后再授权 → granted 增长且可发(修复验证)', () => {
+  const p = authorizePatch({ authorized: false, granted_count: 5, sent_count: 5 }, 1, 500);
+  assert.strictEqual(p.granted_count, 6);
+  assert.strictEqual(p.sent_count, 5);
+  assert.strictEqual(p.authorized, true);
+  assert.strictEqual(stateOf(p).canSend, true);
+});
+
+test('余额封顶: 连续授权时未消费余额不超过 5', () => {
+  const p = authorizePatch({ authorized: true, granted_count: 8, sent_count: 3 }, 2, 600);
+  assert.strictEqual(p.granted_count, 8);
+  assert.strictEqual(p.granted_count - p.sent_count, 5);
+});
+
 test('发送成功消费 1 条; 2 条授权发 1 条后仍可发', () => {
   const p = sentPatch({ authorized: true, granted_count: 2, sent_count: 0 }, 200);
   assert.strictEqual(p.sent_count, 1);
