@@ -111,7 +111,7 @@
 | 1 | 收银台 + AA 承诺书 | 模拟器（V2241HA 真机仅取证） | 部分 PASS（自动化：提示条/按钮文案/AA 卡/勾选状态机） | artifacts/a4-ui-*.json | 未勾拦截 toast 与点击命中区待真机 |
 | 2 | 二次确认弹窗（改期/加时/取消） | 真机 V2241HA / Android | **PASS**（改期 + 取消 + 加时三弹窗全取证） | 09/10/11/12/17/18/19/25/26-*.png | 加时 2026-12-13 补齐：弹窗「确认同意加时 / +1小时 / 确认后时长延长(加时暂不计费)」 |
 | 3 | 照片水印 + 定位 | 真机 V2241HA / Android | **PASS**（3 张相机照 + 水印 5 行 + ±35m 精度 + 落库） | 29/31/32-*.png | 预览页原图无水印属设计（水印在确认后叠加，order-detail.js:821） |
-| 4 | 订阅消息 / SOS | 真机 V2241HA / Android | **部分 PASS**：SOS 全链路 PASS；订阅消息送达 FAIL（额度池缺陷，已修复部署，待复验） | 33/34/36-*.png | SOS：S3→S3.5 + help_flag=true + P0 事件 → resolve_sos → help_flag=false + P1 事件 → 恢复 S3；站内通知 start_confirm 落库 PASS |
+| 4 | 订阅消息 / SOS | 真机 V2241HA / Android | **PASS**（SOS 全链路 + 订阅消息送达与点击路由） | 33/34/37/38-*.png | SOS：S3→S3.5 + help_flag + P0 → resolve_sos → P1 → 恢复 S3；订阅：cloud/ok 送达 + 点击直达聊天页（首验受 formal+未发布阻塞，临时 trial 验证后已恢复 formal） |
 | 5 | 补充项 | 模拟器 | PASS（S2 详情按钮，无「申请加时」） | artifacts/a4-ui-*.json | — |
 
 **回填规则**：全部 PASS → 我更新 REGISTRY #312 状态为「已验证（真机 YYYY-MM-DD，双端）」，并在 CHANGELOG 追加一行；任一项 FAIL → 按 BUG 纪律记录「现象+步骤+期望差异+截图」登记 tech-debt，另立任务排查，**不现场改代码**。
@@ -134,12 +134,12 @@
 ### 组4 站内通知 / SOS —— PASS；订阅消息送达 —— FAIL（缺陷已修复待复验）
 - **4.2 站内通知 PASS**：A `start_confirm` → `system_notice` 落库 `type=start_confirm / title=对方已确认你到场 / to=B`，与状态变更同秒。
 - **4.4 SOS 全链路 PASS**：B 点 SOS → 拨号面板（老三/韩花花/110/120，`33-sos-active.png`）→ `safety_report(status=active, reporter=partner)` + `order_main.help_flag=true` + 订单 S3→**S3.5** + `platform_event(P0 safety_sos)` → 客服 `resolve_sos`（B 在 admin_openids）→ `help_flag=false` + `platform_event(P1 safety_sos_resolved)` → B 点「继续履约」→ 状态回 **S3**（`34-sos-resumed.png`）。
-- **4.3 订阅消息送达 FAIL（缺陷）**：B 授权后 `last_authorized_at` 已更新，但 `granted_count=5 / sent_count=5` 被 `MAX_GRANT=5` 截断 → `authorized=false`，服务端判定无额度（`sub_msg_send_logs` 会记 `NO_QUOTA`），订阅消息无法发出。
-  - 根因：`_shared/sub_msg.js` `authorizePatch` 用 `Math.min(MAX_GRANT, granted+add)` 封顶**累计授权数**，累计发满 5 条后再授权永久无效。
-  - 处置：按方案 A 修复（累计授权不封顶，仅「未消费余额」封顶 5），已同步 4 份副本并部署 order-action / order-timer / partner-action / payment-mock（云端 SHA 4/4 MATCH，运行时 Nodejs16.13、超时 20/60/8/10 未变）。
-  - 修复后实测：`sub_authorize(confirm_comm, count=1)` → `granted_count 5→6 / authorized=true`（REGISTRY #314）。
-  - **待复验**：需新造 S1 单，由 A 走 `change_apply`（action_change.js:223-224，该路径会触发 `sendCommSub`）→ B 锁屏收订阅消息 → 点击落地；复验前需 B 端授权额度 >0（本次已由 `sub_authorize` 补至 `granted=6`）。
-- **附带发现（1 项真缺陷，待立项）**：「四项一键全部确认」在 `wx.showModal` 的 success 回调里调 `requestSubscribeMessage`（confirm-flow.js:218），微信判定不在点击手势内会静默拒绝 → 该路径授权永不生效；单项确认（confirm-flow.js:151）在直接点击回调内，正常。
+- **4.3 订阅消息（修复后复验）PASS**：首次复验时发现 `granted_count=5 / sent_count=5` 被 `MAX_GRANT=5` 截断 → `authorized=false`（缺陷，已按方案 A 修复并部署，REGISTRY #314）。修复后复验（2026-12-13 11:14–11:18）：
+  1. B 端锁屏 → A 走 `change_apply`（时间 12-14 18:00→20:00）→ `order_main.sub_msg_send_logs` 记 `channel=cloud / status=ok`（非 43101）；B 手机通知中心收到微信「找人帮忙 · 上门时间变更通知」（`37-submsg-received.png`）。
+  2. **点击路由首验 FAIL（配置非缺陷）**：模板 `miniprogram_state=formal` 而小程序未正式发布 → 弹「小程序尚未发布」。临时改 `trial`（`config_set.sub_msg_templates.confirm_comm.miniprogram_state`）→ 等 30s 配置缓存 → 补 1 条额度 → A 二次变更 → 第二次推送仍 `status=ok` → 点击通知**直达聊天页**并弹出「对方申请变更「时间」12-14 20:00 → 21:00」（`38-submsg-route-chat.jpg`）。
+  3. 额度计数闭环：`granted 6→7 / sent 6→7 / authorized=false`（用尽置关，符合设计）；验后 `miniprogram_state` 已恢复 **formal**、`env=prod`、`fulfill_distance_max_m=200`（DB 回读）。
+  4. 结论：**正式发布后 formal 即可正常点击**；发布前若需真机验路由，按上述「临时 trial + 30s 缓存 + 补额度」流程。
+- **附带发现（1 项真缺陷，已修）**：「四项一键全部确认」在 `wx.showModal` 的 success 回调里调 `requestSubscribeMessage`（confirm-flow.js:218），微信判定不在点击手势内会静默拒绝 → 该路径授权永不生效。**2026-12-13 已修**：授权调用移到 `onConfirmAll` 入口（点击同步栈内），单项确认（confirm-flow.js:151）本来正常；属前端改动，需重传体验版后真机复核（P3-70）。
 - **口径澄清（非缺陷）**：S1「直接改确认值」入口 `update_item` 已于 T-31.0 下线（墓碑），改值需走 `change_apply`；该路径自身带 `confirm_comm` 推送，链路完整。
 
 ### 收尾
