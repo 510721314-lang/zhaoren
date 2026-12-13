@@ -20,11 +20,14 @@ function findTcbJs() {
   return '';
 }
 
-function findEnvId() {
+function findEnvId(target) {
+  const t = target || process.env.TCB_TARGET || 'prod';
+  // 2026-12-13 P3-60: 目标 dev 必须显式给 DEV_ENV_ID, 缺失即报错 —— 防测试写操作误落 prod
+  if (t === 'dev') return process.env.DEV_ENV_ID || '';
   if (process.env.TCB_ENV_ID) return process.env.TCB_ENV_ID;
   try {
     const p = path.join(__dirname, '..', 'miniprogram', 'envList.js');
-    const m = fs.readFileSync(p, 'utf8').match(/let CLOUD_ENV\s*=\s*'([^']+)'/);
+    const m = fs.readFileSync(p, 'utf8').match(/CLOUD_ENV\s*=\s*'([^']+)'/);
     if (m) return m[1];
   } catch (e) {}
   return '';
@@ -49,11 +52,11 @@ function execOnce(tcbJs, envId, cmd, extraArgs) {
   }
   return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '', parsed };
 }
-function execTcbCommands(command, extraArgs) {
+function execTcbCommands(command, extraArgs, opts) {
   const tcbJs = findTcbJs();
   if (!tcbJs) return { status: 2, stdout: '', stderr: 'TCB JS 入口未找到(安装 @cloudbase/cli 或用 TCB_JS_PATH 指定)' };
-  const envId = findEnvId();
-  if (!envId) return { status: 2, stdout: '', stderr: 'envId 未找到(从 miniprogram/envList.js 读取或用 TCB_ENV_ID 指定)' };
+  const envId = findEnvId(opts && opts.target);
+  if (!envId) return { status: 2, stdout: '', stderr: 'envId 未找到(prod 从 envList.js 读; dev 需设 DEV_ENV_ID; 或 TCB_ENV_ID 显式覆盖)' };
   const cmd = typeof command === 'string' ? command : JSON.stringify(command);
   let last = null;
   for (let i = 0; i < 5; i++) {
@@ -73,7 +76,14 @@ if (require.main === module) {
     console.error('usage: node scripts/tcb-exec.js <commands.json> [extra tcb args...]');
     process.exit(1);
   }
-  const r = execTcbCommands(fs.readFileSync(jsonFile, 'utf8').trim(), rest);
+  // 2026-12-13 P3-60: 支持 --target dev|prod（只在本包装器消费, 不传给 tcb CLI）
+  let target = '';
+  const args = [];
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === '--target') { target = rest[i + 1] || ''; i++; }
+    else args.push(rest[i]);
+  }
+  const r = execTcbCommands(fs.readFileSync(jsonFile, 'utf8').trim(), args, { target });
   console.log('exit=' + r.status);
   if (r.stdout) console.log(r.stdout);
   if (r.stderr) console.error(r.stderr);
