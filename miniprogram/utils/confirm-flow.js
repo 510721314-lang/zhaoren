@@ -61,7 +61,10 @@ function buildConfirmationView(page, d) {
     pendingBanner = {
       type: 'extend', summary: page.__orderSummary(d),
       title: '⏰ 对方申请加时',
-      body: `加时 ${pe.add_hours} 小时 · 点击去处理 ›`,
+      // 2026-12-13 一口价加时通知改造: 服务端一口价 add_amount_fen 恒 0, 据此区分「一口价不加价」与「暂不计费」
+      body: (Number(pe.add_amount_fen) === 0
+        ? `加时 ${pe.add_hours} 小时 · 一口价不加价 · 点击去处理 ›`
+        : `加时 ${pe.add_hours} 小时（暂不计费）· 点击去处理 ›`),
       canRespond: true
     };
   } else if (pm && pm.can_respond && nextStatus === 'S2_5') {

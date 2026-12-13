@@ -177,6 +177,10 @@ function applyNotices(page, d) {
       // 2026-11-14 通知时效评审修复: 服务端改期申请 type 独立化为 modify_apply; modify 保留兼容存量在途旧通知(部署窗口 10min 内), 触发条件与文案不变
       ? fresh.find((n) => n && (n.type === 'modify_apply' || n.type === 'modify') && String(n.title || '').indexOf('发起改期') >= 0)
       : null;
+    // 2026-12-13 一口价加时通知改造: 加时申请独立 type=extend_apply → 对方停留聊天页即弹窗; 兼容存量 type='custom'+标题含「申请加时」
+    const extendHit = (!respondHit && !modifyHit)
+      ? fresh.find((n) => n && (n.type === 'extend_apply' || (n.type === 'custom' && String(n.title || '').indexOf('申请加时') >= 0)))
+      : null;
     // @VERIFIED 2026-10-18 已真机验证：#88 耍伴端四确认沟通即时提示（聊天页弹窗 + 微信订阅消息 confirm_comm 全链 ①-⑦ + 催办订阅复验）——随迁自 chat.js（内联锚点回归本分支）
     // 2026-10-17: 对方(发单人)在四确认面板提交修改/沟通 → 耍伴端醒目弹窗引导回到四确认(通知标题「订单沟通」)
     // 去重键取 id+body: 该通知被后续修改去重合并(同一 _id), 仅按 id 去重会漏掉"第二次改动"; 仅耍伴端提示(默认不做对称)
@@ -198,6 +202,18 @@ function applyNotices(page, d) {
       wx.showModal({
         title: '对方发起改期',
         content: `${modifyHit.body || '对方申请变更服务时间'}\n请在倒计时内处理`,
+        confirmText: '去处理',
+        cancelText: '稍后',
+        confirmColor: '#07C160',
+        fail: () => {},
+        success: (res) => { if (res.confirm) page.goOrderDetail(); }
+      });
+    } else if (extendHit) {
+      // 2026-12-13 一口价加时通知改造: 加时申请主动弹窗(对方停留聊天页时也能即时处理, 不必等订单详情轮询)
+      notify('urgent'); // 2026-11-22: 重型震动 + 提示音(原仅震动)
+      wx.showModal({
+        title: '对方申请加时',
+        content: `${extendHit.body || '对方申请延长服务时长'}\n请在倒计时内处理`,
         confirmText: '去处理',
         cancelText: '稍后',
         confirmColor: '#07C160',

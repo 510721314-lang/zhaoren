@@ -83,6 +83,10 @@ function startTipPoll(page) {
         modify_reject: '❌ 对方已拒绝改期'
       };
       const respondHit = freshPrompt.find((n) => RESPOND_ALERT[n.type]);
+      // 2026-12-13 一口价加时通知改造: 加时申请独立 type=extend_apply → 订单详情页主动弹窗; 兼容存量 type='custom'+标题含「申请加时」
+      const extendHit = !respondHit
+        ? freshPrompt.find((n) => n && (n.type === 'extend_apply' || (n.type === 'custom' && String(n.title || '').indexOf('申请加时') >= 0)))
+        : null;
       if (respondHit) {
         notify('urgent'); // 2026-11-22: 重型震动 + 提示音(原仅震动)
         wx.showModal({
@@ -90,6 +94,23 @@ function startTipPoll(page) {
           content: respondHit.body || '',
           showCancel: false,
           confirmText: '知道了'
+        });
+      } else if (extendHit) {
+        // 2026-12-13 一口价加时通知改造: 加时申请主动弹窗 → 确认后刷新并回到顶部在途横幅处处理
+        notify('urgent'); // 2026-11-22: 重型震动 + 提示音(原仅震动)
+        wx.showModal({
+          title: '对方申请加时',
+          content: `${extendHit.body || '对方申请延长服务时长'}\n请在倒计时内处理`,
+          confirmText: '去处理',
+          cancelText: '稍后',
+          confirmColor: '#07C160',
+          fail: () => {},
+          success: (res) => {
+            if (res.confirm) {
+              page.fetchData({ orderId: page.__orderId }, true);
+              wx.pageScrollTo({ scrollTop: 0, duration: 200 });
+            }
+          }
         });
       } else if (freshPrompt.length) {
         notify('order'); // 2026-11-22: 一般订单动态(含聊天消息)震动+提示音
