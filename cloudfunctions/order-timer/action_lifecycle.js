@@ -86,7 +86,8 @@ async function processAutoEval(ctx) {
       if (evR.data && evR.data[0]) {
         const won = await casStatus(o._id, 'S5', { status: 'S8', evaluated_at: evR.data[0].created_at || now, updated_at: now, eval_state: 'user_done',
           // Wave1 正交位 dual-write: 评价达成 → settle_state=ready; 点路径保留 refunded_fen
-          'fund.paid_fen': Number(o.total_fen) || 0, 'fund.settle_state': 'ready', 'fund.settled_at': 0 }, 'evaluate');
+          // P3-72(2026-12-13): paid_fen 保留已有实付(防未补付加时把 total_fen 覆盖进资金基数); 缺 fund 才回退 total_fen
+          'fund.paid_fen': (o.fund && Number.isFinite(Number(o.fund.paid_fen))) ? Number(o.fund.paid_fen) : (Number(o.total_fen) || 0), 'fund.settle_state': 'ready', 'fund.settled_at': 0 }, 'evaluate');
         if (won) {
           evalResults.push({ o, from: 'S5', to: 'S8', action: 'timeout_eval_backfill' });
           log.d(`backfill S5→S8: ${o.order_no}`);
@@ -96,7 +97,8 @@ async function processAutoEval(ctx) {
 
       const won = await casStatus(o._id, 'S5', { status: 'S9', evaluated_at: now, updated_at: now, eval_state: 'auto_done',
         // Wave1 正交位 dual-write: 默认评价达成结算资格; 点路径保留 refunded_fen
-        'fund.paid_fen': Number(o.total_fen) || 0, 'fund.settle_state': 'ready', 'fund.settled_at': 0 }, 'evaluate');
+        // P3-72(2026-12-13): 同上, paid_fen 不被 total_fen 覆盖
+        'fund.paid_fen': (o.fund && Number.isFinite(Number(o.fund.paid_fen))) ? Number(o.fund.paid_fen) : (Number(o.total_fen) || 0), 'fund.settle_state': 'ready', 'fund.settled_at': 0 }, 'evaluate');
       if (!won) { out.skipped.push(o.order_no + ':S5竞态'); return; }
 
       // 写系统默认评价(文案固定「系统默认评价」)

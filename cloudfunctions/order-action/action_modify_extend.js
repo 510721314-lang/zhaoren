@@ -350,12 +350,18 @@ async function extend_confirm_or_reject(ctx) {
   // 评审修复(2026-11-14): MVP 无加时补付通道(pay_transaction 无 extend 流水), 加时只加时长不加金额,
   // 防止未付金额进入结算基数(partner_income_fen→可提现余额)与退款上限; 与一口价口径一致(加时暂不计费)。
   // fee/income 沿用订单现值, 顺带消除原 hourly 分支按 config 费率重算导致的 fee 漂移隐患。
+  // P3-72(2026-12-13): 真实支付总闸打开且为计费加时(非一口价)时, 只登记 pending_extend_pay 待补付,
+  // 金额仍不进 total_fen/fee/income; 补付成功后由 payment-mock.extend_pay 原子落账。总闸默认 0 → 行为零变化。
   const newTotalFen = Number(order.total_fen) || 0;
   const newDurationH = (Number(order.duration_h) || 0) + addH;
   const newFeeFen = order.fee_fen;
   const newPartnerIncomeFen = order.partner_income_fen;
+  const realPayCfg = await getConfig();
+  const billable = Number(realPayCfg && realPayCfg.real_pay_enabled) === 1
+    && order.pricing_type !== 'fixed' && addFen > 0;
+  const extendSeq = (Number(order.extend_count) || 0) + 1;
 
-  const won = await casStatus(order_id, 'S3', {
+  const patch = {
     duration_h: newDurationH,
     total_fen: newTotalFen,
     fee_fen: newFeeFen,
@@ -365,7 +371,11 @@ async function extend_confirm_or_reject(ctx) {
     extend_confirmed_at: Date.now(),
     extend_confirmed_by: openid,
     updated_at: Date.now()
-  });
+  };
+  if (billable) {
+    patch.pending_extend_pay = { extend_seq: extendSeq, amount_fen: addFen, status: 'unpaid', created_at: Date.now() };
+  }
+  const won = await casStatus(order_id, 'S3', patch);
   if (!won) return { ok: false, code: 'oa_status_conflict', msg: '订单状态已变化,请刷新后重试' };
   await logStatus(order_id, 'S3', 'S3', role === 'user' ? 'user_extend_confirm' : 'partner_extend_confirm', openid);
   log.d(`order extend confirmed: ${order.order_no} +${addH}h addFen=${addFen} totalFen=${newTotalFen}`);
@@ -373,9 +383,12 @@ async function extend_confirm_or_reject(ctx) {
     to_openid: pending.by_openid, order_id, type: 'extend_confirm',
     title: '加时申请已确认',
     // 2026-12-13 一口价加时通知改造: 一口价写「不加价」(原统一写「暂不计费」对一口价语义不符)
-    body: order.pricing_type === 'fixed'
-      ? `服务时长已延长至 ${newDurationH} 小时(一口价不加价)`
-      : `服务时长延长至 ${newDurationH} 小时(加时暂不计费)`,
+    // P3-72: 计费加时(总闸开)写「待补付」, 总闸关时与原文案一致
+    body: billable
+      ? `服务时长延长至 ${newDurationH} 小时(待补付 ¥${(addFen / 100).toFixed(2)})`
+      : (order.pricing_type === 'fixed'
+        ? `服务时长已延长至 ${newDurationH} 小时(一口价不加价)`
+        : `服务时长延长至 ${newDurationH} 小时(加时暂不计费)`),
     action_key: 'jump_order', action_payload: { order_id }
   });
   await writeAudit(db, log, { openid, role, category: 'consent', action: 'order_extend_confirm', target_type: 'order', target_id: order_id, detail: { duration_h: newDurationH, total_fen: newTotalFen, add_amount_fen: addFen }, result: 'ok', client_ip: clientIp, device });

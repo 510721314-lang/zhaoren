@@ -17,7 +17,7 @@ const USER = 'o_user_1';
 const PARTNER = 'o_partner_1';
 const OID = 'a'.repeat(32);
 
-function store(extra) {
+function store(extra, cfgExtra) {
   const o = {
     _id: OID, order_no: 'ORD-1', status: 'S3',
     user_openid: USER, partner_openid: PARTNER,
@@ -31,7 +31,7 @@ function store(extra) {
   return {
     order_main: { [OID]: o },
     order_status_log: {}, order_confirmations: {}, system_notice: {}, audit_log: {},
-    admin_config: { global: {} }
+    admin_config: { global: cfgExtra || {} }
   };
 }
 
@@ -55,9 +55,23 @@ test('hourly 加时确认 → 时长+2h 而金额三字段冻结(不进入结算
 
   const w = (sdk.writes.order_main || []).find((x) => x.data && x.data.duration_h === 4);
   assert.ok(w, 'CAS 应写入 duration_h=4');
-  assert.equal(w.data.total_fen, 1000);
-  assert.equal(w.data.fee_fen, 100, 'fee_fen 沿用现值');
-  assert.equal(w.data.partner_income_fen, 900, 'partner_income_fen 沿用现值(可提现基数不得膨胀)');
+  assert.strictEqual(w.data.total_fen, 1000);
+  assert.strictEqual(w.data.fee_fen, 100, 'fee_fen 沿用现值');
+  assert.strictEqual(w.data.partner_income_fen, 900, 'partner_income_fen 沿用现值(可提现基数不得膨胀)');
+  assert.strictEqual(w.data.pending_extend_pay, undefined, '总闸默认关: 不得登记待补付');
+});
+
+// P3-72(2026-12-13): 总闸开 + 非一口价 → 仅登记待补付, 金额仍冻结(补付由 payment-mock.extend_pay 落账)
+test('P3-72: 总闸开 + hourly 加时确认 → 登记 pending_extend_pay, 金额三字段不变', async () => {
+  const sdk = makeSdk({ openid: USER, store: store({ pricing_type: 'hourly' }, { real_pay_enabled: 1 }) });
+  const mod = loadOrderAction(sdk);
+  const r = await mod.main({ action: 'extend_confirm', order_id: OID, mock_openid: USER }, {});
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const w = (sdk.writes.order_main || []).find((x) => x.data && x.data.duration_h === 4);
+  assert.ok(w && w.data.pending_extend_pay, '应登记 pending_extend_pay');
+  assert.strictEqual(w.data.pending_extend_pay.status, 'unpaid');
+  assert.strictEqual(w.data.pending_extend_pay.amount_fen, 500);
+  assert.strictEqual(w.data.total_fen, 1000, '金额仍冻结, 待补付成功才增加');
 });
 
 test('确认通知不再宣称「金额合并进结算」(改述加时暂不计费)', async () => {

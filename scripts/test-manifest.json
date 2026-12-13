@@ -805,6 +805,7 @@
   ],
   "cloudfunctions/_shared/order_extend_confirm.test.js": [
     "hourly 加时确认 → 时长+2h 而金额三字段冻结(不进入结算基数)",
+    "P3-72: 总闸开 + hourly 加时确认 → 登记 pending_extend_pay, 金额三字段不变",
     "确认通知不再宣称「金额合并进结算」(改述加时暂不计费)",
     "fixed 加时确认 → 金额不变(回归锚)",
     "发起者本人确认 → oa_extend_self(只能由对方确认)"
@@ -1006,7 +1007,8 @@
     "mock_pay: 支付成功 → paid 订阅消息发送 + sent_count 消费",
     "extend_pay: 总闸默认关闭 → real_pay_disabled",
     "extend_pay: 总闸开但无待补付 → extend_pay_no_pending",
-    "extend_pay: 总闸开 + 待补付 → 阶段1 脚手架 extend_pay_not_ready(不写资金)",
+    "extend_pay: 总闸开 + 待补付 → 原子补付(金额/分账/流水)",
+    "extend_pay: 同 extend_seq 已成功 → 幂等返回且不重复落钱",
     "mock_pay: 未配 paid 模板 → 静默降级(NO_TMPL), 支付仍 ok",
     "mock_pay: 43101 → 关授权 + 站内 sub_quota 补偿",
     "mock_pay: paid fields 覆盖映射 → 发送 data 按实际键位",

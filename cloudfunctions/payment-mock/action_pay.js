@@ -362,10 +362,10 @@ async function mockTipAction(ctx) {
       }
 }
 
-// P3-72(2026-12-13) 加时补付脚手架(阶段1, fail-closed): 总闸默认关闭, 行为零变化;
-// 资金写入(paid_fen/total_fen/流水)按 docs/specs/real-pay-extend-funding-spec.md §3.4 在阶段2落地
+// P3-72(2026-12-13) 加时补付(阶段2, 总闸 real_pay_enabled 默认 0 → 行为零变化):
+// 资金口径按 docs/specs/real-pay-extend-funding-spec.md §3.4 —— 流水唯一真值 + 原子补付 + 幂等
 async function extendPayAction(ctx) {
-  const { event, openid, getOrder, getConfig, log } = ctx;
+  const { event, openid, clientIp, device, db, col, log, writeAudit, genPayNo, getOrder, getConfig, splitOrderAmount } = ctx;
   const cfg = await getConfig();
   if (Number(cfg && cfg.real_pay_enabled) !== 1) {
     return { ok: false, code: 'real_pay_disabled', msg: '模拟支付阶段不开放加时补付' };
@@ -379,9 +379,57 @@ async function extendPayAction(ctx) {
   if (!pp || pp.status !== 'unpaid') {
     return { ok: false, code: 'extend_pay_no_pending', msg: '当前没有待补付的加时' };
   }
-  // 阶段1 脚手架: 不写资金, 显式拒绝; 阶段2 再实现原子补付
-  log.d(`extend_pay scaffold hit: ${order.order_no || order_id} seq=${pp.extend_seq || 0}`);
-  return { ok: false, code: 'extend_pay_not_ready', msg: '加时补付通道尚未上线' };
+  const seq = Number(pp.extend_seq) || 0;
+  const amount = Number(pp.amount_fen) || 0;
+  if (!Number.isInteger(amount) || amount <= 0) {
+    return { ok: false, code: 'extend_pay_amount', msg: '加时补付金额异常,请联系客服' };
+  }
+  // 幂等: 同单同 extend_seq 的成功流水只允许一笔
+  try {
+    const exist = await col('pay_transaction').where({
+      order_id, type: 'extend_pay', extend_seq: seq, status: 'success', is_deleted: false
+    }).limit(1).get();
+    if (exist.data && exist.data.length > 0) {
+      log.d(`extend_pay idempotent hit: ${order.order_no} seq=${seq}`);
+      return { ok: true, data: { order_id, order_no: order.order_no, amount_fen: amount, idempotent: true } };
+    }
+  } catch (e) { log.d('extend_pay idempotent query fail:', e && e.message); }
+  const now = Date.now();
+  const paidBefore = (order.fund && Number(order.fund.paid_fen)) || 0;
+  const newTotal = (Number(order.total_fen) || 0) + amount;
+  const sp = splitOrderAmount(newTotal, cfg && cfg.platform_fee_rate_fen);
+  const payNo = genPayNo('EXT');
+  let won;
+  try {
+    // CAS: 仅当待补付仍未支付且序号未变时落钱, 防并发双付
+    won = await col('order_main').where({
+      _id: order_id, 'pending_extend_pay.status': 'unpaid', 'pending_extend_pay.extend_seq': seq
+    }).update({ data: {
+      total_fen: newTotal,
+      fee_fen: sp.feeFen,
+      partner_income_fen: sp.partnerIncomeFen,
+      'fund.paid_fen': paidBefore + amount,
+      'pending_extend_pay.status': 'paid',
+      'pending_extend_pay.paid_at': now,
+      extend_paid_at: now,
+      updated_at: now
+    } });
+  } catch (e) {
+    log.d(`extend_pay cas fail: ${e.message}`);
+    return { ok: false, code: 'pay_db_fail', msg: '补付失败,请稍后重试' };
+  }
+  if (!won.stats || won.stats.updated !== 1) {
+    return { ok: false, code: 'extend_pay_conflict', msg: '加时补付状态已变化,请刷新后重试' };
+  }
+  try {
+    await col('pay_transaction').add({ data: {
+      order_id, type: 'extend_pay', extend_seq: seq, amount_fen: amount, pay_no: payNo,
+      status: 'success', is_mock: false, created_at: now, is_deleted: false
+    } });
+  } catch (e) { log.w('extend_pay transaction write fail:', e && e.message); }
+  await writeAudit(db, log, { openid, role: 'user', category: 'business', action: 'extend_pay', target_type: 'order', target_id: order_id, detail: { order_id, order_no: order.order_no, extend_seq: seq, amount_fen: amount, total_fen: newTotal, pay_no: payNo }, result: 'ok', client_ip: clientIp, device });
+  log.d(`extend_pay ok: ${order.order_no} seq=${seq} +${amount}fen total=${newTotal}`);
+  return { ok: true, data: { order_id, order_no: order.order_no, amount_fen: amount, total_fen: newTotal, pay_no: payNo } };
 }
 
 module.exports = {

@@ -229,11 +229,17 @@ test('mock_pay: 支付成功 → paid 订阅消息发送 + sent_count 消费', a
   assert.ok(notice, '原站内 paid 通知应保留');
 });
 
-// ── P3-72 阶段1: extend_pay 脚手架 fail-closed 三态 ──
+// ── P3-72 extend_pay: 总闸/幂等/原子补付（阶段2） ──
 const P72_OID = 'a'.repeat(32);
-function extStore(cfgExtra, pendingExtendPay) {
-  const s = baseStore(cfgExtra || {});
-  s.order_main = { [P72_OID]: { _id: P72_OID, order_no: 'ORD-P72', status: 'S3', user_openid: OPENID, partner_openid: 'o_partner_2', pending_extend_pay: pendingExtendPay } };
+function extStore(cfgExtra, pendingExtendPay, tx) {
+  const s = baseStore(Object.assign({ platform_fee_rate_fen: 1000 }, cfgExtra || {}));
+  s.order_main = { [P72_OID]: {
+    _id: P72_OID, order_no: 'ORD-P72', status: 'S3', user_openid: OPENID, partner_openid: 'o_partner_2',
+    total_fen: 1000, fee_fen: 100, partner_income_fen: 900, duration_h: 1,
+    fund: { paid_fen: 1000, refunded_fen: 0, settle_state: 'pending' },
+    pending_extend_pay: pendingExtendPay
+  } };
+  s.pay_transaction = tx || {};
   return s;
 }
 
@@ -253,14 +259,31 @@ test('extend_pay: 总闸开但无待补付 → extend_pay_no_pending', async () 
   assert.strictEqual(r.code, 'extend_pay_no_pending');
 });
 
-test('extend_pay: 总闸开 + 待补付 → 阶段1 脚手架 extend_pay_not_ready(不写资金)', async () => {
-  const sdk = makeSdk({ openid: OPENID, store: extStore({ real_pay_enabled: 1 }, { extend_seq: 1, amount_fen: 3000, status: 'unpaid' }) });
+test('extend_pay: 总闸开 + 待补付 → 原子补付(金额/分账/流水)', async () => {
+  const sdk = makeSdk({ openid: OPENID, store: extStore({ real_pay_enabled: 1 }, { extend_seq: 1, amount_fen: 500, status: 'unpaid' }) });
   const { main } = loadIndex(sdk);
   const r = await main({ action: 'extend_pay', order_id: P72_OID, mock_openid: OPENID }, {});
-  assert.strictEqual(r.ok, false);
-  assert.strictEqual(r.code, 'extend_pay_not_ready');
-  assert.strictEqual((sdk.writes.order_main || []).length, 0, '阶段1 不得写 order_main');
-  assert.strictEqual((sdk.writes.pay_transaction || []).length, 0, '阶段1 不得写流水');
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+  assert.strictEqual(r.data.total_fen, 1500);
+  const w = (sdk.writes.order_main || []).find((x) => x.data && x.data.total_fen === 1500);
+  assert.ok(w, '应写 order_main');
+  assert.strictEqual(w.data['fund.paid_fen'], 1500, 'paid_fen = 原实付 + 补付');
+  assert.strictEqual(w.data.fee_fen, 150, '按 10% 费率重算佣金');
+  assert.strictEqual(w.data.partner_income_fen, 1350);
+  assert.strictEqual(w.data['pending_extend_pay.status'], 'paid');
+  const tx = (sdk.writes.pay_transaction || []).find((x) => x.data && x.data.type === 'extend_pay');
+  assert.ok(tx, '应写 extend_pay 流水');
+  assert.strictEqual(tx.data.amount_fen, 500);
+});
+
+test('extend_pay: 同 extend_seq 已成功 → 幂等返回且不重复落钱', async () => {
+  const tx = { t1: { order_id: P72_OID, type: 'extend_pay', extend_seq: 1, status: 'success', is_deleted: false, amount_fen: 500 } };
+  const sdk = makeSdk({ openid: OPENID, store: extStore({ real_pay_enabled: 1 }, { extend_seq: 1, amount_fen: 500, status: 'unpaid' }, tx) });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'extend_pay', order_id: P72_OID, mock_openid: OPENID }, {});
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.data.idempotent, true);
+  assert.strictEqual((sdk.writes.order_main || []).length, 0, '幂等不得写 order_main');
 });
 
 // 14. 未配置 paid 模板 → 静默降级, 支付 ok 不受影响

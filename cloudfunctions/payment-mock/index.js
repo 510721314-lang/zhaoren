@@ -14,7 +14,7 @@ const col = (n) => db.collection(n);
 const log = require('./logger');
 const { writeAudit } = require('./audit');
 // D4-5 防漂移抽取: 资金规则规范源 _shared/money_rules.js(修改后跑 sync-money-rules.ps1 同步)
-const { isValidTipAmount, validateWithdrawBasic, validateWithdrawBalance, computeBalance, aggRowSum } = require('./money_rules');
+const { isValidTipAmount, validateWithdrawBasic, validateWithdrawBalance, computeBalance, aggRowSum, splitOrderAmount } = require('./money_rules');
 
 // 场景中文名兜底映射(规范源 _shared/scene_meta.js, 修改后跑 sync-scene-meta.ps1)
 const { SCENE_NAMES } = require('./scene_meta');
@@ -173,7 +173,7 @@ exports.main = async (event, context) => {
     const ctx = {
       event, openid, clientIp, device, action,
       cloud, crypto, db, col, _, $, log, writeAudit,
-      isValidTipAmount, validateWithdrawBasic, validateWithdrawBalance, computeBalance, aggRowSum, SCENE_NAMES,
+      isValidTipAmount, validateWithdrawBasic, validateWithdrawBalance, computeBalance, aggRowSum, SCENE_NAMES, splitOrderAmount,
       getConfig, genPayNo, getOrder, isValidDocId, logStatus,
       addWithColl, acquireWithdrawLock, releaseWithdrawLock, settleDueWithdrawals
     };
