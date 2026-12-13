@@ -21,12 +21,13 @@
 
 ---
 
-## 未闭合 2 项全貌（2026-12-13 P3-70 真机验证通过移闭环（修复已生效：一键路径授权 accept，DB 额度 7→11/5→9）；P3-71 同日真机 PASS 移闭环；2026-12-11 P3-68 附近陪伴师真机验收通过移闭环（用户确认「测试通过」）；同日 P3-69 悬空类门禁立项并当日闭环（见已闭环）；P3-67 真机验收通过移闭环；2026-12-10 P3-54/P3-63/P3-65/P3-66 四项真机验收通过移闭环（用户确认「测试通过」）；此前同日 P3-53/P3-64 定性关闭、P3-65/P3-66/P3-54/P3-63 修复批次+ P3-53/P3-64 定性关闭移闭环；此前同日 P3-61/P3-62 真机验收、P3-52 CDP 复验、P3-55/56/57 真机、OBS-01 均已关闭，见下方已闭环）
+## 未闭合 3 项全貌（2026-12-13 P3-72 立项：真实支付前加时资金位按「pay_transaction 唯一真值」收敛，设计稿 [specs/real-pay-extend-funding-spec.md](specs/real-pay-extend-funding-spec.md)（mock 阶段不动代码）；同日 P3-70 真机验证通过移闭环（修复已生效：一键路径授权 accept，DB 额度 7→11/5→9）；P3-71 同日真机 PASS 移闭环；2026-12-11 P3-68 附近陪伴师真机验收通过移闭环（用户确认「测试通过」）；同日 P3-69 悬空类门禁立项并当日闭环（见已闭环）；P3-67 真机验收通过移闭环；2026-12-10 P3-54/P3-63/P3-65/P3-66 四项真机验收通过移闭环（用户确认「测试通过」）；此前同日 P3-53/P3-64 定性关闭、P3-65/P3-66/P3-54/P3-63 修复批次+ P3-53/P3-64 定性关闭移闭环；此前同日 P3-61/P3-62 真机验收、P3-52 CDP 复验、P3-55/56/57 真机、OBS-01 均已关闭，见下方已闭环）
 
 | # | 负债 | 分类 | 证据 | 影响 | 状态 | 触发条件 |
 |---|---|---|---|---|---|---|
 | **P3-46** | 「支付提醒」订阅链仅 Android 单端真机验证 | 真机补验 | REGISTRY #171 | iOS 锁屏通知/点击路由未实证 | 环境阻塞（无 iOS 设备；云端发送成功≠iOS 展示） | **人工验收单就绪**（2026-12-10：`docs/runbooks/ios-device-acceptance.md` 四项含拍摄凭证/编辑资料/P3-58，持 iOS 设备者照单执行回填） | 待 iOS 测试设备执行验收单 |
 | **P3-60** | dev/prod 共用单一 CloudBase 环境（`cloud1-d9gkefwcp5c777088`），测试写操作直落生产数据 | 架构/结构性（二期立项） | P7 §1–§3；专家评审 `docs/session-log/20261209-project-review.md` §3「重要结构性风险」；用户 2026-12-10 批准立项二期 | 测试身份误用、误调 seed/purge、误配置/误部署直接影响生产数据；`mock_openid` fail-closed 不消除共库运维风险 | 已立项二期；**阶段1 设计定稿**（`docs/specs/env-isolation-spec.md`）；**阶段3 准备项已落地（2026-12-13）**：①`envList.js` 本地覆盖 + `.gitignore`（12-10 已做）②`scripts/tcb-exec.js` `findEnvId(target)` 支持 `--target dev`（dev 必须显式 `DEV_ENV_ID`，缺失即拒）③新增 `scripts/config-clone.js`（单向 prod→dev、敏感键跳过、默认 dry-run、写入后逐键回读；dry-run 实测 prod 114 键/敏感跳 7）；**2026-12-13 用户裁定：阶段2 暂缓**（dev 环境创建涉及计费/商务决策）；**恢复条件=商务确认后创建 dev 环境并给 `DEV_ENV_ID`**，恢复后直接执行阶段3 步骤4/6/7/8（21 函数双部署+SHA 双回读、索引镜像、config-clone --apply、触发器降频、造数→清理→回读0 演练）；暂缓期间一期缓解继续生效（只读优先+写库四件套+`_id` 点名+env 切换独立回读） | 任何测试写库/造数/清理/部署 |
+| **P3-72** | 真实支付前：加时资金位按「`pay_transaction` 唯一真值」收敛（`extend_confirm` 只改 `total_fen` 不写流水；退款/结算按 `total_fen` → 接真实支付后多退/资损） | 架构/资金口径（真实支付前置阻断） | `docs/API.md` §5.11/§5.12；[action_modify_extend.js](../cloudfunctions/order-action/action_modify_extend.js#L340-L371)；[action_pay.js](../cloudfunctions/payment-mock/action_pay.js#L213)；[action_lifecycle.js](../cloudfunctions/order-timer/action_lifecycle.js#L153)；用户 2026-12-13 裁定「mock 阶段不动，接真实支付前按 B 立项出设计」 | 接真实支付后：加时差额未实收，却按 `total_fen` 退款/结算 → 平台垫付资损 | **已立项（2026-12-13）· 设计稿就绪**：[specs/real-pay-extend-funding-spec.md](specs/real-pay-extend-funding-spec.md)；mock 阶段不改代码 | 接入真实微信支付前（阻断项） |
 
 ## 已闭环（保留索引，禁重开，2026-12-06 台账清理）
 
