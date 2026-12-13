@@ -269,6 +269,8 @@
             ⏰ 加时申请 +{{order.pending_extend.add_hours}}小时
           </view>
           <view class="od__pending-banner-sub">{{order.pending_extend.expire_text}}，超时自动拒绝</view>
+          <!-- 2026-12-13 一口价加时通知改造(第二批): 一口价(add_amount_fen=0)明示不加价 -->
+          <view class="od__pending-banner-sub" wx:if="{{order.pending_extend.add_amount_fen === 0}}">一口价不加价，确认后仅延长服务时长</view>
           <view class="od__pending-banner-sub" wx:if="{{order.pending_extend.by_role === 'user'}}">发单人发起的加时</view>
           <view class="od__pending-banner-sub" wx:else>耍伴发起的加时</view>
           <view class="od__pending-banner-reason" wx:if="{{order.pending_extend.reason}}">📝 {{order.pending_extend.reason}}</view>
