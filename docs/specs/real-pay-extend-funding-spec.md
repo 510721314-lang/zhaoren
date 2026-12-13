@@ -1,6 +1,6 @@
 # 真实支付前 · 加时资金位收敛设计（方案 B：`pay_transaction` 唯一真值）
 
-> 立项：P3-72（2026-12-13 用户裁定）｜状态：**阶段1+2（服务端）已实施并部署（2026-12-13）**——`real_pay_enabled` 总闸（默认 0）+ `extend_pay` 原子补付/幂等/分账 + `extend_confirm` 待补付登记 + `paid_fen` 防覆盖；**阶段3（收银台补付入口 UI）与真实支付通道未实施**｜适用范围：接入真实微信支付**之前**必须全部落地
+> 立项：P3-72（2026-12-13 用户裁定）｜状态：**阶段1+2+3 已实施并部署（2026-12-13）**——总闸 + `extend_pay` 原子补付/幂等/分账 + `extend_confirm` 待补付登记 + `paid_fen` 防覆盖 + 详情补付入口（真机 PASS，REGISTRY #317）；**仅真实支付通道切换未实施**（提审前清零事项）｜适用范围：接入真实微信支付**之前**必须全部落地
 > 约束：**mock 阶段不动代码**（`payment-mock` 行为保持现状）；本文只定义口径、改动面与上线顺序
 > 现状证据：`docs/API.md` §5.11 / §5.12；[action_modify_extend.js](../cloudfunctions/order-action/action_modify_extend.js#L340-L371)；[action_pay.js](../cloudfunctions/payment-mock/action_pay.js#L213)；[action_lifecycle.js](../cloudfunctions/order-timer/action_lifecycle.js#L153)
 
