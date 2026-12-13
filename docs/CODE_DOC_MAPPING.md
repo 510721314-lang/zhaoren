@@ -176,6 +176,7 @@
 | `bug-scan-report-20261211.md` | `scripts/check-doc-links.js`、`scripts/check-doc-links.test.js`、`cloudfunctions/`、`miniprogram/`、`admin-web-frontend/`、`package.json` |
 | `session-log/20261209-project-review.md` | `ARCHITECTURE.md`、`TECH_DESIGN.md`、`product-overview-for-llm.md`、`tech-debt-inventory-20261123.md`、`cloudfunctions/order-action/action_lifecycle.js`、`miniprogram/utils/order-evidence.js` |
 | `session-log/20261212-chengdu-pilot-plan.md` | `PRD/PRD.md`、`docs/product-overview-for-llm.md`、`cloudfunctions/admin-action/config_schema.js`、小程序备案与网络交易平台相关法规 |
+| `business-plan-chengdu-2m-20261212.md` | `PRD/PRD.md` §1/§3/§6/§7、`cloudfunctions/admin-action/config_schema.js`、`session-log/20261212-chengdu-pilot-plan.md`、成都统计公报与相关法规 |
 | `PRD.md` | `PRD/PRD.md`（指针） |
 
 ## 7. 差异报告（R7 填充）
