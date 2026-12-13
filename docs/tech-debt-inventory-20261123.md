@@ -10,11 +10,11 @@
 
 | 项 | 值 |
 |---|---|
-| `verify:offline` | EXIT=0 / A/B **475 EQUIVALENT** / **1323** 用例 0 fail / **115** known-evolution（2026-12-13 P3-72 阶段2：extend_pay 原子补付/幂等 + extend_confirm 待补付用例 +2 → 1323；同日阶段1 脚手架 A/B +1(auto_pm_extend_pay 入 known)、用例 +3；同日订阅消息额度池缺陷修复 sub_msg 用例 +2；2026-12-12 P0-4 新增 admin `pilot_status` 只读 action → A/B +1 并登记 known-evolution；2026-12-12 P0-4 平台日订单闸门 `daily_order_cap` 用例 +1；2026-12-09 P3-58 履约阈值可配 +5；2026-12-09 E-6.66 链外探针用例 +5；2026-12-09 P3-51 导出上限用例 +2；2026-12-07 T-31.0 update_item 入口下线 +3（显式 2 + 自动 1）；2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
+| `verify:offline` | EXIT=0 / A/B **475 EQUIVALENT** / **1325** 用例 0 fail / **115** known-evolution（2026-12-13 P3-72 阶段3：detail `pending_extend_pay` 存在性两态用例 +2 → 1325；同日阶段2 extend_pay 原子补付/幂等 + extend_confirm 待补付 +2；阶段1 脚手架 A/B +1(auto_pm_extend_pay 入 known)、用例 +3；同日订阅消息额度池缺陷修复 sub_msg 用例 +2；2026-12-12 P0-4 新增 admin `pilot_status` 只读 action → A/B +1 并登记 known-evolution；2026-12-12 P0-4 平台日订单闸门 `daily_order_cap` 用例 +1；2026-12-09 P3-58 履约阈值可配 +5；2026-12-09 E-6.66 链外探针用例 +5；2026-12-09 P3-51 导出上限用例 +2；2026-12-07 T-31.0 update_item 入口下线 +3（显式 2 + 自动 1）；2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
 | verify 凭证（E-6.66） | `.verify-offline-status.json`（链尾生成、gitignored）；`npm run verify:attest` 链外校验 exitCode=0 / HEAD 一致 / 24h 内，不一致即 FAIL |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
-| 体验版 | **v1.6.64**（2026-12-13 上传，TOTAL 911.8KB（933,677B）/ 主包 714,313B < 2MB；承载一口价加时在途文案补齐第二批；前一版 v1.6.63 为确认弹窗文案补充；上传时 HEAD `1932ff3a`） | | | | |
+| 体验版 | **v1.6.65**（2026-12-13 上传，TOTAL 912.9KB（934,850B）/ 主包 715,486B < 2MB；承载 P3-72 阶段3 加时补付入口 UI（默认隐藏）；前一版 v1.6.64 为加时在途文案第二批；上传时 HEAD `d59791ed`） | | | | |
 | 规则配额 | inject **18857B / 余量 599B** / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；**2026-12-12 按 `docs/bug-scan-report-20261211.md` 评审阶段 D 压缩 core §47（398B）/§48（377B）至均 ≤300B**——正文仍在归档§47/§48+技能，属压缩非下沉，落点不变——inject 19054→18857B、余量 402→599B，`[ITEM-WARN]`×2 与 `[L0-HEADROOM]` 双解除；同批校准 baseline.injectBytes 18672→18857 修 12-06 后漂移；新增规则仍须先下沉旧条） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。
