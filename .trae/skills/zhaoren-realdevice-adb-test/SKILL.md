@@ -174,3 +174,9 @@ system_notice count: { to_openid: P, is_read: false } → 期望 0
 - `node scripts/test-order-tool.js cleanup` → 回读 `remaining=0`。
 - REGISTRY 回填状态（已验证/未通过/部分验证）+ 证据 + 日期；CHANGELOG 追加；docs commit。
 - 删除工作区 `.tmp-phone.png` 与 `.tmp-*.js`。
+
+## 11. 支付/补付类真机验证（2026-12-13 P3-72 实证）
+- 服务端配置缓存：`admin-action` / `payment-mock` 的 `getConfig` 进程内 **5 分钟 TTL**。临时打开总闸（如 `real_pay_enabled=1`）后立刻点按钮可能仍读旧值（表现为「模拟支付阶段不开放…」）→ **提前开闸**或等 TTL 再点；属缓存不是缺陷。
+- 结果弹窗会挡住操作区：加时确认后 `chat-notice` 会弹「对方已同意加时」，此时点「去补付」无效 → 先点「知道了」关弹窗再操作；点击后不以 toast 为准，**必须 DB 回读**（订单金额/分账/`pending_extend_pay.status`/`pay_transaction` 新流水）。
+- e2e 造数脚本坐标一致性：`tests/e2e/a4-device-modify.js` 的 `buildS2` 与 `ext` 阶段默认经纬度不同（北京 vs 成都），不同步会报 `oa_start_apply_too_far`；用 `ORDER_LAT/ORDER_LNG` 同时覆盖两处。
+- e2e 打开详情页参数是 `?orderId=`（不是 `?id=`）；写错会静默 SKIP 且不报错。

@@ -536,3 +536,10 @@ node scripts/check-rules-size.js    # inject 16383/16384B（硬顶 30720）；�
 | `config_set` 返回 updated，`config_public` 仍是旧值 | admin-action 进程内配置 TTL 缓存 | 重部署 admin-action（或等 TTL）后双证回读 |
 | 用“重合点位”做改配回归，看不出差异 | 距离 < 原阈值，改配前后都可点 | 选 200m<距离<新阈值 的偏移点位；验后恢复 |
 | 真机验证后忘记恢复配置/地点 | 只关注按钮变化 | 收尾清单加「admin_config 200/50 + 订单原地点 + status 不变」三项回读 |
+
+## 流程 12 · 新增/改造云函数 action 的四件套（2026-12-13 P3-72 实证）
+1. A/B 自动用例：HANDLERS 新增 action 会自动生成 `auto_<fn>_<action>` 用例并与基线对比（基线 unknown → 现网实现必 diff），必须在 `cloudfunctions/_shared/ab_equivalence.js` 的 known-evolution 数组登记一行并写原因（本会话：`auto_pm_extend_pay`）。
+2. 用例清单：`node scripts/check-test-manifest.js --update`，review diff 只含新增用例。
+3. 台账计数三处同步：`docs/tech-debt-inventory-20261123.md` 头部「A/B 总数 / known / 用例数」三值，否则 `check-tech-debt-header` 报 `[COUNT-DRIFT]`；自动用例会让 A/B 总数 +1。
+4. 空 catch：新增 `catch (e) {}` 会触发 `[NEW-SILENT-CATCH]` FAIL，补 `log.d(...)` 后重跑。
+部署与回读：先 commit 再 deploy；串行 CLI；`tcb fn code download` 逐文件 SHA 比对；`tcb fn detail` 核对 Nodejs16.13/超时/触发器未变。
