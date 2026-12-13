@@ -1,5 +1,6 @@
 // order-action · 改期/加时/比例分组（从 index.js 物理抽出，行为逐字不变）
 // 共享符号通过 ctx 注入，禁止反向 require('./index')。
+// @VERIFIED 2026-12-13 已真机验证：一口价加时申请通知(type=extend_apply, 一口价不加价+预计结束时间) 与确认通知文案
 
 // 改期业务默认值统一由 _shared/config_defaults.js 提供（2026-11-05 N-3 收敛，副本经 sync 同步）
 const { resolveModify } = require('./config_defaults');

@@ -53,6 +53,7 @@ function submitExtend(page) {
   });
 }
 
+// @VERIFIED 2026-12-13 已真机验证：加时确认弹窗文案按一口价(add_amount_fen=0)/非一口价分流
 function onExtendConfirm(page) {
   const that = page;
   const pe = page.data.order && page.data.order.pending_extend;
