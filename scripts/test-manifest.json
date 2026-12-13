@@ -679,7 +679,9 @@
     "select_confirmed_ack: 他人通知 → to_openid 守卫, updated=0",
     "P3-③: detail complaint.refund_fen 优先取 fund.refunded_fen",
     "P3-③: detail complaint.refund_fen 无 fund 时回退 order.refund_fen",
-    "C-P3-1: detail 不下发 pending_modify/pending_extend/cancel_request.by_openid, 但保留 by_role/by"
+    "C-P3-1: detail 不下发 pending_modify/pending_extend/cancel_request.by_openid, 但保留 by_role/by",
+    "P3-72: detail 存在 pending_extend_pay → 下发 extend_seq/amount_fen/status",
+    "P3-72: detail 无 pending_extend_pay → 响应不含该键(向后兼容)"
   ],
   "cloudfunctions/_shared/order-create.entry.test.js": [
     "无 OPENID 且无 mock_openid → order_no_openid",

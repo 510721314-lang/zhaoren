@@ -1381,5 +1381,25 @@ test('C-P3-1: detail 不下发 pending_modify/pending_extend/cancel_request.by_o
   assert.strictEqual(r.data.cancel_request.status, 'pending', 'cancel_request 其余字段应保留');
 });
 
+// P3-72(2026-12-13): detail 仅在存在 pending_extend_pay 时下发(旧单零字段 → A/B detail_ok 保持等价)
+test('P3-72: detail 存在 pending_extend_pay → 下发 extend_seq/amount_fen/status', async () => {
+  const sdk = makeSdk({ openid: USER, store: baseStore({ pending_extend_pay: { extend_seq: 1, amount_fen: 500, status: 'unpaid', created_at: 1 } }) });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'detail', order_id: OID, mock_openid: USER }, {});
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+  assert.ok(r.data.pending_extend_pay, '应下发 pending_extend_pay');
+  assert.strictEqual(r.data.pending_extend_pay.extend_seq, 1);
+  assert.strictEqual(r.data.pending_extend_pay.amount_fen, 500);
+  assert.strictEqual(r.data.pending_extend_pay.status, 'unpaid');
+});
+
+test('P3-72: detail 无 pending_extend_pay → 响应不含该键(向后兼容)', async () => {
+  const sdk = makeSdk({ openid: USER, store: baseStore({}) });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'detail', order_id: OID, mock_openid: USER }, {});
+  assert.strictEqual(r.ok, true);
+  assert.ok(!('pending_extend_pay' in r.data), '无待补付时不得下发该键');
+});
+
 // 还原 Module._load，避免污染后续测试文件
 test.after(() => { Module._load = origLoad; });

@@ -369,6 +369,11 @@ function buildOrderView(d, now = Date.now()) {
     modify_result: modifyResult,
     pending_modify: pendingModify,
     pending_extend: pendingExtend,
+    // P3-72(2026-12-13): 加时待补付(仅 unpaid 时给视图; 总闸默认关 → 恒 null, 页面零变化)
+    pending_extend_pay: (d.pending_extend_pay && d.pending_extend_pay.status === 'unpaid') ? {
+      amount_fen: Number(d.pending_extend_pay.amount_fen) || 0,
+      amountYuan: ((Number(d.pending_extend_pay.amount_fen) || 0) / 100).toFixed(2)
+    } : null,
     pending_change: pendingChange,                        // 2026-11-04: S1 四确认变更协商在途(只读横幅)
     scene_code: d.scene,
     scene_content_text: ((d.content_options && d.content_options.length ? d.content_options : (d.content_option ? [d.content_option] : [])) || []).join('/'),

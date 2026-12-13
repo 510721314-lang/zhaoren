@@ -279,6 +279,12 @@
           <button class="od__btn od__btn--ghost" bindtap="onExtendConfirm" hover-class="btn-press">拒绝加时</button>
           <button class="od__btn od__btn--primary" bindtap="onExtendConfirm" hover-class="btn-press">同意加时</button>
         </view>
+        <!-- P3-72 加时补付入口(仅存在待补付时渲染; 总闸 real_pay_enabled 默认关 → 不出现) -->
+        <view class="od__pending-banner" wx:if="{{order.pending_extend_pay}}">
+          <view class="od__pending-banner-title">💰 加时待补付 ¥{{order.pending_extend_pay.amountYuan}}</view>
+          <view class="od__pending-banner-sub">补付成功后金额生效并计入结算</view>
+        </view>
+        <button class="od__btn od__btn--primary" wx:if="{{order.pending_extend_pay}}" bindtap="onExtendPay" hover-class="btn-press">去补付</button>
         <view class="od__after-sale-tip" wx:elif="{{order.pending_extend}}">等待对方确认…</view>
         <view class="od__ms-hint" wx:if="{{order.my_role === 'partner' && !order.canFinishService}}">须先提交到100%才能完成履约</view>
         <!-- 发起投诉(D1 放开 2026-10-12): 履约中争议入口 -->

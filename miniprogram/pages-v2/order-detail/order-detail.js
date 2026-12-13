@@ -1072,6 +1072,24 @@ Page({
   // 对方发起的加时申请: 确认/拒绝
   onExtendConfirm() { orderSubmit.onExtendConfirm(this); },
 
+  // P3-72(2026-12-13): 加时补付(总闸关时服务端返回 real_pay_disabled; 成功后金额/projection 刷新)
+  onExtendPay() {
+    const that = this;
+    const o = this.data.order || {};
+    if (!o.order_id || !o.pending_extend_pay) return;
+    wx.showLoading({ title: '提交补付', mask: true });
+    callCloud('payment-mock', { action: 'extend_pay', order_id: o.order_id }).then((r) => {
+      wx.hideLoading();
+      if (!r.ok) {
+        wx.showToast({ title: r.msg || '补付失败', icon: 'none' });
+        if (r.code === 'extend_pay_conflict') that.fetchData({ orderId: o.order_id });
+        return;
+      }
+      wx.showToast({ title: '补付成功', icon: 'success' });
+      that.fetchData({ orderId: o.order_id });
+    }).catch(() => { wx.hideLoading(); wx.showToast({ title: '网络异常', icon: 'none' }); });
+  },
+
   // ── §10 改期 (onModify / submitModify / onModifyConfirm / onModifyReject + 面板辅助) ──
   // O4 改期: 内联卡(原生 date/time picker) + showModal 二次确认, 替代 bottom-sheet
   onModify() {

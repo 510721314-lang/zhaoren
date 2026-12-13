@@ -226,6 +226,12 @@ async function detail(ctx) {
       modify_confirmed_at: Number(order.modify_confirmed_at) || 0,
       modify_rejected_at: Number(order.modify_rejected_at) || 0,
       pending_extend: peSafe,
+      // P3-72(2026-12-13): 加时待补付(仅存在时下发 → 旧单响应零字段变化, A/B detail_ok 保持等价)
+      ...(order.pending_extend_pay ? { pending_extend_pay: {
+        extend_seq: Number(order.pending_extend_pay.extend_seq) || 0,
+        amount_fen: Number(order.pending_extend_pay.amount_fen) || 0,
+        status: order.pending_extend_pay.status || 'unpaid'
+      } } : {}),
       // 撤回投诉入口(仅发起人、且平台未受理=订单仍 S10.5 时可见); 争议升级场景 complaint_by 为空时双方均可撤
       // Bug B 修复(2026-11-24): 仅投诉型争议(dispute_type='complaint')可自助撤回; cancel 争议须平台裁决, 不显示撤回入口
       can_withdraw_complaint: order.status === 'S10.5' && order.dispute_type === 'complaint' && (!order.complaint_by || order.complaint_by === openid),
