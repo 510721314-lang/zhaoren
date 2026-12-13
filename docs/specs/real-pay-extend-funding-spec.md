@@ -17,7 +17,7 @@
 
 | 编号 | 不变量 | 检验方式 |
 |---|---|---|
-| I1 | `paid_fen` = Σ(`pay_transaction.type=pay`) − Σ(`type=refund`)，流水是唯一真值 | 对账脚本：流水合计 vs `order_main.fund.paid_fen` |
+| I1 | `paid_fen` = Σ(`pay_transaction.type=pay` + `type=extend_pay`)，`refunded_fen` = Σ(`type=refund`)，流水是唯一真值 | 对账脚本 `scripts/reconcile-funds.js` |
 | I2 | 任何 `total_fen` 增加都必须有对应流水；无流水不得增加 | 单测 + 代码审查（禁止无流水改金额） |
 | I3 | 退款上限 = `paid_fen − refunded_fen`，**禁止用 `total_fen` 作退款基准** | 单测 + 争议裁决回归 |
 | I4 | 结算基数 ≤ `paid_fen`；`partner_income_fen` 由流水口径派生，不由 `total_fen` 反推 | 结算单测 + 对账 |
@@ -51,9 +51,10 @@
 - 结算：`order-timer/action_lifecycle.js` 按 `partner_income_fen`（由流水派生）结算，**移除**「`paid_fen = total_fen` 自愈」。
 - 展示：`order-action/action_query.js` 的 `fund` 投影保留 `paid_fen / refunded_fen / unpaid_extend_fen` 三值供前端展示。
 
-### 3.6 对账（新增只读脚本）
-- 对每个结算中的订单校验：`paid_fen == Σpay − Σrefund`；`total_fen − paid_fen == unpaid_extend_fen`（可为 0）。
-- 输出异常清单（只读，不自动修数）；异常单阻断结算（fail-closed）。
+### 3.6 对账（已落地 `scripts/reconcile-funds.js`，只读）
+- 对每个有 `fund.paid_fen` 的订单校验：`paid_fen == Σ(pay + extend_pay)`；`refunded_fen == Σ(refund)`；`total_fen − paid_fen == unpaid_extend_fen`（可为 0）。
+- 输出异常清单（只读，不自动修数）；`--strict` 时异常退出 1，可用于结算前置门禁。
+- 存量标记：`scripts/flag-legacy-extend-unpaid.js`（默认 dry-run，`--apply --ids` 白名单写入 `legacy_extend_unpaid=true`）。
 
 ## 4. 存量兼容（legacy）
 
