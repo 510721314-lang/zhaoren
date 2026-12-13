@@ -2,10 +2,12 @@
 const automator = require('miniprogram-automator');
 const { PORT, startDevTools, waitForReady } = require('./devtools-launcher');
 
-const ORDERS = [
-  { id: '1a3ef1dd6ac9d6950002c3cb08aaf350', expect: { user: '与对方交流', partner: '联系用户' } },
-  { id: 'c9723b216ae483e70344a8795d6d7c7a', expect: { user: '与对方交流', partner: '联系用户' } }
-];
+// 用法：node tests/e2e/verify-s3-chat-entry.js [orderId ...]（不传则用下列历史样例单）
+const ARGS = process.argv.slice(2).filter((x) => /^[a-f0-9]{32}$/i.test(x));
+const ORDERS = (ARGS.length ? ARGS : [
+  '1a3ef1dd6ac9d6950002c3cb08aaf350',
+  'c9723b216ae483e70344a8795d6d7c7a'
+]).map((id) => ({ id, expect: { user: '与对方交流', partner: '联系用户' } }));
 
 (async () => {
   await startDevTools();
@@ -14,7 +16,7 @@ const ORDERS = [
   let okAll = true;
   try {
     for (const o of ORDERS) {
-      const page = await mp.reLaunch(`/pages-v2/order-detail/order-detail?id=${o.id}`);
+      const page = await mp.reLaunch(`/pages-v2/order-detail/order-detail?orderId=${o.id}`);
       if (!page) throw new Error(`reLaunch undefined for ${o.id}`);
       // 轮询等 order 数据加载
       let data = await page.data();
