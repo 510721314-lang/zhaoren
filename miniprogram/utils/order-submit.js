@@ -59,7 +59,8 @@ function onExtendConfirm(page) {
   if (!pe) { wx.showToast({ title: '无待处理的加时申请', icon: 'none' }); return; }
   page._modal({
     title: '确认同意加时',
-    content: `+${pe.add_hours}小时\n确认后时长延长(加时暂不计费)`,
+    // 2026-12-13 一口价加时通知改造(补充): add_amount_fen=0(服务端一口价恒 0) 时按一口价口径, 避免「暂不计费」误述
+    content: `+${pe.add_hours}小时\n确认后时长延长${Number(pe.add_amount_fen) === 0 ? '(一口价不加价)' : '(加时暂不计费)'}`,
     confirmText: '同意',
     cancelText: '拒绝',
     // F1: 本弹窗取消键=「拒绝加时」业务动作而非放弃, 回调须照常执行
