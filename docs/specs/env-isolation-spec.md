@@ -62,10 +62,10 @@ module.exports = { CLOUD_ENV };
 ## 7. 迁移步骤序（阶段 3 执行清单，逐步先说后做）
 
 1. 用户创建 dev 环境（阶段 2）→ 回执 `{{DEV_ENV_ID}}`
-2. `envList.js` 改造 + `.gitignore` + local 覆盖机制（3 行级改动）
-3. `scripts/tcb-exec.js` findEnvId 参数化（--target）
+2. `envList.js` 改造 + `.gitignore` + local 覆盖机制（3 行级改动）—— ✅ 2026-12-10 已落地
+3. `scripts/tcb-exec.js` findEnvId 参数化（--target）—— ✅ 2026-12-13 已落地（dev 缺失 `DEV_ENV_ID` 即拒）
 4. dev 全量部署 21 函数（分批，每批 SHA 双回读）+ init-db（索引 51 条镜像+seed）
-5. admin_config 克隆（config-clone.js）+ admin-web 网关验证
+5. admin_config 克隆（config-clone.js）+ admin-web 网关验证 —— ✅ 2026-12-13 脚本就绪（单向/敏感跳过/dry-run 默认/写入回读；待 dev 环境实跑）
 6. dev 触发器降频创建 + 触发器配额复核
 7. 演练：dev 造数→清理→回读 0；prod 只读基线 diff（前后无写变化）
 8. 台账收口：tech-debt P3-60 移已闭环区（附 dev 环境回执）+ deploy-log/CHANGELOG
