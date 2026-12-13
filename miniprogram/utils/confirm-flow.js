@@ -206,6 +206,9 @@ function onConfirmAll(page) {
     wx.showToast({ title: '已支付,无需再确认', icon: 'none' });
     return;
   }
+  // P3-70(2026-12-13): 订阅授权必须留在本次点击的同步栈内——原放在 showModal success 回调里,
+  // 微信判定非用户手势而静默拒绝(fail 回调为空, 表现为点了没反应)
+  page.__requestCommSub();
   wx.showModal({
     title: '全部确认',
     content: '将一次性确认 时间/地点/内容/费用 四项。对方已确认的项将即时完成,全部完成即进入待支付。确认后如需修改将全部重置。',
@@ -215,7 +218,6 @@ function onConfirmAll(page) {
     fail: () => wx.showToast({ title: '弹窗调用失败', icon: 'none' }),
     success: (res) => {
       if (!res.confirm) return;
-      page.__requestCommSub();   // 2026-10-17: 同上(点按手势内请求订阅授权)
       wx.showLoading({ title: '提交中', mask: true });
       callCloud('order-action', {
         action: 'confirm_all', order_id: page.data.orderId
