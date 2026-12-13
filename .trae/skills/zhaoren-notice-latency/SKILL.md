@@ -76,7 +76,9 @@ await col('system_notice').doc(exist.data[0]._id).update({
 - **已修陷阱（REGISTRY #314）**：原 `authorizePatch` 用 `Math.min(MAX_GRANT, granted+add)` 封顶**累计授权数** → 累计发满 5 条后 `granted > sent` 恒假 → `authorized=false`，用户再授权也无效、该模板永久失效。正确口径：只封顶**未消费余额**（`granted = sent + min(5, balance + add)`）。
 - 判定：`authorized=false` 且 `granted==sent` → 无额度；`last_authorized_at` 已刷新仍 `authorized=false` → 命中该缺陷（修复前）。
 - 发送结果取证：`order_main.sub_msg_send_logs`（`key/status/errCode`；`NO_AUTH`=从未授权、`NO_QUOTA`=有授权已用尽、`43101`=微信侧额度确实耗尽）。
-- 授权弹窗**必须在用户点击回调的同步栈里**调 `wx.requestSubscribeMessage`；放在 `wx.showModal` 的 success 回调里会被微信判为非手势而静默拒绝（fail 回调为空 → 表现为「点了没反应」）。单项确认路径正常，「四项一键全部确认」路径命中（P3-70 待修）。
+- 授权弹窗**必须在用户点击回调的同步栈里**调 `wx.requestSubscribeMessage`；放在 `wx.showModal` 的 success 回调里会被微信判为非手势而静默拒绝（fail 回调为空 → 表现为「点了没反应」）。单项确认路径正常，「四项一键全部确认」路径曾命中（P3-70，2026-12-13 已修：调用移到 `onConfirmAll` 入口）。
+- **「没弹授权窗」≠「授权失败」**（2026-12-13 真机实证）：用户勾过「总是保持以上选择」后，微信对该模板**静默 accept、不弹任何 UI**，此时 `success` 回调正常返回 `{tmplId:"accept", errMsg:"requestSubscribeMessage:ok"}`。判据只能是 `partner_profile.sub_msgs.<key>.granted_count` 是否增长，**禁止凭「有没有弹窗」下结论**。
+- 分支取证范式（真机看不到日志时）：临时在请求函数的每个早退分支弹 `wx.showModal`（A 已请求过/B 角色不符/C 状态不符/D 无模板 ID/E 微信返回/F 调用失败 errMsg），一次点击即可定位；取证后立即移除并重传正式版（v1.6.60 诊断版 → v1.6.61 正式版即此模式）。
 - 副本纪律：`cloudfunctions/_shared/sub_msg.js` 为规范源，改后必跑 `cloudfunctions/_shared/sync-sub-msg.ps1` 并复检 4 份 SHA 一致；单测 `cloudfunctions/_shared/sub_msg.test.js`。
 
 ## 第一条必查：去重键是否含事件时间

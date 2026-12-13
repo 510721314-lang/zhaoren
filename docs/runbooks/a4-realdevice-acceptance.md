@@ -139,7 +139,7 @@
   2. **点击路由首验 FAIL（配置非缺陷）**：模板 `miniprogram_state=formal` 而小程序未正式发布 → 弹「小程序尚未发布」。临时改 `trial`（`config_set.sub_msg_templates.confirm_comm.miniprogram_state`）→ 等 30s 配置缓存 → 补 1 条额度 → A 二次变更 → 第二次推送仍 `status=ok` → 点击通知**直达聊天页**并弹出「对方申请变更「时间」12-14 20:00 → 21:00」（`38-submsg-route-chat.jpg`）。
   3. 额度计数闭环：`granted 6→7 / sent 6→7 / authorized=false`（用尽置关，符合设计）；验后 `miniprogram_state` 已恢复 **formal**、`env=prod`、`fulfill_distance_max_m=200`（DB 回读）。
   4. 结论：**正式发布后 formal 即可正常点击**；发布前若需真机验路由，按上述「临时 trial + 30s 缓存 + 补额度」流程。
-- **附带发现（1 项真缺陷，已修）**：「四项一键全部确认」在 `wx.showModal` 的 success 回调里调 `requestSubscribeMessage`（confirm-flow.js:218），微信判定不在点击手势内会静默拒绝 → 该路径授权永不生效。**2026-12-13 已修**：授权调用移到 `onConfirmAll` 入口（点击同步栈内），单项确认（confirm-flow.js:151）本来正常；属前端改动，需重传体验版后真机复核（P3-70）。
+- **附带发现（1 项真缺陷，已修并真机验证）**：「四项一键全部确认」原在 `wx.showModal` 的 success 回调里调 `requestSubscribeMessage`（confirm-flow.js:218），微信判定不在点击手势内会静默拒绝。**2026-12-13 已修**：授权调用移到 `onConfirmAll` 入口（点击同步栈内）。**同日晚真机验证（v1.6.60 诊断版，917/918 单）**：点一键全部确认 → 微信返回 `{"6z4Maz…":"accept","9j-D9hF…":"accept","errMsg":"requestSubscribeMessage:ok"}` → DB `confirm_comm granted 7→11`、`paid 5→9`、`authorized=true`。**重要认知**：用户勾过「总是保持以上选择」后微信**静默 accept 不弹 UI**，因此「没看到授权弹窗」不等于失败；判据是 DB `granted_count` 是否增长。诊断代码已在 v1.6.61 移除。
 - **口径澄清（非缺陷）**：S1「直接改确认值」入口 `update_item` 已于 T-31.0 下线（墓碑），改值需走 `change_apply`；该路径自身带 `confirm_comm` 推送，链路完整。
 
 ### 收尾

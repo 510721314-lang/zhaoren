@@ -14,22 +14,23 @@
 | verify 凭证（E-6.66） | `.verify-offline-status.json`（链尾生成、gitignored）；`npm run verify:attest` 链外校验 exitCode=0 / HEAD 一致 / 24h 内，不一致即 FAIL |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
-| 体验版 | **v1.6.59**（2026-12-13 上传，TOTAL 910.3KB（932,195B）/ 主包 712,831B < 2MB；承载 P3-70「一键全部确认」订阅授权移出 showModal 回调（confirm-flow.js，commit `78acb7b1`）；上传时 HEAD `dd5018fc`；上一版 v1.6.58） | | | | |
+| 体验版 | **v1.6.61**（2026-12-13 上传，TOTAL 910.3KB（932,195B）/ 主包 712,831B < 2MB；正式版含 P3-70 修复、无诊断代码；前一版 v1.6.60 为临时诊断版（已废弃，仅用于分支取证）；上传时 HEAD `78acb7b1`） | | | | |
 | 规则配额 | inject **18857B / 余量 599B** / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；**2026-12-12 按 `docs/bug-scan-report-20261211.md` 评审阶段 D 压缩 core §47（398B）/§48（377B）至均 ≤300B**——正文仍在归档§47/§48+技能，属压缩非下沉，落点不变——inject 19054→18857B、余量 402→599B，`[ITEM-WARN]`×2 与 `[L0-HEADROOM]` 双解除；同批校准 baseline.injectBytes 18672→18857 修 12-06 后漂移；新增规则仍须先下沉旧条） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。
 
 ---
 
-## 未闭合 3 项全貌（2026-12-13 P3-71 订阅送达/路由真机 PASS 移闭环；2026-12-13 新增 P3-70 一键全部确认订阅授权被拒（已修待重传复核）；2026-12-11 P3-68 附近陪伴师真机验收通过移闭环（用户确认「测试通过」）；同日 P3-69 悬空类门禁立项并当日闭环（见已闭环）；P3-67 真机验收通过移闭环；2026-12-10 P3-54/P3-63/P3-65/P3-66 四项真机验收通过移闭环（用户确认「测试通过」）；此前同日 P3-53/P3-64 定性关闭、P3-65/P3-66/P3-54/P3-63 修复批次+ P3-53/P3-64 定性关闭移闭环；此前同日 P3-61/P3-62 真机验收、P3-52 CDP 复验、P3-55/56/57 真机、OBS-01 均已关闭，见下方已闭环）
+## 未闭合 2 项全貌（2026-12-13 P3-70 真机验证通过移闭环（修复已生效：一键路径授权 accept，DB 额度 7→11/5→9）；P3-71 同日真机 PASS 移闭环；2026-12-11 P3-68 附近陪伴师真机验收通过移闭环（用户确认「测试通过」）；同日 P3-69 悬空类门禁立项并当日闭环（见已闭环）；P3-67 真机验收通过移闭环；2026-12-10 P3-54/P3-63/P3-65/P3-66 四项真机验收通过移闭环（用户确认「测试通过」）；此前同日 P3-53/P3-64 定性关闭、P3-65/P3-66/P3-54/P3-63 修复批次+ P3-53/P3-64 定性关闭移闭环；此前同日 P3-61/P3-62 真机验收、P3-52 CDP 复验、P3-55/56/57 真机、OBS-01 均已关闭，见下方已闭环）
 
 | # | 负债 | 分类 | 证据 | 影响 | 状态 | 触发条件 |
 |---|---|---|---|---|---|---|
-| **P3-70** | 「四项一键全部确认」订阅授权被微信静默拒绝 | 功能缺陷（低危·已修待复核） | A4 组4 真机 2026-12-13；`miniprogram/utils/confirm-flow.js:209` | 该入口原在 `wx.showModal` 的 success 回调内调 `requestSubscribeMessage`，微信判定非手势 → fail 静默，走「一键全部确认」时拿不到订阅额度 | **已修（2026-12-13）**：授权调用移至 `onConfirmAll` 入口（点击同步栈内，+3/-1 行）；`verify:offline` EXIT=0；**待重传体验版真机复核** | 重传体验版后：点「四项一键全部确认」应弹订阅授权 |
 | **P3-46** | 「支付提醒」订阅链仅 Android 单端真机验证 | 真机补验 | REGISTRY #171 | iOS 锁屏通知/点击路由未实证 | 环境阻塞（无 iOS 设备；云端发送成功≠iOS 展示） | **人工验收单就绪**（2026-12-10：`docs/runbooks/ios-device-acceptance.md` 四项含拍摄凭证/编辑资料/P3-58，持 iOS 设备者照单执行回填） | 待 iOS 测试设备执行验收单 |
 | **P3-60** | dev/prod 共用单一 CloudBase 环境（`cloud1-d9gkefwcp5c777088`），测试写操作直落生产数据 | 架构/结构性（二期立项） | P7 §1–§3；专家评审 `docs/session-log/20261209-project-review.md` §3「重要结构性风险」；用户 2026-12-10 批准立项二期 | 测试身份误用、误调 seed/purge、误配置/误部署直接影响生产数据；`mock_openid` fail-closed 不消除共库运维风险 | 已立项二期；**阶段1 设计定稿**（`docs/specs/env-isolation-spec.md`）；**阶段3 准备项已落地（2026-12-13）**：①`envList.js` 本地覆盖 + `.gitignore`（12-10 已做）②`scripts/tcb-exec.js` `findEnvId(target)` 支持 `--target dev`（dev 必须显式 `DEV_ENV_ID`，缺失即拒）③新增 `scripts/config-clone.js`（单向 prod→dev、敏感键跳过、默认 dry-run、写入后逐键回读；dry-run 实测 prod 114 键/敏感跳 7）；**2026-12-13 用户裁定：阶段2 暂缓**（dev 环境创建涉及计费/商务决策）；**恢复条件=商务确认后创建 dev 环境并给 `DEV_ENV_ID`**，恢复后直接执行阶段3 步骤4/6/7/8（21 函数双部署+SHA 双回读、索引镜像、config-clone --apply、触发器降频、造数→清理→回读0 演练）；暂缓期间一期缓解继续生效（只读优先+写库四件套+`_id` 点名+env 切换独立回读） | 任何测试写库/造数/清理/部署 |
 
 ## 已闭环（保留索引，禁重开，2026-12-06 台账清理）
+
+- **P3-70** ✅ 2026-12-13 真机验证通过关闭：「四项一键全部确认」的订阅授权原在 `wx.showModal` success 回调内调 `requestSubscribeMessage`，微信判非手势 → 静默拒绝。修复=`confirm-flow.js` 把调用移到 `onConfirmAll` 入口（点击同步栈内，+3/-1 行，commit `78acb7b1`）。**真机实证（v1.6.60 诊断版，917/918 单）**：点一键全部确认 → 微信返回 `{"6z4Maz…":"accept","9j-D9hF…":"accept","errMsg":"requestSubscribeMessage:ok"}` → `partner_profile.sub_msgs` 落库 `confirm_comm granted 7→11`、`paid 5→9`、`authorized=true`。**关键判据**：用户勾过「总是保持以上选择」后微信**静默 accept 不弹 UI**，「没弹窗」≠「授权失败」，须以 DB `granted_count` 增长为准。诊断代码已于 v1.6.61 移除。禁重开。
 
 - **P3-71** ✅ 2026-12-13 真机 PASS 关闭：订阅消息送达 + 点击路由（#314 修复后复验）——`change_apply` → `sub_msg_send_logs=cloud/ok`（非 43101）→ B 锁屏收到「上门时间变更通知」→ 首验因 `miniprogram_state=formal` + 未正式发布弹「小程序尚未发布」（非缺陷）→ 临时 `trial` + 30s 缓存 + 补额度 → 二次推送 `ok` → 点击**直达聊天页**并弹变更确认；额度 `granted 6→7 / sent 6→7 / authorized=false` 闭环；验后 formal/env/distance 全部回读复位。证据：验收单 2026-12-13 组4 段 + `37-submsg-received.png` / `38-submsg-route-chat.jpg`。禁重开。
 
