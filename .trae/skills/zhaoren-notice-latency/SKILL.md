@@ -68,6 +68,17 @@ await col('system_notice').doc(exist.data[0]._id).update({
 
 **判别口诀**：凡是「强制弹窗 / 一次性提醒」，先问——显隐字段是否会被别的入口（消息已读、清理缓存）误写？会 → 必须拆独立 ack 字段，不能复用 read / 本地缓存。
 
+## 第五条：订阅消息额度池——「一次授权=一条」，计数封顶是隐形断点（2026-12-13 实证）
+
+站内通知正常、用户仍收不到微信服务通知时，先查 `partner_profile.sub_msgs.<key>` 三元组 `granted_count / sent_count / authorized`，再谈模板与通道。
+
+- 口径：微信一次性订阅「一次授权 = 一条额度」；服务端无法查询剩余额度，只能用 `granted - sent` 估算。
+- **已修陷阱（REGISTRY #314）**：原 `authorizePatch` 用 `Math.min(MAX_GRANT, granted+add)` 封顶**累计授权数** → 累计发满 5 条后 `granted > sent` 恒假 → `authorized=false`，用户再授权也无效、该模板永久失效。正确口径：只封顶**未消费余额**（`granted = sent + min(5, balance + add)`）。
+- 判定：`authorized=false` 且 `granted==sent` → 无额度；`last_authorized_at` 已刷新仍 `authorized=false` → 命中该缺陷（修复前）。
+- 发送结果取证：`order_main.sub_msg_send_logs`（`key/status/errCode`；`NO_AUTH`=从未授权、`NO_QUOTA`=有授权已用尽、`43101`=微信侧额度确实耗尽）。
+- 授权弹窗**必须在用户点击回调的同步栈里**调 `wx.requestSubscribeMessage`；放在 `wx.showModal` 的 success 回调里会被微信判为非手势而静默拒绝（fail 回调为空 → 表现为「点了没反应」）。单项确认路径正常，「四项一键全部确认」路径命中（P3-70 待修）。
+- 副本纪律：`cloudfunctions/_shared/sub_msg.js` 为规范源，改后必跑 `cloudfunctions/_shared/sync-sub-msg.ps1` 并复检 4 份 SHA 一致；单测 `cloudfunctions/_shared/sub_msg.test.js`。
+
 ## 第一条必查：去重键是否含事件时间
 
 `writeNotice`（`cloudfunctions/order-action/index.js`）对同

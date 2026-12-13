@@ -392,6 +392,7 @@ $occurrences = ([regex]::Matches($text, [regex]::Escape($old))).Count  # 计数
 15. ✅ 读中文 `.md` 定位行号 / 搜中文关键词，用 Grep / Read 工具，不信 PS5 `Get-Content` / `Select-String`（行数会错、中文搜不到，见陷阱 18）
 16. ✅ 对超长单行字符串（台账表格行）做子串统计 / 匹配，用 `.Contains()` / `[regex]::Matches` 或 Grep 工具，禁用 `$text | Select-String`（会报 `InputObjectNotBound`，见陷阱 19）
 17. ✅ 断言「线上产物 == 本地 dist」用 Node https Buffer 算 SHA256 字节级对比（绕过 IWR 编码错解，见陷阱 17）；Vite SPA 找懒加载 chunk 须 fetch 入口 bundle 二次解析全量 chunk 名（见陷阱 20）
+18. ✅ 清空临时目录不要用动态路径 `Remove-Item -Recurse`（会被沙箱安全策略拒：`recursive deletion target is dynamic without ... guards`）→ 改用唯一目录名 `Join-Path $base ($f + '-' + (Get-Random))` 绕开删除；确需删按提示加空值/根路径守卫 + `GetFullPath` 规范化（见踩坑记录 2026-12-13）
 
 ## 实测踩坑记录（2026-09-21）
 
@@ -401,3 +402,4 @@ $occurrences = ([regex]::Matches($text, [regex]::Escape($old))).Count  # 计数
 - `$manifest | ConvertTo-Json | [IO.File]::WriteAllText` 报 pipeline 错，改为先存 `$json` 变量
 - 2026-10-10 manual-backup.ps1（中文注释 + UTF-8 无 BOM）→ `Unexpected token` / `Missing terminator`（表象像语法错误，实为 GBK 乱码解析）→ 方案 A 加 BOM 修复（e2fa124）；对照：JSON 配置文件反之必须**无 BOM**，勿混淆
 - 2026-10-13 二次实证（**BOM 会被后续编辑静默丢失**）：manual-backup.ps1 / restore.ps1 在 10-13 早间改动后丢 BOM → 整脚本 ParserError（备份链整体不可用；manual-backup 的 L6 CLI 旧路径同时会静默 SKIP）；修复=重加 BOM（f18d2d0）。**纪律：任何编辑/工具改写中文 .ps1 后，复检前 3 字节 = `EF BB BF`**；本次全仓扫描又补 6 个（.trae/predeploy.ps1、.trae/scripts/scan-miniprogram.ps1、_shared/sync-openid.ps1、_shared/sync-security-policy.ps1、scripts/build-admin-web.ps1、tests/ui-consistency.test.ps1）
+- 2026-12-13 动态路径递归删除被安全策略拦截：`tcb fn code download` 前后用 `Remove-Item $dst -Recurse -Force` 清临时目录，被拒（`recursive deletion target is dynamic without the required empty-value and root-path guards`，**命令未执行**）。对策=不删目录，改用 `$dst = Join-Path $base ($f + '-' + (Get-Random))` 每轮新目录；确需删除则按提示加守卫（空值检查 + `GetFullPath` + 根路径比较）后 `Remove-Item -LiteralPath`。同轮验证：4 函数 SHA 比对 4/4 MATCH 不受影响

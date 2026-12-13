@@ -161,6 +161,10 @@ system_notice count: { to_openid: P, is_read: false } → 期望 0
 15. **双开微信冷启路径**（vivo V2241HA）：`am start -n com.tencent.mm/.plugin.appbrand.ui.AppBrandUI00` → 分身选择器（左 u0 主微信=测试20260912-1，右 u999 Ⅱ·微信=耍伴测试20260912-1；右选项点击约 device(751,2052)）；也可点桌面「Ⅱ·微信」图标(约 655,816) 再 发现→小程序→体验版图标→keyevent 4 回启动页→「前往体验版」。
 16. **后台改配的真机取证**：配置类改动需新版体验版（旧包缺 CLOUD_MAP）；回归用“阈值之间”偏移点位（S2 单临时改 location 至 200m<距离<新阈值），冷启动后看按钮态；验后恢复 admin_config 与订单原地点并回读（详见技能 `zhaoren-frequent-flows` 流程 11）。
 
+17. **adb 盲点命中率低时立即停手交用户**（2026-12-13 实证）：小程序列表滚动位置与截图存在不同步，按比例换算的 tap 坐标连续 2 次落到相邻卡片（点进无关老订单）。纪律：连续 2 次点错即停止盲点，改为「请用户手动点 + 我负责截图与 DB 取证」；前台校验仍须与 tap 写在同一命令。
+18. **拍摄预览页原图无水印属设计**（2026-12-13 实证）：水印在「确认上传」时才 canvas 叠加（order-detail.js「确认上传: 叠水印(失败禁传) → 上传」）。核水印要等确认上传后在详情「履约留痕」点开大图，或回读 `service_start_evidence.watermark.lines`（应 5 行：角色 / 订单号 / 地点 / 坐标±精度 / 秒级时间）。
+19. **订阅授权弹窗只在单项确认点击时弹**（2026-12-13 实证）：进聊天页不会自动弹；挂载点 `miniprogram/utils/confirm-flow.js:151`（confirmItem）。「四项一键全部确认」在 showModal 回调内调授权，微信会静默拒绝。真机验授权请让用户点四确认清单里**某一行的「确认」**。
+
 ## 10. 收尾清单
 
 - 回改配置：`s0_timeout_min=30`、`start_apply_timeout_min=15`、`finish_confirm_timeout_min=30`、`interrupt_timeout_h=24`，回读确认。
