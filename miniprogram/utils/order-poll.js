@@ -3,6 +3,7 @@
 // 设计: 只搬不改逻辑; 禁 getApp()/globalData(方案 §5.8); 页面 order-detail.js 留同名薄代理, 全部调用点零改
 // 迁出源: order-detail.js clearTimers(现 L371) / startTipPoll(现 L380) / stopTipPoll(现 L434) / onTipNoticeTap(现 L439) / startCountdown(现 L446) / fetchTipList(现 L466)
 // 注: __fmtNoticeTime 为纯格式化, 按用户裁定移 utils/order-view.js(导出 fmtNoticeTime), 本模块 require 复用
+// @VERIFIED 2026-12-13 已真机验证：加时申请 extend_apply 主动弹窗（v1.6.64 hourly 对照，见 REGISTRY #316）
 
 const { callCloud } = require('./cloud.js');
 const { ORDER_STATUS } = require('../config/enums.js');
