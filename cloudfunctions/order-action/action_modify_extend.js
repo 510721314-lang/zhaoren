@@ -280,13 +280,20 @@ async function extend(ctx) {
   await logStatus(order_id, 'S3', 'S3', role === 'user' ? 'user_extend' : 'partner_extend', openid);
   log.d(`order extend: ${order.order_no} +${addHours}h addFen=${addAmountFen}`);
   // await 同理(改期申请): 防止云函数返回冻结异步写入致加时申请通知丢失
+  // 2026-12-13 一口价加时通知改造: ①type 独立为 extend_apply(原 custom 会与同收件人+同订单的其它未读通知互吞)
+  // ②一口价明确「不加价」, 并给出延长后的预计结束时间(仅展示, 不改存储)
+  const endTs = (Number(order.start_time) || 0) + (durationH + addHours) * 3600 * 1000;
+  const dEnd = endTs > 0 ? new Date(endTs + CN_OFFSET_MS) : null;
+  const endText = dEnd
+    ? `(${String(dEnd.getUTCHours()).padStart(2, '0')}:${String(dEnd.getUTCMinutes()).padStart(2, '0')} 结束)`
+    : '';
   await writeNotice({
     to_openid: role === 'user' ? order.partner_openid : order.user_openid,
-    order_id, type: 'custom',
+    order_id, type: 'extend_apply',
     title: `${role === 'user' ? '发单人' : '耍伴'}申请加时 ${addHours} 小时`,
     body: isFixedExtend
-      ? `一口价订单不加价, 延长 ${addHours} 小时, 请在 ${confirmText}内确认或拒绝`
-      : `延长 ${addHours} 小时(加时暂不计费), 请在 ${confirmText}内确认或拒绝`,
+      ? `一口价不加价, 服务延长至 ${durationH + addHours} 小时${endText}, 请在 ${confirmText}内确认或拒绝`
+      : `延长 ${addHours} 小时(加时暂不计费)${endText}, 请在 ${confirmText}内确认或拒绝`,
     action_key: 'jump_order', action_payload: { order_id }
   });
   await writeAudit(db, log, { openid, role, category: 'business', action: 'order_extend_apply', target_type: 'order', target_id: order_id, detail: { add_hours: addHours, add_amount_fen: addAmountFen }, result: 'ok', client_ip: clientIp, device });
@@ -364,7 +371,10 @@ async function extend_confirm_or_reject(ctx) {
   await writeNotice({
     to_openid: pending.by_openid, order_id, type: 'extend_confirm',
     title: '加时申请已确认',
-    body: `服务时长延长至 ${newDurationH} 小时(加时暂不计费)`,
+    // 2026-12-13 一口价加时通知改造: 一口价写「不加价」(原统一写「暂不计费」对一口价语义不符)
+    body: order.pricing_type === 'fixed'
+      ? `服务时长已延长至 ${newDurationH} 小时(一口价不加价)`
+      : `服务时长延长至 ${newDurationH} 小时(加时暂不计费)`,
     action_key: 'jump_order', action_payload: { order_id }
   });
   await writeAudit(db, log, { openid, role, category: 'consent', action: 'order_extend_confirm', target_type: 'order', target_id: order_id, detail: { duration_h: newDurationH, total_fen: newTotalFen, add_amount_fen: addFen }, result: 'ok', client_ip: clientIp, device });
