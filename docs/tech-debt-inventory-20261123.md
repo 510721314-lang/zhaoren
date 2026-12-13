@@ -14,7 +14,7 @@
 | verify 凭证（E-6.66） | `.verify-offline-status.json`（链尾生成、gitignored）；`npm run verify:attest` 链外校验 exitCode=0 / HEAD 一致 / 24h 内，不一致即 FAIL |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
-| 体验版 | **v1.6.58**（2026-12-11 上传，TOTAL 910.2KB（932,018B）/ 主包 712,654B < 2MB；承载 #310 评价页 partner_name/partner_avatar 前端映射接线（evaluate.js，commit `28d90e70`）；上传时 HEAD `04ca3144`；上一版 v1.6.57） | | | | |
+| 体验版 | **v1.6.59**（2026-12-13 上传，TOTAL 910.3KB（932,195B）/ 主包 712,831B < 2MB；承载 P3-70「一键全部确认」订阅授权移出 showModal 回调（confirm-flow.js，commit `78acb7b1`）；上传时 HEAD `dd5018fc`；上一版 v1.6.58） | | | | |
 | 规则配额 | inject **18857B / 余量 599B** / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；**2026-12-12 按 `docs/bug-scan-report-20261211.md` 评审阶段 D 压缩 core §47（398B）/§48（377B）至均 ≤300B**——正文仍在归档§47/§48+技能，属压缩非下沉，落点不变——inject 19054→18857B、余量 402→599B，`[ITEM-WARN]`×2 与 `[L0-HEADROOM]` 双解除；同批校准 baseline.injectBytes 18672→18857 修 12-06 后漂移；新增规则仍须先下沉旧条） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。
