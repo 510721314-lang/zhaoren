@@ -29,7 +29,7 @@ const orders = runOnce({
   Command: JSON.stringify({
     find: 'order_main',
     filter: { is_deleted: false, 'fund.paid_fen': { $exists: true } },
-    projection: { _id: 1, order_no: 1, status: 1, total_fen: 1, fund: 1, pending_extend_pay: 1 },
+    projection: { _id: 1, order_no: 1, status: 1, total_fen: 1, fund: 1, pending_extend_pay: 1, legacy_extend_unpaid: 1 },
     limit: LIMIT
   })
 });
@@ -77,7 +77,7 @@ for (const o of orders) {
     badTotal++;
     issues.push({ id: o._id, no: o.order_no, kind: 'TOTAL_MISMATCH', total, expectTotal, unpaid });
   }
-  if (!g.hasExtendPay && total > paid) legacy++;
+  if (!g.hasExtendPay && total > paid && o.legacy_extend_unpaid !== true) legacy++;
 }
 issues.slice(0, 20).forEach((x) => console.log('ISSUE', JSON.stringify(x)));
 console.log(`SUMMARY paid_mismatch=${badPaid} refund_mismatch=${badRefund} total_mismatch=${badTotal} legacy_candidates=${legacy}`);
