@@ -109,9 +109,40 @@
 | # | 项目 | 设备/系统 | 结论（PASS/FAIL） | 证据文件 | 备注 |
 |---|---|---|---|---|---|
 | 1 | 收银台 + AA 承诺书 | 模拟器（V2241HA 真机仅取证） | 部分 PASS（自动化：提示条/按钮文案/AA 卡/勾选状态机） | artifacts/a4-ui-*.json | 未勾拦截 toast 与点击命中区待真机 |
-| 2 | 二次确认弹窗（改期/加时/取消） | 真机 V2241HA / Android | **部分 PASS**（改期 + 取消双弹窗 DB 闭环） | 09/10/11/12/17/18/19-*.png | 加时弹窗未取证（USB 断连，见上节） |
-| 3 | 照片水印 + 定位 | — | 未自动化（备单未执行） | — | 模拟器无相机/真实定位；已备单，USB 恢复后重跑 `start` |
-| 4 | 订阅消息 / SOS | 真机通道已取证（仅配置） | 未自动化 | 01-mine-tab.png | 推送送达与点击路由待人工 |
+| 2 | 二次确认弹窗（改期/加时/取消） | 真机 V2241HA / Android | **PASS**（改期 + 取消 + 加时三弹窗全取证） | 09/10/11/12/17/18/19/25/26-*.png | 加时 2026-12-13 补齐：弹窗「确认同意加时 / +1小时 / 确认后时长延长(加时暂不计费)」 |
+| 3 | 照片水印 + 定位 | 真机 V2241HA / Android | **PASS**（3 张相机照 + 水印 5 行 + ±35m 精度 + 落库） | 29/31/32-*.png | 预览页原图无水印属设计（水印在确认后叠加，order-detail.js:821） |
+| 4 | 订阅消息 / SOS | 真机 V2241HA / Android | **部分 PASS**：SOS 全链路 PASS；订阅消息送达 FAIL（额度池缺陷，已修复部署，待复验） | 33/34/36-*.png | SOS：S3→S3.5 + help_flag=true + P0 事件 → resolve_sos → help_flag=false + P1 事件 → 恢复 S3；站内通知 start_confirm 落库 PASS |
 | 5 | 补充项 | 模拟器 | PASS（S2 详情按钮，无「申请加时」） | artifacts/a4-ui-*.json | — |
 
 **回填规则**：全部 PASS → 我更新 REGISTRY #312 状态为「已验证（真机 YYYY-MM-DD，双端）」，并在 CHANGELOG 追加一行；任一项 FAIL → 按 BUG 纪律记录「现象+步骤+期望差异+截图」登记 tech-debt，另立任务排查，**不现场改代码**。
+
+---
+
+## 组2c 加时 / 组3 拍照 / 组4 订阅与 SOS（2026-12-13 · 真机 V2241HA / 体验版 v1.6.58）
+
+### 组2c 加时弹窗 —— PASS
+- 造 S3 单（A 已确认到场）→ A 发起 1h 加时（`pending_extend.add_hours=1`，5 分钟窗）。
+- B 端详情「待你确认 · 加时申请 +1小时 · 5分钟内确认，超时自动拒绝」→ 点「同意加时」→ **`wx.showModal`「确认同意加时 / +1小时 / 确认后时长延长(加时暂不计费) / 拒绝·同意」**（`25-extend-showmodal.png`）→ 同意 → toast「加时已确认」、时长 1→**2 小时**（`26-extend-result.png`）。
+- **DB 回读**：`duration_h=2`、`status=S3`、`pending_extend` 已清空。
+
+### 组3 相机水印 + 定位 —— PASS
+- S2 单（坐标为设备可达地点，临时 `fulfill_distance_max_m` 200→5000，验后已恢复 200）→ 「开始服务」仅相机入口 → 3 张照片 → 预览页「确认上传后不可修改；水印含角色、订单号、地点、坐标与秒级时间」（`29-cam-watermark.png`；预览为原图，水印在确认上传时叠加，见 order-detail.js:821）。
+- 确认上传后大图水印 5 行齐全（`32-cam-watermark-big.png`）：`耍伴·到场` / `订单 20261213212111282435` / `地点 双流区新城风情(五洞桥北路一段西50米)` / `坐标 30.579222, 103.911223 (±35m)` / `时间 2026-12-13 10:11:10`。
+- **DB 回读**：`service_start_evidence.photos` 3 条 file_id、`watermark.lines` 5 行逐字一致、`submitted_by=B`、站点距离约 40m。
+- 未单独实拍：3.4 完成照片（`stage='finish'` 同链路，同一 watermark 生成器）。
+
+### 组4 站内通知 / SOS —— PASS；订阅消息送达 —— FAIL（缺陷已修复待复验）
+- **4.2 站内通知 PASS**：A `start_confirm` → `system_notice` 落库 `type=start_confirm / title=对方已确认你到场 / to=B`，与状态变更同秒。
+- **4.4 SOS 全链路 PASS**：B 点 SOS → 拨号面板（老三/韩花花/110/120，`33-sos-active.png`）→ `safety_report(status=active, reporter=partner)` + `order_main.help_flag=true` + 订单 S3→**S3.5** + `platform_event(P0 safety_sos)` → 客服 `resolve_sos`（B 在 admin_openids）→ `help_flag=false` + `platform_event(P1 safety_sos_resolved)` → B 点「继续履约」→ 状态回 **S3**（`34-sos-resumed.png`）。
+- **4.3 订阅消息送达 FAIL（缺陷）**：B 授权后 `last_authorized_at` 已更新，但 `granted_count=5 / sent_count=5` 被 `MAX_GRANT=5` 截断 → `authorized=false`，服务端判定无额度（`sub_msg_send_logs` 会记 `NO_QUOTA`），订阅消息无法发出。
+  - 根因：`_shared/sub_msg.js` `authorizePatch` 用 `Math.min(MAX_GRANT, granted+add)` 封顶**累计授权数**，累计发满 5 条后再授权永久无效。
+  - 处置：按方案 A 修复（累计授权不封顶，仅「未消费余额」封顶 5），已同步 4 份副本并部署 order-action / order-timer / partner-action / payment-mock（云端 SHA 4/4 MATCH，运行时 Nodejs16.13、超时 20/60/8/10 未变）。
+  - 修复后实测：`sub_authorize(confirm_comm, count=1)` → `granted_count 5→6 / authorized=true`（REGISTRY #314）。
+  - **待复验**：需新造 S1 单，由 A 走 `change_apply`（action_change.js:223-224，该路径会触发 `sendCommSub`）→ B 锁屏收订阅消息 → 点击落地；复验前需 B 端授权额度 >0（本次已由 `sub_authorize` 补至 `granted=6`）。
+- **附带发现（1 项真缺陷，待立项）**：「四项一键全部确认」在 `wx.showModal` 的 success 回调里调 `requestSubscribeMessage`（confirm-flow.js:218），微信判定不在点击手势内会静默拒绝 → 该路径授权永不生效；单项确认（confirm-flow.js:151）在直接点击回调内，正常。
+- **口径澄清（非缺陷）**：S1「直接改确认值」入口 `update_item` 已于 T-31.0 下线（墓碑），改值需走 `change_apply`；该路径自身带 `confirm_comm` 推送，链路完整。
+
+### 收尾
+- 测试单按 `_id` 点名 purge 3 单 3 需求（order_main 3 / demand 3 / pay_transaction 1 / system_notice 15 / order_status_log 6 / im_message 4 / im_conversation 2 / disclaimer_signature 3）；`force_set_env prod` 回读 `env=prod / mock_gate=prod`。
+- `fulfill_distance_max_m` 5000 → **恢复 200**；`fulfill_accuracy_max_m=50`、`daily_order_cap=0`（DB 回读）。
+- 用户真实单 `20261213212111282435`（is_test=false）**按用户要求保留未清**。
