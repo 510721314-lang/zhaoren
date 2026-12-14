@@ -10,7 +10,7 @@ function moveInArray(arr, idx, direction) {
 }
 
 async function config_set(ctx) {
-  const { event, now, config, fail, openid, logEvent, CONFIG_SCHEMA, col, db, _, operatorAccount, log, ok } = ctx;
+  const { event, now, config, fail, openid, logEvent, CONFIG_SCHEMA, col, db, _, operatorAccount, log, ok, invalidateConfigCache } = ctx;
   const patch = { updated_at: now };
   const before = {};
   const touch = (k, v) => { before[k] = config[k]; patch[k] = v; };
@@ -454,6 +454,8 @@ async function config_set(ctx) {
   const changed = Object.keys(patch).filter((k) => k !== 'updated_at');
   if (!changed.length) return fail('config_no_change', '没有需要修改的字段');
   await col('admin_config').where({ _id: 'global' }).update({ data: patch });
+  // 2026-12-14: 写成功即失效 admin-action 进程内配置缓存(否则后台立即回读拿到写前快照 → 开关弹回)
+  if (typeof invalidateConfigCache === 'function') invalidateConfigCache();
   const reason = event.reason !== undefined ? String(event.reason).trim().slice(0, 100) : '';
   // 审计日志同样须掩码敏感字段(含嵌套 secret), 避免明文落入 platform_event
   const _SENSITIVE_RE = /key|secret|token/i;

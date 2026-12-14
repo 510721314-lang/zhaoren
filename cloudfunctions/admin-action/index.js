@@ -126,6 +126,13 @@ async function getConfig() {
   return CONFIG_FALLBACK;
 }
 
+// 2026-12-14 修复「场景显示开关保存成功却弹回」：写库后必须失效进程内缓存，
+// 否则同实例后续 config_get 5 分钟内仍返回写前快照(后台保存→立即回读→UI 回退)。
+function invalidateConfigCache() {
+  _cachedConfig = null;
+  _configCacheUntil = 0;
+}
+
 // 平台事件(P0 紧急 / P1 安全/越权 / P2 运营 / P3 业务异常)
 // Phase2-A5 管理端操作镜像: P2(运营写操作) 除 platform_event 外同步写 audit_log(role=admin), 供审计证据链留痕
 async function logEvent(level, type, openid, payload) {
@@ -488,7 +495,7 @@ exports.main = async (event, context) => {
       event, openid, action, wxCtx, config, adminOpenids,
       col, db, _, $, log, cloud, crypto,
       now, ok, fail,
-      getConfig, logEvent, ensureAdminColls, resolveTempUrls, maskDocDeep,
+      getConfig, invalidateConfigCache, logEvent, ensureAdminColls, resolveTempUrls, maskDocDeep,
       pager, isOpenid, isDocId, genPayNo, sumTx,
       ADMIN_ROLE_LABEL, ADMIN_ROLES, ROLE_GRANTS,
       operatorRole, operatorAccount,
