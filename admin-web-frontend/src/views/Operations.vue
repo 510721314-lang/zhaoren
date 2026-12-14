@@ -12,14 +12,20 @@
       <!-- ── Tab 1: 阈值与开关(schema 驱动) ── -->
       <el-tab-pane label="阈值与开关" name="thresholds">
         <!-- 2026-12-12 试点管控: 今日订单用量(只读; 口径与 order-create 日闸门一致) -->
-        <el-card v-if="pilot" shadow="never" style="margin-bottom:12px">
-          <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+        <!-- 2026-12-14: 取数失败不再整块隐藏, 改为可见占位+重试(避免"卡片消失"误判) -->
+        <el-card v-if="pilot || pilotError" shadow="never" style="margin-bottom:12px">
+          <div v-if="pilot" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
             <b>今日订单用量</b>
             <span>已接单：<b>{{ pilot.today_orders }}</b> 单</span>
             <span>试点上限：<b>{{ pilot.daily_order_cap > 0 ? pilot.daily_order_cap + ' 单' : '未限制' }}</b></span>
             <el-tag v-if="pilot.reached" type="danger" size="small">已达上限，新抢单会被拒绝</el-tag>
             <el-tag v-else-if="pilot.daily_order_cap > 0" type="success" size="small">剩余 {{ pilot.remaining }} 单</el-tag>
             <el-button size="small" :loading="pilotLoading" @click="loadPilot">刷新</el-button>
+          </div>
+          <div v-else style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <b>今日订单用量</b>
+            <span style="color:#f56c6c">数据暂不可用（{{ pilotError }}）</span>
+            <el-button size="small" :loading="pilotLoading" @click="loadPilot">重试</el-button>
           </div>
           <div class="ops-desc" style="margin-top:6px">口径：当日有效订单（排除已取消 S6）。上限在下方「距离与限额 → 平台每日订单上限」调整，0 = 不限制。</div>
         </el-card>
@@ -551,14 +557,23 @@ function clockText(min, s) {
 // ───────── 加载 / 保存 ─────────
 // ───────── 试点管控: 今日订单用量(只读, 失败不影响配置主流程) ─────────
 const pilot = ref(null);
+const pilotError = ref('');
 const pilotLoading = ref(false);
 async function loadPilot() {
   pilotLoading.value = true;
+  pilotError.value = '';
   try {
     const r = await call('pilot_status');
-    if (r && r.ok) pilot.value = r.data;
+    if (r && r.ok) {
+      pilot.value = r.data;
+    } else {
+      // 2026-12-14: 失败可见化(原静默 → 卡片整块消失, 被误判为"功能不存在")
+      pilot.value = null;
+      pilotError.value = (r && (r.msg || r.code)) || '请求失败';
+    }
   } catch (e) {
-    // 只读卡片异常不阻断配置页
+    pilot.value = null;
+    pilotError.value = '网络异常';
   } finally {
     pilotLoading.value = false;
   }

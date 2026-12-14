@@ -25,7 +25,9 @@ const READ_ONLY_ACTIONS = new Set([
   'order_list', 'order_detail', 'insurance_list', 'home_activity_list', 'publish_banner_list',
   'user_list', 'user_detail', 'credit_log_list', 'partner_profile_pending_list',
   'safety_log_list', 'partner_list', 'no_show_report_list',
-  'export_collection', 'export_admin_config'
+  'export_collection', 'export_admin_config',
+  // 2026-12-14: 试点用量卡片只读; 网关冷启动 504 时允许安全重试一次(否则卡片静默消失)
+  'pilot_status'
 ]);
 
 // 规则: 始终直打 CloudBase HTTP 网关（HTTPS + CORS 已配置, 跨域无问题）
