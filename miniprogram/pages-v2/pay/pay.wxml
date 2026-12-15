@@ -32,11 +32,6 @@
       <view class="pay__fee-sub" wx:if="{{isFixedPricing}}">一口价 ¥{{totalFee}}（服务 {{order.duration_hours}} 小时）</view>
       <view class="pay__fee-sub" wx:else>单价 ¥{{unitPriceYuan}}/小时 × {{order.duration_hours}}小时</view>
       <view class="pay__fee-row">
-        <text class="pay__fee-label">保险费</text>
-        <text class="pay__fee-val pay__fee-val--free">¥{{insuranceFee}}</text>
-      </view>
-      <view class="pay__fee-sub">保险费由平台承担，用户无需支付</view>
-      <view class="pay__fee-row">
         <text class="pay__fee-label">AA费用</text>
         <text class="pay__fee-val pay__fee-val--aa">{{aaFeeText}}</text>
       </view>

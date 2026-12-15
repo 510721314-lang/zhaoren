@@ -24,52 +24,10 @@ async function tipListAction(ctx) {
       return { ok: true, data: { list, tip_total_fen: order.tip_total_fen || 0 } };
 }
 
-    // ───────── mock_ins: 模拟购买保险(保险费由平台承担, 用户零成本) ─────────
-async function mockInsAction(ctx) {
-  const { event, openid, clientIp, device, action, db, $, col, log, writeAudit, getConfig, getOrder } = ctx;
-      const { order_id } = event;
-      if (!order_id) return { ok: false, code: 'ins_no_order', msg: '缺少订单 ID' };
-      const order = await getOrder(order_id);
-      if (!order) return { ok: false, code: 'ins_not_found', msg: '订单不存在' };
-      // 属主校验(对齐 mock_pay/mock_refund): 仅下单人可为自己的订单购买保险
-      if (order.user_openid !== openid) return { ok: false, code: 'ins_forbidden', msg: '仅下单人可操作' };
-      // 状态白名单: 仅活跃订单可购险(防为已取消/已完结订单补造保单), 与接单 BUSY_STATUS 对齐
-      if (['S0', 'S1', 'S2', 'S3', 'S3.5'].indexOf(order.status) < 0) {
-        return { ok: false, code: 'ins_status', msg: `订单当前状态(${order.status})不可购买保险` };
-      }
-      // 幂等: 已买过直接返回
-      const exist = await col('insurance_record').where({ order_id }).limit(1).get().catch(() => ({ data: [] }));
-      if (exist.data && exist.data.length > 0) {
-        const p = exist.data[0];
-        await writeAudit(db, log, { openid, role: 'user', category: 'business', action: 'mock_insurance', target_type: 'insurance_record', target_id: order_id, detail: { order_id, policy_no: p.policy_no, status: p.status, idempotent: true }, result: 'ok', client_ip: clientIp, device });
-        return { ok: true, data: { policy_no: p.policy_no, status: p.status, is_mock: true, idempotent: true } };
-      }
-      // 生成保单号 INS + 时间戳 + 6 位随机
-      const ts = Date.now();
-      const rand = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
-      const policyNo = `INS${ts}${rand}`;
-      const now = ts;
-      const pcfg = await getConfig();
-      const accidentFen = parseInt(pcfg.insurance_coverage_accident_fen, 10) || 50000000;
-      const propertyFen = parseInt(pcfg.insurance_coverage_property_fen, 10) || 5000000;
-      try {
-        await col('insurance_record').add({
-          data: {
-            order_id, policy_no: policyNo, status: 'active',
-            openid, scene_code: order.scene || '',
-            coverage_accident_fen: accidentFen,
-            coverage_property_fen: propertyFen,
-            premium_fen: 0,                    // 平台承担保费
-            is_mock: true,
-            created_at: now, updated_at: now, is_deleted: false
-          }
-        });
-        await writeAudit(db, log, { openid, role: 'user', category: 'business', action: 'mock_insurance', target_type: 'insurance_record', target_id: order_id, detail: { order_id, policy_no: policyNo, status: 'active', premium_fen: 0 }, result: 'ok', client_ip: clientIp, device });
-        return { ok: true, data: { policy_no: policyNo, status: 'active', is_mock: true } };
-      } catch (e) {
-        log.d(`mock_ins fail: ${e.message}`);
-        return { ok: false, code: 'ins_db_fail', msg: '保险购买失败, 请稍后重试' };
-      }
+    // ───────── mock_ins: 2026-12-15 合规纠偏停用(未投保不得生成保单号) ─────────
+// 原模拟投保实现已移除(见 git 历史); 保留 action 名以固定返回, 防 prod mock 门控开启时被直调造假保单.
+async function mockInsAction() {
+  return { ok: false, code: 'insurance_disabled', msg: '保险功能暂未开放' };
 }
 
     // W2 AA制 SSOT 账本:记录线下 AA 消费(凭证+金额+付款方),平台仅记账不代收

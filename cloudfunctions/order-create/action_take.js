@@ -441,16 +441,8 @@ async function createFromTakeAction(ctx) {
     is_deleted: false
   };
 
-  // W1 就医陪诊:订单级责任险(mock,真实支付替换时对接保险公司API)
-  if (demand.scene === 'W1') {
-    orderData.insurance = {
-      policy_no: 'INS' + Date.now(),
-      type: 'W1_caregiver',
-      amount_fen: 5000000,   // 50万保额(mock)
-      is_mock: true,
-      created_at: now
-    };
-  }
+  // 2026-12-15 合规纠偏: 保险按单实投未上线, 停止写入 mock 保单号(原 W1 内嵌块见 git 历史);
+  // 历史存量单的 insurance 字段只登记不修数(§43).
 
   // ① 抢占需求: 抢单模式 CAS matching→matched(防超卖); 选单模式仅被确认的耍伴可接
   let casRes;
@@ -624,7 +616,7 @@ async function createFromTakeAction(ctx) {
     data: {
       order_id: orderId, order_no: orderNo,
       status: 'S1', total_fen: totalFen, fee_fen: feeFen, partner_income_fen: partnerIncomeFen,
-      insurance: orderData.insurance || null
+      insurance: null   // 2026-12-15 合规纠偏: 不再下发 mock 保单; 保持键位向后兼容
     }
   };
 }

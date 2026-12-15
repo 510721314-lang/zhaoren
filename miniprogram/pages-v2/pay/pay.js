@@ -13,8 +13,8 @@ Page({
     order: null,
     scene: null,
     // 金额：分 → 元(仅展示)
-    serviceFee: '0.00',    // 服务费 = 应付总额(保险0元平台承担,AA不入支付)
-    insuranceFee: '0.00',  // 保险费 = 0（平台承担）
+    serviceFee: '0.00',    // 服务费 = 应付总额(AA不入支付)
+    // 2026-12-15 合规纠偏: 移除"保险费"展示(未投保阶段不得暗示已投保)
     aaFeeText: '线下自理',  // AA不进入支付
     totalFee: '0.00',       // 合计
     totalFen: 0,
