@@ -10,7 +10,7 @@
 
 | 项 | 值 |
 |---|---|
-| `verify:offline` | EXIT=0 / A/B **475 EQUIVALENT** / **1325** 用例 0 fail / **115** known-evolution（2026-12-13 P3-72 阶段3：detail `pending_extend_pay` 存在性两态用例 +2 → 1325；同日阶段2 extend_pay 原子补付/幂等 + extend_confirm 待补付 +2；阶段1 脚手架 A/B +1(auto_pm_extend_pay 入 known)、用例 +3；同日订阅消息额度池缺陷修复 sub_msg 用例 +2；2026-12-12 P0-4 新增 admin `pilot_status` 只读 action → A/B +1 并登记 known-evolution；2026-12-12 P0-4 平台日订单闸门 `daily_order_cap` 用例 +1；2026-12-09 P3-58 履约阈值可配 +5；2026-12-09 E-6.66 链外探针用例 +5；2026-12-09 P3-51 导出上限用例 +2；2026-12-07 T-31.0 update_item 入口下线 +3（显式 2 + 自动 1）；2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
+| `verify:offline` | EXIT=0 / A/B **475 EQUIVALENT** / **1325** 用例 0 fail / **118** known-evolution（2026-12-15 合规纠偏 mock_ins 停用 → known 115→118；2026-12-13 P3-72 阶段3：detail `pending_extend_pay` 存在性两态用例 +2 → 1325；同日阶段2 extend_pay 原子补付/幂等 + extend_confirm 待补付 +2；阶段1 脚手架 A/B +1(auto_pm_extend_pay 入 known)、用例 +3；同日订阅消息额度池缺陷修复 sub_msg 用例 +2；2026-12-12 P0-4 新增 admin `pilot_status` 只读 action → A/B +1 并登记 known-evolution；2026-12-12 P0-4 平台日订单闸门 `daily_order_cap` 用例 +1；2026-12-09 P3-58 履约阈值可配 +5；2026-12-09 E-6.66 链外探针用例 +5；2026-12-09 P3-51 导出上限用例 +2；2026-12-07 T-31.0 update_item 入口下线 +3（显式 2 + 自动 1）；2026-12-06 规则准入 [ITEM-CAP] 用例 N21/N22 +2、P3-50 心跳判据 +5、T-27.5 Buffer+base64 body 用例 +2；原 1288 系 2026-12-04 C-P2-9 +4 刷新） |
 | verify 凭证（E-6.66） | `.verify-offline-status.json`（链尾生成、gitignored）；`npm run verify:attest` 链外校验 exitCode=0 / HEAD 一致 / 24h 内，不一致即 FAIL |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
