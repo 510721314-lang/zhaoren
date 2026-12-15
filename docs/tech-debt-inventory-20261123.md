@@ -14,7 +14,7 @@
 | verify 凭证（E-6.66） | `.verify-offline-status.json`（链尾生成、gitignored）；`npm run verify:attest` 链外校验 exitCode=0 / HEAD 一致 / 24h 内，不一致即 FAIL |
 | `_shared` 同步门禁 | ALL OK |
 | 空 catch 基线 | **190 处**（2026-12-08 P3-1 剩余 B 类 5 处补 log/console.warn 后刷新 `check-silent-catch --write`，195→190；baseline generated_at=2026-12-08；余下 190 处为 C 类有意容错） |
-| 体验版 | **v1.6.65**（2026-12-13 上传，TOTAL 912.9KB（934,850B）/ 主包 715,486B < 2MB；承载 P3-72 阶段3 加时补付入口 UI（默认隐藏）；前一版 v1.6.64 为加时在途文案第二批；上传时 HEAD `d59791ed`） | | | | |
+| 体验版 | **v1.6.66**（2026-12-15 上传，TOTAL 912.7KB（934,601B）/ 主包 715,237B < 2MB；承载保险合规纠偏文案（登录页/安全条「平台协助」、收银台移除保险费行）；前一版 v1.6.65 为 P3-72 阶段3 加时补付入口；上传时 HEAD `e5c2be2d`） | | | | |
 | 规则配额 | inject **18857B / 余量 599B** / max§ 48（check-rules-size 实测；targetBytes 19456，P3-47 三期门禁守护；**2026-12-12 按 `docs/bug-scan-report-20261211.md` 评审阶段 D 压缩 core §47（398B）/§48（377B）至均 ≤300B**——正文仍在归档§47/§48+技能，属压缩非下沉，落点不变——inject 19054→18857B、余量 402→599B，`[ITEM-WARN]`×2 与 `[L0-HEADROOM]` 双解除；同批校准 baseline.injectBytes 18672→18857 修 12-06 后漂移；新增规则仍须先下沉旧条） |
 
 旧值（2026-11-05 已过时）：A/B 456 / 79 known / 67/67 / 155 处空 catch。
