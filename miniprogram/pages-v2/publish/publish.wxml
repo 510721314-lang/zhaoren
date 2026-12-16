@@ -49,6 +49,12 @@
   <!-- @VERIFIED 2026-11-01 已真机验证：发布需求页「服务内容 · 修改 ›」弹层正常弹出且确定后已选项同步(open-sheet 事件绑定修正) -->
   <scene-picker scenes="{{scenes}}" scene-code="{{form.scene_code}}" content-options="{{form.content_options}}" bindscene="setScene" bind:open-sheet="openOptionSheet" />
 
+  <!-- 2026-12-16 适老化 P0(用户批准): 一键模板(仅新建需求且已选场景; 编辑模式不出现, 防覆盖原内容) -->
+  <view class="pub__quick" wx:if="{{!isEditMode && form.scene_code}}">
+    <view class="pub__quick-btn" bindtap="applyQuickTemplate" hover-class="btn-press">✨ 一键套用模板</view>
+    <view class="pub__quick-tip">自动填好标题/描述/时长，你只需补日期和地址</view>
+  </view>
+
   <!-- B3.2 W9 宠物照料授权书(PRD R9: 「明确授权」须留存电子凭证, 无凭证视为未授权、不得履约) -->
   <view class="pub__block" wx:if="{{form.scene_code === 'W9'}}">
     <view class="pub__label">宠物照料授权 <text class="pub__required">*</text></view>
@@ -66,7 +72,9 @@
 
   <!-- B4 标题+描述 -->
   <view class="pub__block">
-    <view class="pub__label">需求标题 <text class="pub__required">*</text></view>
+    <view class="pub__label">需求标题 <text class="pub__required">*</text>
+      <text class="pub__link-btn" wx:if="{{!isEditMode}}" bindtap="autoTitle">帮我起标题</text>
+    </view>
     <input class="pub__input" value="{{form.title}}" placeholder="一句话描述需求" maxlength="{{titleMax}}" bindinput="onTitleInput" />
     <view class="pub__count">{{titleCount}}/{{titleMax}}</view>
   </view>
@@ -74,6 +82,10 @@
     <view class="pub__label">详细描述 <text class="pub__required">*</text></view>
     <textarea class="pub__textarea" value="{{form.description}}" placeholder="详细说明服务内容、要求等" maxlength="{{descMax}}" bindinput="onDescInput" />
     <view class="pub__count">{{descCount}}/{{descMax}}</view>
+    <!-- 2026-12-16 适老化: 描述快捷标签(点选自动拼入描述, 再点取消) -->
+    <view class="pub__tags" wx:if="{{!isEditMode && descTags.length}}">
+      <view class="pub__tag-chip {{item.on ? 'is-on' : ''}}" wx:for="{{descTags}}" wx:key="t" data-i="{{index}}" bindtap="toggleDescTag" hover-class="btn-press">{{item.t}}</view>
+    </view>
   </view>
 
   <!-- B5 时间地点 -->
@@ -124,6 +136,10 @@
       📏 发布地址到履约地址相距 <text class="pub__dist-val">{{distanceText}}</text>
     </view>
     <view class="pub__location-tip">📍 耍伴将在此地点与您碰面，请准确选择；接单时校验耍伴与此地距离不超过 {{distanceMaxKm}} 公里</view>
+    <!-- 2026-12-16 适老化: 常用履约地址(发布成功后自动记住, 最多 3 条; 仅本地存储) -->
+    <view class="pub__tags" wx:if="{{!isEditMode && recentAddresses.length}}">
+      <view class="pub__tag-chip" wx:for="{{recentAddresses}}" wx:key="address" data-i="{{index}}" bindtap="useRecentAddress" hover-class="btn-press">📍 {{item.name || item.address}}</view>
+    </view>
     <view class="pub__picker-row">
       <text class="pub__picker-label">履约地址</text>
       <input class="pub__picker-input" value="{{form.service_address}}" placeholder="请输入详细履约地址（楼栋/门牌等）" maxlength="200" bindinput="onServiceAddressInput" />

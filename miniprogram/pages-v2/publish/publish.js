@@ -9,6 +9,24 @@ const { SCENES, MATCH_MODE, PUBLISH_TYPE, CREDIT_LEVEL, AA_ESTIMATE_LABEL } = re
 // 智能派单门槛 = L3 优质等级下限（PRD 3.1.2）
 const L3_MIN = (CREDIT_LEVEL.find((l) => l.level === 'L3') || {}).min || 900;
 
+// 2026-12-16 适老化 P0(用户批准): 一键模板 + 描述快捷标签 — 纯前端辅助, 不参与校验/不入提交结构
+const QUICK_TEMPLATES = {
+  W1: { title: '医院陪诊', tags: ['陪同挂号', '取药', '陪检查'], duration: 3 },
+  W2: { title: '学习陪伴', tags: ['自习陪伴', '作业辅导'], duration: 2 },
+  W3: { title: '线上陪伴', tags: ['线上聊天', '视频陪伴'], duration: 1 },
+  W4: { title: '游玩陪伴', tags: ['景区游览', '拍照留念'], duration: 4 },
+  W7: { title: '情绪陪伴', tags: ['陪伴散步', '倾听聊天'], duration: 2 },
+  W8: { title: '生活协助', tags: ['采买陪同', '排队代办'], duration: 2 },
+  W9: { title: '宠物陪伴', tags: ['遛狗', '喂食照料'], duration: 1 },
+  W10: { title: '出行陪伴', tags: ['逛街同行', '取送物品'], duration: 3 },
+  W11: { title: '上门协助', tags: ['简单维修', '安装协助'], duration: 2 },
+  W12: { title: '老人居家陪伴', tags: ['居家聊天', '简单家务'], duration: 3 }
+};
+function tagsOf(code) {
+  const t = (QUICK_TEMPLATES[code] && QUICK_TEMPLATES[code].tags) || [];
+  return t.map((x) => ({ t: x, on: false }));
+}
+
 const { callCloud } = require('../../utils/cloud.js');
 
 // 拆分阶段1 C3(2026-10-15): 发布校验/工具纯函数(detectSensitive/haversineKm/pad2/fmtDist/isMobilePhone/
@@ -83,6 +101,9 @@ Page({
     proxyAuthSignFileId: '',      // 签字图 cloud fileID(发布时上报服务端复算 SHA-256)
     titleCount: 0,
     descCount: 0,
+    // 2026-12-16 适老化 P0: 描述快捷标签 [{t,on}] 与最近履约地址(本地 storage, ≤3)
+    descTags: [],
+    recentAddresses: [],
 
     // B3 免责声明(选场景时 wx.showModal 签署后置 true; 草稿恢复场景 onPublish 会补弹)
     disclaimerChecked: false,
@@ -135,6 +156,11 @@ Page({
 
   onShow() {
     this.setData({ isRedline: redline.isInRedline() });
+    // 2026-12-16 适老化: 回显最近履约地址(本地, 最多 3 条; 不涉及新隐私权限)
+    if (!(this.data.recentAddresses || []).length) {
+      const recent = wx.getStorageSync('recent_service_addr') || [];
+      if (recent.length) this.setData({ recentAddresses: recent });
+    }
     this.fetchScenes();  // 动态拉场景列表(运营后台可增删, 硬编码 SCENES 仅兜底 icon/color)
     if (!this._saveTimer) this.startAutoSave();  // P2-2-FIX: 切回前台重启草稿自动保存，守卫防 onLoad+首次 onShow 双开
   },
@@ -671,7 +697,7 @@ Page({
       () => {
         // 换场景 → 清空旧场景的服务项选择, 并弹出服务内容选择窗
         form.content_options = [];
-        this.setData({ form, disclaimerChecked: true });
+        this.setData({ form, disclaimerChecked: true, descTags: tagsOf(code) });
         this._openOptionSheet(scene);
       },
       () => {
@@ -774,6 +800,75 @@ Page({
   onDescInput(e) {
     let v = (e.detail.value || '').slice(0, Number(CONFIG.DESC_MAX) || 200);
     this.setData({ 'form.description': v, descCount: v.length });
+  },
+
+  // ── 2026-12-16 适老化 P0(用户批准): 一键模板 / 描述标签 / 自动标题 / 常用地址 ──
+  // 均为纯前端辅助: 只写入既有表单字段, 不改校验规则、不改提交结构
+  applyQuickTemplate() {
+    const f = this.data.form;
+    const tpl = QUICK_TEMPLATES[f.scene_code];
+    if (!tpl) { wx.showToast({ title: '该场景暂无模板', icon: 'none' }); return; }
+    const titleMax = Number(CONFIG.TITLE_MAX) || 20;
+    const descMax = Number(CONFIG.DESC_MAX) || 200;
+    const title = tpl.title.slice(0, titleMax);
+    const desc = tpl.tags.join('，').slice(0, descMax);
+    this.setData({
+      'form.title': title,
+      'form.description': desc,
+      'form.duration_hours': tpl.duration,
+      'form.duration_custom': '',
+      titleCount: title.length,
+      descCount: desc.length,
+      descTags: tpl.tags.map((x) => ({ t: x, on: true }))
+    });
+    wx.showToast({ title: '已套用模板，请补日期和地址', icon: 'none' });
+  },
+  toggleDescTag(e) {
+    const i = Number(e.currentTarget.dataset.i);
+    const tags = (this.data.descTags || []).map((x) => Object.assign({}, x));
+    if (!tags[i]) return;
+    tags[i].on = !tags[i].on;
+    const descMax = Number(CONFIG.DESC_MAX) || 200;
+    const desc = tags.filter((x) => x.on).map((x) => x.t).join('，').slice(0, descMax);
+    this.setData({ descTags: tags, 'form.description': desc, descCount: desc.length });
+  },
+  autoTitle() {
+    const f = this.data.form;
+    const scene = (this.data.scenes || []).find((s) => s.code === f.scene_code) || getScene(f.scene_code);
+    const name = (scene && scene.name) || '生活协助';
+    const date = f.service_date ? f.service_date.slice(5).replace('-', '/') : '';
+    const place = (f.location_name || '').slice(0, 8);
+    const raw = [name, [date, f.service_time].filter(Boolean).join(' '), place].filter(Boolean).join('｜');
+    const title = raw.slice(0, Number(CONFIG.TITLE_MAX) || 20);
+    this.setData({ 'form.title': title, titleCount: title.length });
+  },
+  useRecentAddress(e) {
+    const i = Number(e.currentTarget.dataset.i);
+    const a = (this.data.recentAddresses || [])[i];
+    if (!a) return;
+    this.setData({
+      'form.location_name': a.name || '',
+      'form.service_address': a.address || '',
+      'form.latitude': a.latitude || 0,
+      'form.longitude': a.longitude || 0
+    });
+    wx.showToast({ title: '已填入常用地址', icon: 'none' });
+  },
+  // 发布成功后记住本次履约地址(最多 3 条), 供下次一键填入
+  _saveRecentAddress(f, pubLoc) {
+    try {
+      const item = {
+        name: (f && f.location_name) || (pubLoc && pubLoc.name) || '',
+        address: (f && f.service_address) || '',
+        latitude: (f && f.latitude) || (pubLoc && pubLoc.latitude) || 0,
+        longitude: (f && f.longitude) || (pubLoc && pubLoc.longitude) || 0
+      };
+      if (!item.address) return;
+      let list = wx.getStorageSync('recent_service_addr') || [];
+      list = [item].concat(list.filter((x) => x && x.address !== item.address)).slice(0, 3);
+      wx.setStorageSync('recent_service_addr', list);
+      this.setData({ recentAddresses: list });
+    } catch (err) { console.warn('publish: save recent addr fail', err); }
   },
 
   // ── B5 日期/时间/时长/地点 ──
@@ -1127,6 +1222,7 @@ Page({
         const demandId = r.data._id;
         this.__draftId = null;
         this._clearPublishSnapshot();  // 发布成功: 快照与 publish intent 一并清除
+        this._saveRecentAddress(f, pubLoc);  // 2026-12-16 适老化: 记住本次履约地址(≤3, 本地)
         this._clientRequestId = null;  // 发布成功清除幂等键, 下一单复用新 id
         this.invitePartnerOpenid = '';
         require('../../utils/report.js').report(this.__editMode ? 'demand_update' : 'demand_publish', {

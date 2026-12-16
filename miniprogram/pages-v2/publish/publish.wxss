@@ -498,3 +498,12 @@
 /* 里程碑4·文件2阶段4b(2026-10-17): 授权书电子文件弹窗组 + 手写签字窗口组共 14 条独占选择器
    (.pub__pet-sheet-body/-text/-foot、.pub__sign-btn/--cancel/--ok、.pub__petsign-mask/-panel/-head/-title/-close/-tip/-clear/-foot)
    已随两套授权弹层(pet/proxy)迁入 components/auth-sign-sheet/index.wxss(逐字未改) */
+
+/* 2026-12-16 适老化 P0(用户批准): 一键模板 / 描述快捷标签 / 常用地址 chips */
+.pub__quick { margin: 0 0 16rpx; padding: 20rpx 24rpx; border-radius: 16rpx; background: var(--bg-card); }
+.pub__quick-btn { display: inline-block; padding: 16rpx 32rpx; border-radius: 999rpx; background: var(--brand-primary); color: #ffffff; font-size: var(--font-md); font-weight: 600; }
+.pub__quick-tip { margin-top: 10rpx; font-size: var(--font-base); color: var(--text-1); opacity: 0.6; }
+.pub__link-btn { float: right; font-size: var(--font-base); color: var(--brand-primary); font-weight: 400; }
+.pub__tags { display: flex; flex-wrap: wrap; margin-top: 12rpx; }
+.pub__tag-chip { margin: 0 12rpx 12rpx 0; padding: 12rpx 24rpx; border-radius: 999rpx; background: var(--bg-input); color: var(--text-1); font-size: var(--font-base); }
+.pub__tag-chip.is-on { background: var(--brand-primary); color: #ffffff; }
