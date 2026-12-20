@@ -74,8 +74,9 @@ Page({
     this.stopPoll();
     // 2026-10-28 用量治理: 5s→15s(调用量降约 67%, 客服消息延迟上限 15s)
     // 2026-11-11(配额治理 R2): 15s→30s, 调用量 240→120 次/时; 客服为低频入口, 30s 延迟可接受
+    // 2026-12-20(配额治理第三批·40万/月第2步): 30s→60s, 调用量 120→60 次/时
     // @VERIFIED 2026-11-11 已真机验证：客服页停留 30s 内收到对方回复
-    this._t = setInterval(() => this.refreshMessages(), 30000);
+    this._t = setInterval(() => this.refreshMessages(), 60000);
   },
   stopPoll() { if (this._t) { clearInterval(this._t); this._t = null; } },
 
