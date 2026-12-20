@@ -36,6 +36,20 @@
           <el-card v-for="grp in groups" :key="grp" style="margin-bottom:16px">
             <template #header>
               <b>{{ grp }}</b>
+              <!-- 2026-12-20 轮询档位: 三档预设一键套用(套用后仍走本组保存+变更原因); 改后需用户重启小程序生效 -->
+              <template v-if="grp === '调用与轮询'">
+                <el-tag type="danger" size="small" style="margin-left:8px">改后需重启小程序生效</el-tag>
+                <span style="margin-left:12px">
+                  <el-button
+                    v-for="(pv, pn) in POLL_PRESETS"
+                    :key="pn"
+                    size="small"
+                    :type="currentPreset() === pn ? 'success' : 'default'"
+                    :plain="currentPreset() !== pn"
+                    @click="applyPreset(pn)"
+                  >{{ pn }}</el-button>
+                </span>
+              </template>
               <el-tag v-if="changedInGroup(grp).length" type="warning" size="small" style="margin-left:8px">
                 {{ changedInGroup(grp).length }} 项待保存
               </el-tag>
@@ -520,6 +534,27 @@ const groups = computed(() => {
 });
 function fieldsOf(g) {
   return (data.value?.config_schema || []).filter((s) => s.g === g);
+}
+
+// ───────── 2026-12-20 轮询档位: 三档预设(一键套用后仍需点本组「保存」提交) ─────────
+// 数值与服务端 config_public 缺省兜底同源; 「体验优先」=2026-12-20 折中案线上档
+const POLL_PRESETS = {
+  体验优先: { poll_chat: 5, poll_chat_notice_fast: 10, poll_chat_notice_slow: 120, poll_order_detail: 10, poll_demand_detail: 10, poll_notices: 10, poll_kefu: 20, poll_nearby: 60 },
+  均衡: { poll_chat: 15, poll_chat_notice_fast: 60, poll_chat_notice_slow: 120, poll_order_detail: 60, poll_demand_detail: 60, poll_notices: 60, poll_kefu: 30, poll_nearby: 60 },
+  省量: { poll_chat: 30, poll_chat_notice_fast: 120, poll_chat_notice_slow: 120, poll_order_detail: 120, poll_demand_detail: 120, poll_notices: 120, poll_kefu: 60, poll_nearby: 60 }
+};
+function currentPreset() {
+  const keys = Object.keys(POLL_PRESETS['体验优先']);
+  for (const [name, p] of Object.entries(POLL_PRESETS)) {
+    if (keys.every((k) => Number(patch[k]) === p[k])) return name;
+  }
+  return '';
+}
+function applyPreset(name) {
+  const p = POLL_PRESETS[name];
+  if (!p) return;
+  Object.keys(p).forEach((k) => { patch[k] = p[k]; });
+  ElMessage.info(`已套用「${name}」档位(8 项轮询周期)，请点本组「保存」并填写变更原因`);
 }
 
 // ───────── diff(仅 schema 字段; 与加载快照逐字段比较) ─────────
