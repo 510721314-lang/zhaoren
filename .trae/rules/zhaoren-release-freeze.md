@@ -6,7 +6,7 @@
 
 ## 1. 真值优先级（冲突时按此裁决）
 1. 云端回读：`tcb fn detail` / `tcb fn code download` / 控制台用量实测
-2. 仓库台账：`docs/HANDOFF-20261213.md`（正文）+ `docs/HANDOFF-20261213-b.md`（2026-12-13 收工增量）+ `docs/HANDOFF-20261214.md`（2026-12-14 收工增量，冲突以最新增量为准）→ `docs/CHANGELOG.md` → `docs/tech-debt-inventory-20261123.md`
+2. 仓库台账：`docs/HANDOFF-20261213.md`（正文）+ `docs/HANDOFF-20261213-b.md`（2026-12-13 收工增量）+ `docs/HANDOFF-20261214.md`（2026-12-14 收工增量）+ `docs/HANDOFF-20261220.md`（2026-12-20 收工增量，冲突以最新增量为准）→ `docs/CHANGELOG.md` → `docs/tech-debt-inventory-20261123.md`
 3. 助手记忆与历史对话
 
 出现不一致时，先回读再回写台账；禁止只改记忆而不改台账。
@@ -25,7 +25,7 @@
 - commit/push 与体验版上传：2026-12-06 起用户授权 AI 直接执行，无需每次单独批准（push 仍守 §44 同通道复核）；提审、加购、支付等人工动作 AI 不代点。细则见 `docs/HANDOFF-20261213.md` §0（H-T-0.11）。
 
 ## 4. 知识库入口（按需检索，不整篇灌入）
-- 交接与待办：`docs/HANDOFF-20261213.md`（正文）+ `docs/HANDOFF-20261213-b.md` + `docs/HANDOFF-20261214.md`（最新增量，冲突以最新为准）
+- 交接与待办：`docs/HANDOFF-20261213.md`（正文）+ `docs/HANDOFF-20261213-b.md` + `docs/HANDOFF-20261214.md` + `docs/HANDOFF-20261220.md`（最新增量，冲突以最新为准）
 - 变更与回归结论：`docs/CHANGELOG.md`
 - 技术债：`docs/tech-debt-inventory-20261123.md`（现行唯一；`…20261105.md` 为历史归档）
 - 部署记录：`docs/deploy-log.md` ／ 功能验收：`docs/FUNCTION-REGISTRY.md`
