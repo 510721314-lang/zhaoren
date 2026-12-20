@@ -127,7 +127,7 @@ async function legal_doc_get(ctx) {
 
 // 写新版本（publish / rollback / retire 共用）。status: 'published' | 'retired'
 async function writeVersion(ctx, opt) {
-  const { ok, col, db, log, logEvent, crypto, openid, operatorAccount, now, config } = ctx;
+  const { ok, col, db, log, logEvent, crypto, openid, operatorAccount, now, config, invalidateConfigCache } = ctx;
   const { doc_type, scope, content, title, remark, rolled_back_from, status } = opt;
 
   await ensureLegalColl(db);
@@ -204,6 +204,7 @@ async function writeVersion(ctx, opt) {
     cfgData.legal_versions = Object.assign({}, (config && config.legal_versions) || {}, { [doc_type]: version });
   }
   await col('admin_config').where({ _id: 'global' }).update({ data: cfgData });
+  if (typeof invalidateConfigCache === 'function') invalidateConfigCache(); // 2026-12-20: 写后失效进程内配置缓存(#318 同款)
 
   // 2026-11-04 P3-15②: 双写漂移告警 —— 发布后回读 admin_config，与本次写入应达到的值不一致则记 platform_event
   //   仅 publish（status !== 'retired'）比对；retire 走删除语义，不参与比对，避免误报

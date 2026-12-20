@@ -8,7 +8,7 @@ function home_activity_list(ctx) {
 }
 
 async function home_activity_create(ctx) {
-  const { event, config, now, openid, col, logEvent, ok, fail } = ctx;
+  const { event, config, now, openid, col, logEvent, ok, fail, invalidateConfigCache } = ctx;
   const a = event.activity || {};
   // 标题统一 trim 后判空: 只填空格不算填(否则前端卡片会出现空白正文区, 2026-10-12 修)
   const newTitle = String(a.title || '').trim();
@@ -50,12 +50,13 @@ async function home_activity_create(ctx) {
   };
   list.push(newAct);
   await col('admin_config').where({ _id: 'global' }).update({ data: { home_activities: list, updated_at: now } });
+  if (typeof invalidateConfigCache === 'function') invalidateConfigCache(); // 2026-12-20: 写后失效进程内配置缓存(#318 同款)
   await logEvent('P2', 'home_activity_create', openid, { id, title: newAct.title });
   return ok({ activity: newAct });
 }
 
 async function home_activity_update(ctx) {
-  const { event, config, now, openid, col, logEvent, ok, fail } = ctx;
+  const { event, config, now, openid, col, logEvent, ok, fail, invalidateConfigCache } = ctx;
   const { id, patch } = event;
   if (!id) return fail('act_bad_id', '活动 id 必填');
   const list = config.home_activities || [];
@@ -83,12 +84,13 @@ async function home_activity_update(ctx) {
   updated.updated_by = openid;
   list[idx] = updated;
   await col('admin_config').where({ _id: 'global' }).update({ data: { home_activities: list, updated_at: now } });
+  if (typeof invalidateConfigCache === 'function') invalidateConfigCache(); // 2026-12-20: 写后失效进程内配置缓存(#318 同款)
   await logEvent('P2', 'home_activity_update', openid, { id, patch });
   return ok({ activity: updated });
 }
 
 async function home_activity_delete(ctx) {
-  const { event, config, now, openid, col, logEvent, ok, fail } = ctx;
+  const { event, config, now, openid, col, logEvent, ok, fail, invalidateConfigCache } = ctx;
   const { id } = event;
   if (!id) return fail('act_bad_id', '活动 id 必填');
   const list = config.home_activities || [];
@@ -96,6 +98,7 @@ async function home_activity_delete(ctx) {
   if (idx < 0) return fail('act_not_found', '活动不存在');
   list.splice(idx, 1);
   await col('admin_config').where({ _id: 'global' }).update({ data: { home_activities: list, updated_at: now } });
+  if (typeof invalidateConfigCache === 'function') invalidateConfigCache(); // 2026-12-20: 写后失效进程内配置缓存(#318 同款)
   await logEvent('P2', 'home_activity_delete', openid, { id });
   return ok({ deleted: id });
 }

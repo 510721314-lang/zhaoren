@@ -38,7 +38,7 @@ function publish_banner_list(ctx) {
 }
 
 async function publish_banner_create(ctx) {
-  const { event, config, now, openid, col, logEvent, ok, fail } = ctx;
+  const { event, config, now, openid, col, logEvent, ok, fail, invalidateConfigCache } = ctx;
   const b = event.banner || {};
   const checked = validateImages(b.images);
   if (checked.err) return fail(checked.err[0], checked.err[1]);
@@ -54,12 +54,13 @@ async function publish_banner_create(ctx) {
   };
   list.push(newBanner);
   await col('admin_config').where({ _id: 'global' }).update({ data: { publish_banners: list, updated_at: now } });
+  if (typeof invalidateConfigCache === 'function') invalidateConfigCache(); // 2026-12-20: 写后失效进程内配置缓存(#318 同款)
   await logEvent('P2', 'publish_banner_create', openid, { id });
   return ok({ banner: newBanner });
 }
 
 async function publish_banner_update(ctx) {
-  const { event, config, now, openid, col, logEvent, ok, fail } = ctx;
+  const { event, config, now, openid, col, logEvent, ok, fail, invalidateConfigCache } = ctx;
   const { id, patch } = event;
   if (!id) return fail('pb_bad_id', 'banner id 必填');
   const list = config.publish_banners || [];
@@ -83,12 +84,13 @@ async function publish_banner_update(ctx) {
   updated.updated_by = openid;
   list[idx] = updated;
   await col('admin_config').where({ _id: 'global' }).update({ data: { publish_banners: list, updated_at: now } });
+  if (typeof invalidateConfigCache === 'function') invalidateConfigCache(); // 2026-12-20: 写后失效进程内配置缓存(#318 同款)
   await logEvent('P2', 'publish_banner_update', openid, { id, patch });
   return ok({ banner: updated });
 }
 
 async function publish_banner_delete(ctx) {
-  const { event, config, now, openid, col, logEvent, ok, fail } = ctx;
+  const { event, config, now, openid, col, logEvent, ok, fail, invalidateConfigCache } = ctx;
   const { id } = event;
   if (!id) return fail('pb_bad_id', 'banner id 必填');
   const list = config.publish_banners || [];
@@ -96,6 +98,7 @@ async function publish_banner_delete(ctx) {
   if (idx < 0) return fail('pb_not_found', 'banner 不存在');
   list.splice(idx, 1);
   await col('admin_config').where({ _id: 'global' }).update({ data: { publish_banners: list, updated_at: now } });
+  if (typeof invalidateConfigCache === 'function') invalidateConfigCache(); // 2026-12-20: 写后失效进程内配置缓存(#318 同款)
   await logEvent('P2', 'publish_banner_delete', openid, { id });
   return ok({ deleted: id });
 }
