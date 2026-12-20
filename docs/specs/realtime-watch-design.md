@@ -1,6 +1,6 @@
 # P3-73 · 客户端实时化设计稿（db.watch 长连接 + 轮询兜底混合方案）
 
-> 状态：**已批准**（用户 2026-12-20 接受设计评审建议，批准落盘；立项仍以阶段0 POC 结论为准——「先测量后立项」）
+> 状态：**已批准 + 阶段0 POC 完成（2026-12-20）**——watch 机制本身正常（建立 0.8s / init 快照 / self-add add 事件秒级推送 / close 干净）；**唯一阻塞=集合权限「仅创建者可读写」**：他人写入对客户端 watch 与 get 均不可见（IM 场景=对方写入），解锁须改集合权限（core §3 高危，待用户单独请示批准）后方可进入阶段1；探针留存 tests/e2e/poc-watch-probe2.js / poc-watch-probe3.js 可复跑；详见 CHANGELOG 2026-12-20 test(poc) 行与 tech-debt P3-73。
 > 来源：H-U-3 AI 专项（HANDOFF-20261220 §7）；关联 tech-debt **P3-73**、REGISTRY **#317(轮询档位, L336)**
 > 官方能力依据：微信开放文档《实时数据推送》 developers.weixin.qq.com/miniprogram/dev/wxcloudservice/wxcloud/guide/database/realtime.md（2026-12-20 抓取）
 > 计费口径声明：文档不承诺计费免计，**一切计费结论以控制台用量 POC 实测为准**（H-C-3.5 真值优先级）。
