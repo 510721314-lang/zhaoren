@@ -402,9 +402,9 @@ Page({
     }).catch(() => {});
   },
 
-  // ───────── 轮询(30s, 2026-12-20 配额治理第三批·40万/月) ─────────
-  // 用量账: 消息 1 次/30s(120/时) + 四确认&通知(S0/S1/S2/S2_5 为 1 次/60s = 60/时, 其余 1 次/120s = 30/时)
-  //   即 180 次/时(敏感状态) 或 150 次/时(其余状态); 对比原 3 次/8s(1,125/时) 低约 84%~87%
+  // ───────── 轮询(15s, 2026-12-20 恢复体验优先档·60万/月预算) ─────────
+  // 用量账: 消息 1 次/15s(240/时) + 四确认&通知(S0/S1/S2/S2_5 为 1 次/60s = 60/时, 其余 1 次/120s = 30/时)
+  //   即 300 次/时(敏感状态) 或 270 次/时(其余状态); 历史链 8s→15s(10-26)→30s(12-20 第三批)→15s(12-20 恢复, 60万预算 A 级#1)
   startPolling() {
     this.stopPolling();
     if (!this.__orderId) return;
@@ -412,7 +412,7 @@ Page({
     this.__pollTimer = setInterval(() => {
       if (this.data.loading || this.data.loadError) return;
       this.__pollTick += 1;
-      // 2026-11-09: S1 倒计时随 tick 重算(复用轮询, 不新增定时器); 2026-12-20: 30s 粒度(倒计时为分钟级文本, 可接受)
+      // 2026-11-09: S1 倒计时随 tick 重算(复用 15s 轮询, 不新增定时器)
       if (this.data.orderStatus === 'S1' && this.__s1Deadline) {
         const left = Math.max(0, Math.floor((this.__s1Deadline - Date.now()) / 1000));
         if (left !== this.data.s1Left) this.setData({ s1Left: left, s1Text: this.__s1Text(left) });
@@ -420,11 +420,11 @@ Page({
       this.refreshMessages();
       // 四确认/通知降频(首轮即拉): 通知有本地去重与横幅兜底
       // 2026-11-11(配额治理 R1): S0/S1/S2/S2_5 保持 60s(四确认与改期窗口对延迟敏感), 其余状态放宽到 120s
-      // 2026-12-20(第三批·40万/月): tick 15s→30s, 取模 4/8→2/4 联动(60s/120s 频率语义不变)
+      // 2026-12-20 恢复体验优先档: tick 回 15s, 取模联动回 4/8(60s/120s 频率语义不变)
       // @VERIFIED 2026-11-11 已真机验证：S1 四确认 60s 内刷新、S3 加时全链路（S2.6 履约申请→加时申请→对方待确认弹窗）、消息 15s 不受影响
       const fastStatus = ['S0', 'S1', 'S2', 'S2_5'].indexOf(this.data.orderStatus) >= 0;
-      if (this.__pollTick % (fastStatus ? 2 : 4) === 1) this.pollOrderChat();
-    }, 30000);
+      if (this.__pollTick % (fastStatus ? 4 : 8) === 1) this.pollOrderChat();
+    }, 15000);
   },
   stopPolling() {
     if (this.__pollTimer) { clearInterval(this.__pollTimer); this.__pollTimer = null; }
