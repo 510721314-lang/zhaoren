@@ -71,7 +71,9 @@ async function force_set_env(ctx) {
     // 审批留痕: 高危开关写 platform_event(安全审计要求)
     try {
       await db.collection('platform_event').add({ data: {
-        level: 'P1', event: 'force_set_env', openid: curOpenid,
+        // 2026-12-20 修复: 原字段名 `event` 非规范键(事件类型一律 `type`, 与其它写入方/盘点口径一致),
+        // 曾致 60 条 P1 归类为空 type; `event` 字段保留双写一个版本, 防未知消费者读旧键
+        level: 'P1', type: 'force_set_env', event: 'force_set_env', openid: curOpenid,
         detail: { from: before, to: env, reason, auto_revert_at: env === 'dev' ? now + EXPIRE_MS : null },
         created_at: now, updated_at: now, is_deleted: false
       } });
