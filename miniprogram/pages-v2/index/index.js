@@ -250,7 +250,7 @@ Page({
   // 首页可见期间 60s 轮询附近新单(仅耍伴端; 2026-10-28 用量治理 30s→60s)
   startNearbyPoll() {
     this.stopNearbyPoll();
-    this.__nearbyPollTimer = setInterval(() => { if (this.data.isPartner) this.fetchNearby(); }, 60000);
+    this.__nearbyPollTimer = setInterval(() => { if (this.data.isPartner) this.fetchNearby(); }, (CONFIG.POLL.nearby || 60) * 1000); // 2026-12-20 轮询档位后台化(重启生效)
   },
   stopNearbyPoll() {
     if (this.__nearbyPollTimer) { clearInterval(this.__nearbyPollTimer); this.__nearbyPollTimer = null; }

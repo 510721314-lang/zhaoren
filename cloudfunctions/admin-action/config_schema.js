@@ -175,7 +175,20 @@ const CONFIG_SCHEMA = [
   { f: 'cancel_refund_mid_rate_pct', t: 'int', g: '订单取消', label: '退款比例·中档', unit: '%', min: 0, max: 100, def: 80, d: '中档退款比例（百分数）' },
   { f: 'cancel_refund_near_rate_pct', t: 'int', g: '订单取消', label: '退款比例·近档', unit: '%', min: 0, max: 100, def: 50, d: '近档退款比例（百分数）' },
   { f: 'cancel_cooldown_withdraw_min', t: 'int', g: '订单取消', label: '撤回后冷却', unit: '分钟', min: 0, max: 1440, def: 60, d: '发起方撤回取消申请后，多久内不可对同一订单重发（B6）' },
-  { f: 'cancel_cooldown_rejected_min', t: 'int', g: '订单取消', label: '被拒后冷却', unit: '分钟', min: 0, max: 10080, def: 1440, d: '取消被拒/裁决不支持后，多久内不可对同一订单重发（D14）' }
+  { f: 'cancel_cooldown_rejected_min', t: 'int', g: '订单取消', label: '被拒后冷却', unit: '分钟', min: 0, max: 10080, def: 1440, d: '取消被拒/裁决不支持后，多久内不可对同一订单重发（D14）' },
+  // ── 调用与轮询(2026-12-20): 客户端 setInterval 轮询周期(秒) + order-timer 慢层开关 ──
+  // config_public.poll / safety 命名空间下发 → bootstrap CLOUD_MAP → CONFIG.POLL/SAFETY;
+  // setInterval 创建时一次性读取, 改配置须重启小程序生效; 缺键/非法由 config_public 钳制回退(fail-closed)
+  { f: 'poll_chat', t: 'int', g: '调用与轮询', label: '聊天页轮询', unit: '秒', min: 5, max: 600, def: 5, d: '聊天页消息轮询周期；同时是敏感态/非敏感态通知取模的基准 tick' },
+  { f: 'poll_chat_notice_fast', t: 'int', g: '调用与轮询', label: '敏感态通知轮询', unit: '秒', min: 5, max: 600, def: 10, d: '聊天页订单处于 S0/S1/S2/S2_5 时的四确认/通知轮询周期；实际按聊天页轮询的整数倍取模对齐' },
+  { f: 'poll_chat_notice_slow', t: 'int', g: '调用与轮询', label: '非敏感态通知轮询', unit: '秒', min: 5, max: 600, def: 120, d: '聊天页其余状态(S3+)的四确认/通知轮询周期' },
+  { f: 'poll_order_detail', t: 'int', g: '调用与轮询', label: '订单详情轮询', unit: '秒', min: 5, max: 600, def: 10, d: '订单详情页停留时通知轮询(notice_poll)周期' },
+  { f: 'poll_demand_detail', t: 'int', g: '调用与轮询', label: '需求详情轮询', unit: '秒', min: 5, max: 600, def: 10, d: '需求详情页停留时发布者视角轻轮询周期' },
+  { f: 'poll_notices', t: 'int', g: '调用与轮询', label: '消息中心轮询', unit: '秒', min: 5, max: 600, def: 10, d: '消息中心页停留轮询周期' },
+  { f: 'poll_kefu', t: 'int', g: '调用与轮询', label: '客服页轮询', unit: '秒', min: 5, max: 600, def: 20, d: '客服会话页停留轮询周期' },
+  { f: 'poll_nearby', t: 'int', g: '调用与轮询', label: '附近单轮询', unit: '秒', min: 5, max: 600, def: 60, d: '首页/工作台「附近」区块停留轮询周期' },
+  { f: 'safety_location_refresh_sec', t: 'int', g: '调用与轮询', label: '安全定位刷新', unit: '秒', min: 5, max: 600, def: 15, d: '安全报备页高精度定位跟踪的刷新周期' },
+  { f: 'timer_slow_layer_enabled', t: 'int', g: '调用与轮询', label: '巡检慢层开关', unit: '0/1', min: 0, max: 1, def: 1, d: 'order-timer 慢层分频开关；1=慢层段(业务窗口≥1h)每 2 轮跑一次省配额，0=恢复每轮全扫；下一轮定时器生效' }
 ];
 
 module.exports = { CONFIG_SCHEMA };

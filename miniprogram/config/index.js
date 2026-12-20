@@ -147,6 +147,10 @@ module.exports = {
   // 工作台
   WORKBENCH: { incomeShow: 5 },// 工作台流水展示条数(后台 workbench_income_show 覆盖)
 
+  // 轮询档位(秒; 2026-12-20 后台 poll_* 键覆盖, 启动 config_public.poll 下发; 缺键兜底=当前线上档)
+  // setInterval 创建时一次性读取, 改配置需重启小程序生效; 服务端钳制 5~600 fail-closed
+  POLL: { chat: 5, chatNoticeFast: 10, chatNoticeSlow: 120, orderDetail: 10, demandDetail: 10, notices: 10, kefu: 20, nearby: 60 },
+
   // IM「其他」模板与客服介入（PRD 3.4）
   IM: { otherKefuThreshold: 3, kefuResponseMin: 5 },
 

@@ -163,7 +163,7 @@ Page({
     const owner = !!(demand && demand.is_owner);
     if (!owner || this.__ownerPrompted || this.__ownerPoll) return;
     this.__ownerPollLaunch = Date.now();
-    this.__ownerPoll = setInterval(() => { this.__pollOwnerLight(); }, 10000);
+    this.__ownerPoll = setInterval(() => { this.__pollOwnerLight(); }, (CONFIG.POLL.demandDetail || 10) * 1000); // 2026-12-20 轮询档位后台化(重启生效)
     this.__pollOwnerLight();
   },
   __pollOwnerLight() {

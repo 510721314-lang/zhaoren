@@ -8,6 +8,8 @@ function config_public(ctx) {
   const nsInt = (v, def) => (v === undefined || v === null || v === '' ? def : Number(v));
   // P3-58(2026-12-09): 履约阈值仅接受 >0 的有限数, 非法/缺失回退默认(fail-closed, 防 0 值绕过距离校验)
   const posInt = (v, def) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : def; };
+  // 轮询秒数钳制(2026-12-20): 5~600 的有限整数, 非法/缺失回退 def(fail-closed, 防 0/negative setInterval 异常)
+  const clampPollSec = (v, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 5 && n <= 600 ? n : def; };
   // 2026-11-05 N-3: 改期/S2 规则默认值统一由 _shared/config_defaults.js 提供（副本经 sync 同步）
   const subGrab = (cfgRaw.sub_msg_templates && cfgRaw.sub_msg_templates.demand_grab) || {};
   const demandGrab = subGrab.tmpl_id ? {
@@ -167,6 +169,22 @@ function config_public(ctx) {
     fulfill: {
       distance_max_m: posInt(cfgRaw.fulfill_distance_max_m, 200),
       accuracy_max_m: posInt(cfgRaw.fulfill_accuracy_max_m, 50)
+    },
+    // 轮询档位(2026-12-20): 客户端 8 处 setInterval 周期(秒) → bootstrap 映射 CONFIG.POLL;
+    // 只接受 5~600 的有限整数, 非法/缺键回退当前线上档(fail-closed); setInterval 创建时读取, 改后重启生效
+    poll: {
+      chat: clampPollSec(cfgRaw.poll_chat, 5),
+      chat_notice_fast: clampPollSec(cfgRaw.poll_chat_notice_fast, 10),
+      chat_notice_slow: clampPollSec(cfgRaw.poll_chat_notice_slow, 120),
+      order_detail: clampPollSec(cfgRaw.poll_order_detail, 10),
+      demand_detail: clampPollSec(cfgRaw.poll_demand_detail, 10),
+      notices: clampPollSec(cfgRaw.poll_notices, 10),
+      kefu: clampPollSec(cfgRaw.poll_kefu, 20),
+      nearby: clampPollSec(cfgRaw.poll_nearby, 60)
+    },
+    // 安全定位刷新秒数(阶段2①, 2026-12-20): 同链路下发 → CONFIG.SAFETY.locationRefreshSec
+    safety: {
+      location_refresh_sec: clampPollSec(cfgRaw.safety_location_refresh_sec, 15)
     },
     sub_msg: {
       demand_grab: demandGrab,

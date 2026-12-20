@@ -8,6 +8,7 @@
 const { callCloud } = require('./cloud.js');
 const { ORDER_STATUS } = require('../config/enums.js');
 const { fmtNoticeTime } = require('./order-view.js');
+const CONFIG = require('../config/index.js');   // 2026-12-20: 轮询档位后台化(POLL.orderDetail)
 const once = require('./once-anchor.js');
 const { notify } = require('./alert-feedback.js'); // 2026-11-22: 统一震动+提示音
 
@@ -128,7 +129,7 @@ function startTipPoll(page) {
       // 静默刷新同步最新状态/时间(不闪 loading)
       page.fetchData({ orderId: page.__orderId }, true);
     }).catch(() => {});
-  }, 10000); // 2026-10-26 用量治理: 8s→15s; 2026-12-11 第二批: 15s→30s; 12-20 第三批: 30s→60s; 同日恢复 30s; 12-20 折中案(60万/月): 30s→10s(支付/履约焦虑期近实时感知, 体感与5s无差成本减半)
+  }, (CONFIG.POLL.orderDetail || 10) * 1000); // 2026-12-20 轮询档位后台化(后台 poll_order_detail 可配, 重启生效); 历史链: 2026-10-26 用量治理 8s→15s; 2026-12-11 第二批: 15s→30s; 12-20 第三批: 30s→60s; 同日恢复 30s; 12-20 折中案(60万/月): 30s→10s(支付/履约焦虑期近实时感知, 体感与5s无差成本减半)
 }
 
 // 迁自 order-detail.js stopTipPoll

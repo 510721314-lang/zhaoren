@@ -567,9 +567,13 @@ exports.main = async (event, context) => {
   //   回退: 各调用点删「isSlowTurn &&」即恢复每轮全扫; 段函数本体零改动, 幂等靠既有 CAS/标记位。
   //   测试钩子: event._force_slow_turn 显式传入时覆盖奇偶判定(仅管理员/测试通道可达, 非资金/状态参数),
   //   入口测试统一注入 true = 保持改造前「每轮全扫」语义, 段逻辑测试意图不变。
+  // 2026-12-20 慢层开关后台化(timer_slow_layer_enabled, 后台「调用与轮询」组可调): 缺键/1=分频开启(现状),
+  // 0=恢复每轮全扫(改造前语义, 11 处慢层段全部参与); 下一轮定时器生效(每轮现读 admin_config)。
+  // _force_slow_turn 测试钩子优先级不变(入口测试注入 true 不受开关影响)。
+  const slowLayerOn = (cfg.timer_slow_layer_enabled === undefined) ? 1 : Number(cfg.timer_slow_layer_enabled);
   const isSlowTurn = (event && event._force_slow_turn !== undefined)
     ? !!event._force_slow_turn
-    : Math.floor(now / 600000) % 2 === 0;
+    : (slowLayerOn === 1 ? Math.floor(now / 600000) % 2 === 0 : true);
   _backlog.length = 0; // 每次运行重置积压记录(模块级变量, 防热实例跨次累积)
 
   // 2026-11-15 D批: deadline 安全退出 —— 剩余时间 <5s 跳过后续扫描段, 防函数超时被杀截断写操作;

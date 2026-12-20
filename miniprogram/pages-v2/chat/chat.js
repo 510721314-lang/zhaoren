@@ -410,6 +410,10 @@ Page({
     this.stopPolling();
     if (!this.__orderId) return;
     this.__pollTick = 0;
+    // 2026-12-20 轮询档位后台化: tick 与通知取模均读 CONFIG.POLL(后台 poll_* 可配, 重启小程序生效); 缺键回退当前线上档
+    const tickSec = CONFIG.POLL.chat || 5;
+    const modFast = Math.max(1, Math.round((CONFIG.POLL.chatNoticeFast || 10) / tickSec));
+    const modSlow = Math.max(1, Math.round((CONFIG.POLL.chatNoticeSlow || 120) / tickSec));
     this.__pollTimer = setInterval(() => {
       if (this.data.loading || this.data.loadError) return;
       this.__pollTick += 1;
@@ -426,8 +430,8 @@ Page({
       //   S1 变更协商 10 分钟窗口、S2_5 改期 10 分钟窗口的可见延迟从均值 30s 降到 5s; 非敏感态保持 120s
       // @VERIFIED 2026-11-11 已真机验证：S1 四确认 60s 内刷新、S3 加时全链路（S2.6 履约申请→加时申请→对方待确认弹窗）、消息 15s 不受影响
       const fastStatus = ['S0', 'S1', 'S2', 'S2_5'].indexOf(this.data.orderStatus) >= 0;
-      if (this.__pollTick % (fastStatus ? 2 : 24) === 1) this.pollOrderChat();
-    }, 5000);
+      if (this.__pollTick % (fastStatus ? modFast : modSlow) === 1) this.pollOrderChat();
+    }, tickSec * 1000);
   },
   stopPolling() {
     if (this.__pollTimer) { clearInterval(this.__pollTimer); this.__pollTimer = null; }

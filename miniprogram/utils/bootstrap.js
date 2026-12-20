@@ -37,6 +37,17 @@ const CLOUD_MAP = {
   // P3-58(2026-12-09): 履约距离/精度阈值云化(缺键回退 config/index.js 默认 200/50; 断网走 7 天缓存)
   'fulfill.distance_max_m': 'FULFILL.distanceMaxM',
   'fulfill.accuracy_max_m': 'FULFILL.accuracyMaxM',
+  // 轮询档位(2026-12-20): 后台 poll_* 8 键 → CONFIG.POLL(秒); setInterval 创建时读取, 重启生效
+  'poll.chat': 'POLL.chat',
+  'poll.chat_notice_fast': 'POLL.chatNoticeFast',
+  'poll.chat_notice_slow': 'POLL.chatNoticeSlow',
+  'poll.order_detail': 'POLL.orderDetail',
+  'poll.demand_detail': 'POLL.demandDetail',
+  'poll.notices': 'POLL.notices',
+  'poll.kefu': 'POLL.kefu',
+  'poll.nearby': 'POLL.nearby',
+  // 安全定位刷新秒数(阶段2①, 2026-12-20): safety_location_refresh_sec → CONFIG.SAFETY.locationRefreshSec
+  'safety.location_refresh_sec': 'SAFETY.locationRefreshSec',
   'credits.credit_freeze_line': 'CREDIT.freeze',
   'rate_range.rate_min_fen': 'PARTNER_ACCEPT.rateMinFen',
   'rate_range.rate_max_fen': 'PARTNER_ACCEPT.rateMaxFen',

@@ -1,6 +1,7 @@
 // pkg-low/kefu · 自建客服会话(无订单): 消息复用 IM 体系, 后台客服工作台可见可回
 // 流程: kefu_open 拿会话(懒建) → kefu_messages 拉消息(清未读) → send_kefu 发送 → 5s 轮询新消息
 const { callCloud } = require('../../../utils/cloud.js');
+const CONFIG = require('../../../config/index.js');   // 2026-12-20: 轮询档位后台化(POLL.kefu)
 
 Page({
   data: {
@@ -76,7 +77,7 @@ Page({
     // 2026-11-11(配额治理 R2): 15s→30s, 调用量 240→120 次/时; 客服为低频入口, 30s 延迟可接受
     // 2026-12-20(第三批): 30s→60s; 同日恢复 30s; 折中案(60万/月): 30s→20s(异步容忍场景 20s 类微信客服节奏)
     // @VERIFIED 2026-11-11 已真机验证：客服页停留 30s 内收到对方回复
-    this._t = setInterval(() => this.refreshMessages(), 20000);
+    this._t = setInterval(() => this.refreshMessages(), (CONFIG.POLL.kefu || 20) * 1000); // 2026-12-20 轮询档位后台化(重启生效)
   },
   stopPoll() { if (this._t) { clearInterval(this._t); this._t = null; } },
 

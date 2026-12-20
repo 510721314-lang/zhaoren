@@ -1,4 +1,5 @@
 const { callCloud } = require('../../../utils/cloud.js');
+const CONFIG = require('../../../config/index.js');   // 2026-12-20: 轮询档位后台化(POLL.notices)
 
 // 时间戳: 输出 ISO 8601 本地时区格式 YYYY-MM-DDTHH:MM:SS±HH:MM
 function fmtAgo(ts) {
@@ -57,7 +58,7 @@ Page({
   // @VERIFIED 2026-11-11 已真机验证：停留消息中心 30s 内收到新通知，分页后新通知重置回第一页
   startNoticePoll() {
     this.stopNoticePoll();
-    this._noticeTimer = setInterval(() => this.pollNoticeOnce(), 10000);
+    this._noticeTimer = setInterval(() => this.pollNoticeOnce(), (CONFIG.POLL.notices || 10) * 1000); // 2026-12-20 轮询档位后台化(重启生效)
   },
   stopNoticePoll() {
     if (this._noticeTimer) { clearInterval(this._noticeTimer); this._noticeTimer = null; }
