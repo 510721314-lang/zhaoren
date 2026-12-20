@@ -211,6 +211,7 @@ Command: JSON.stringify({ listIndexes: 'order_main' })
 - wx-server-sdk 本地无凭据，不能直接在 js 里 require；**必须用 CLI**
 - **查「最新记录」必须 `sort created_at:-1`，禁止 `sort _id:-1`**：本项目 `_id` 是自定义 32-hex（如 `e5db50eb…`/`fbcb42f5…`），**不按时间序**——`sort _id:-1` 曾致「audit 留痕断 4 天」重大误判（2026-11-12 实证，实际留痕完好，差点误导处置方向）
 - **时间戳换算禁口算**：一律 `[DateTimeOffset]::FromUnixTimeMilliseconds($ms).ToLocalTime()`；epoch 基准口算错误曾把 16:38 写成 22:38 入台账（同日实证）。epoch 基准：2026-11-12 00:00 UTC = 1794441600
+- **`db nosql execute` 的 find 大结果集不可信（2026-12-20 重大实证，dump 才是真值）**：同一天三次互相矛盾——`find platform_event {level:'P1'}` sort+limit 200 返回 1 条、无 sort 返回另 1 条不同文档、`{_id:{$in:[26个]}}` limit 50 只返回 1 条；而 `db nosql dump` 实导 platform_event 35,296 条 / order_main 397 条（recordSuccess 计数可信）。机理未明（疑似 CLI execute 对 sort/skip/$in 组合的分页缺陷），**纪律：execute 只信「单文档/小结果集的 QUERY 与 UPDATE（回执 nModified）」；任何「全量/分组/按条件批量 find」统计必须走 dump + 本地解析**（NDJSON 按 `\n` split + BSON 解码）。判别方法：find 返回数与预期不符（如 $in 26 返 1）即通道失真，禁用该结果下任何结论
 
 ---
 
