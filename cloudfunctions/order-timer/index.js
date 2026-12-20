@@ -561,6 +561,15 @@ exports.main = async (event, context) => {
 
   // 阈值一律只读 admin_config, 拒绝 event 覆盖(防恶意篡改超时窗口)
   const now = Date.now();
+  // 2026-12-20 配额治理第三步②(用户批准): 快慢层分频 —— 慢层段(业务窗口 ≥1h: S3.5 24h/S5 48h/S8 15d/S4 7d/
+  //   争议 30d/停用恢复/S2 催办 T+1h/爽约提醒与举证/激励补偿/audit 清理)每 2 轮跑一次(20 分钟粒度);
+  //   快层段(窗口 ≤30 分钟: S1/S0/S2_6/S3_6/改期/加时/取消窗口/里程碑确认/抢单通知)与心跳每轮必跑。
+  //   回退: 各调用点删「isSlowTurn &&」即恢复每轮全扫; 段函数本体零改动, 幂等靠既有 CAS/标记位。
+  //   测试钩子: event._force_slow_turn 显式传入时覆盖奇偶判定(仅管理员/测试通道可达, 非资金/状态参数),
+  //   入口测试统一注入 true = 保持改造前「每轮全扫」语义, 段逻辑测试意图不变。
+  const isSlowTurn = (event && event._force_slow_turn !== undefined)
+    ? !!event._force_slow_turn
+    : Math.floor(now / 600000) % 2 === 0;
   _backlog.length = 0; // 每次运行重置积压记录(模块级变量, 防热实例跨次累积)
 
   // 2026-11-15 D批: deadline 安全退出 —— 剩余时间 <5s 跳过后续扫描段, 防函数超时被杀截断写操作;
@@ -654,7 +663,7 @@ exports.main = async (event, context) => {
   if (hasTime()) await SECTIONS.processSelectStale(sectionCtx);
 
   // ───────── 3. S3.5 中断超 24 小时 → S4(部分完成) ─────────
-  if (hasTime()) await SECTIONS.processInterruptPartial(sectionCtx);
+  if (isSlowTurn && hasTime()) await SECTIONS.processInterruptPartial(sectionCtx);
 
   // ───────── 3.6 S2.5 改期确认超时(默认2小时) → 自动拒绝, 回原状态, 不改服务时间 ─────────
   if (hasTime()) await SECTIONS.processModifyTimeout(sectionCtx);
@@ -678,35 +687,35 @@ exports.main = async (event, context) => {
   if (hasTime()) await SECTIONS.processCancelWindowTimeout(sectionCtx);
 
   // ───────── 3.8 账号停用到期恢复(2026-10-12 批1.2) ─────────
-  if (hasTime()) await SECTIONS.processSuspendRestore(sectionCtx);
+  if (isSlowTurn && hasTime()) await SECTIONS.processSuspendRestore(sectionCtx);
 
   // ───────── 3.5 里程碑自动确认:S3 状态提交超 15 分钟未确认 → 全部确认 ─────────
   if (hasTime()) await SECTIONS.processMilestoneConfirm(sectionCtx);
 
   // ───────── 4. S5 完成超 48 小时未评价 → 系统默认 4 星 → S9 ─────────
-  if (hasTime()) await SECTIONS.processAutoEval(sectionCtx);
+  if (isSlowTurn && hasTime()) await SECTIONS.processAutoEval(sectionCtx);
 
   // ───────── 4.5 S8 售后窗口届满 → S10 归档(Wave2 止血④): 给 S10 唯一合法生产方 ─────────
-  if (hasTime()) await SECTIONS.processS8Archive(sectionCtx);
+  if (isSlowTurn && hasTime()) await SECTIONS.processS8Archive(sectionCtx);
 
   // ───────── 4.6 S4 部分完成裁定期届满 → 平台介入工单(Wave2 止血③): 防双方僵持永久滞留 ─────────
-  if (hasTime()) await SECTIONS.processS4Escalate(sectionCtx);
+  if (isSlowTurn && hasTime()) await SECTIONS.processS4Escalate(sectionCtx);
 
   // ───────── 4.7 S2 履约催办三段式(Wave2 止血⑥) ─────────
   let urgeRemind = null;
-  if (hasTime()) {
+  if (isSlowTurn && hasTime()) {
     try { urgeRemind = await processUrgeReminder(now, cfg); }
     catch (e) { log.d(`urge remind fail: ${e.message}`); }
   }
 
   // ───────── 4.8 争议单超期升级(2026-10-13 留存负债闭环): 争议发起超 dispute_escalate_d 天未裁决 → P1 平台事件 ─────────
-  if (hasTime()) await SECTIONS.processDisputeEscalate(sectionCtx);
+  if (isSlowTurn && hasTime()) await SECTIONS.processDisputeEscalate(sectionCtx);
 
   // ───────── 4.9 爽约申诉举证逾期(ISS-011, 2026-10-31): 标记逾期 + 升级管理员(不自动裁定) ─────────
-  if (hasTime()) await SECTIONS.processNoShowDefenseOverdue(sectionCtx);
+  if (isSlowTurn && hasTime()) await SECTIONS.processNoShowDefenseOverdue(sectionCtx);
 
   // ───────── 4.10 到点未履约提醒(批2, 2026-11-01): S2 过约定开始 grace 分钟 → 双方各 1 条"可提交爽约申诉"(不判定) ─────────
-  if (hasTime()) await SECTIONS.processNoShowGuide(sectionCtx);
+  if (isSlowTurn && hasTime()) await SECTIONS.processNoShowGuide(sectionCtx);
 
   // ───────── 5. error_scan 巡检(D7) ─────────
   let errorScanResult = null;
@@ -715,12 +724,12 @@ exports.main = async (event, context) => {
 
   // ───────── 5.1 评价激励补偿重试(C-P2-5 层2): 扫描 audit_log fail 记录, 幂等补发评价激励 ─────────
   let rewardCompensateResult = null;
-  try { if (hasTime()) rewardCompensateResult = await rewardCompensate(now, cfg); }
+  try { if (isSlowTurn && hasTime()) rewardCompensateResult = await rewardCompensate(now, cfg); }
   catch (e) { log.d(`reward_compensate fail: ${e.message}`); }
 
   // ───────── 6. audit_log 留存清理(P2, 每日 UTC 19 点, 默认 dry-run) ─────────
   let auditPruneResult = null;
-  try { auditPruneResult = await auditPrune(now, cfg); }
+  try { if (isSlowTurn) auditPruneResult = await auditPrune(now, cfg); }
   catch (e) { log.d(`audit_prune fail: ${e.message}`); }
 
   // ───────── 7. 需求①站内抢单通知(demand.grab_notify_pending → 范围内耍伴 system_notice) ─────────

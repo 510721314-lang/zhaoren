@@ -38,7 +38,8 @@ function ord(id, status, extra = {}) {
 async function run(store, openid = ADMIN, event = {}) {
   const sdk = makeSdk({ openid, store });
   const { main } = loadIndex(sdk);
-  const r = await main(event, {});
+  // 2026-12-20 快慢层分频: 统一注入 _force_slow_turn=true 保持改造前「每轮全扫」语义(段逻辑测试意图不变)
+  const r = await main(Object.assign({ _force_slow_turn: true }, event), {});
   return { r, sdk };
 }
 
@@ -255,7 +256,7 @@ test('deadline 耗尽 → skipped=[deadline] 且扫描段零执行', async () =>
   const store = baseStore({ A1: ord('A1', 'S1', { created_at: now - 20 * MIN, demand_id: 'd'.repeat(32) }) });
   const sdk = makeSdk({ openid: ADMIN, store });
   const { main } = loadIndex(sdk);
-  const r = await main({}, { getRemainingTimeInMillis: () => 0 });
+  const r = await main({ _force_slow_turn: true }, { getRemainingTimeInMillis: () => 0 });
   assert.strictEqual(r.ok, true, '心跳段不设闸, main 应正常返回');
   assert.deepStrictEqual(r.data.skipped, ['deadline'], '留痕标记必须透传给调用方');
   assert.strictEqual((sdk.writes.order_main || []).length, 0, '20 分钟超时的 S1 单不应被处理(全段闸住)');
@@ -277,7 +278,7 @@ test('reward_compensate: fail 审计记录 → 重试补发并写 eval_reward_at
   // docUpdateWritesBack: 让 grantEvalRewards 的 where.update 回写 store, rewardCompensate 回读标记判成功
   const sdk = makeSdk({ openid: ADMIN, store, docUpdateWritesBack: true });
   const { main } = loadIndex(sdk);
-  const r = await main({}, {});
+  const r = await main({ _force_slow_turn: true }, {});
   assert.strictEqual(r.ok, true);
   assert.strictEqual(r.data.reward_compensate.scanned, 1, '扫到 1 条 fail 记录');
   assert.strictEqual(r.data.reward_compensate.retried, 1);
@@ -308,7 +309,7 @@ test('reward_compensate: 已写标记 → skipped 不重复发放', async () => 
   );
   const sdk = makeSdk({ openid: ADMIN, store, docUpdateWritesBack: true });
   const { main } = loadIndex(sdk);
-  const r = await main({}, {});
+  const r = await main({ _force_slow_turn: true }, {});
   assert.strictEqual(r.ok, true);
   assert.strictEqual(r.data.reward_compensate.scanned, 1);
   assert.strictEqual(r.data.reward_compensate.skipped, 1, '已标记应跳过');
