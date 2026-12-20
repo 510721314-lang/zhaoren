@@ -158,12 +158,12 @@ Page({
   // 发布者端接单感知: 停留详情页期间耍伴接单 → 自动跳转确认页(用 detail_light 轮询, 不自增浏览)
   // 2026-10-28 用量治理: 5s→15s(调用量降约 67%, 接单感知延迟上限 15s)
   // 2026-12-11 配额治理: 15s→30s(云函数调用周期余量紧张, 调用量再降约 50%, 接单感知延迟上限 30s)
-  // 2026-12-20 配额治理第三批(40万/月第2步): 30s→60s; 同日 60万预算恢复体验优先档: 60s→30s(发布者等接单最敏感时刻)
+  // 2026-12-20 配额治理第三批(40万/月第2步): 30s→60s; 同日恢复 30s; 折中案(60万/月): 30s→10s(接单低频事件, 10s 近实时体感成本减半)
   __scheduleOwnerWatch(demand) {
     const owner = !!(demand && demand.is_owner);
     if (!owner || this.__ownerPrompted || this.__ownerPoll) return;
     this.__ownerPollLaunch = Date.now();
-    this.__ownerPoll = setInterval(() => { this.__pollOwnerLight(); }, 30000);
+    this.__ownerPoll = setInterval(() => { this.__pollOwnerLight(); }, 10000);
     this.__pollOwnerLight();
   },
   __pollOwnerLight() {

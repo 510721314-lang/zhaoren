@@ -53,11 +53,11 @@ Page({
   // 有变化才 setData; 不闪 loading、失败静默; 已分页时若首条变化则重置回第一页(2026-11-10 修: 原逻辑新通知进不了列表)
   // 2026-11-11(配额治理 R2): 15s→30s, 调用量 240→120 次/时; 本页为低频停留页, 30s 内看到新通知可接受
   // 2026-12-11(配额治理第二批): 30s→60s, 调用量 120→60 次/时; 60s 内看到新通知可接受
-  // 2026-12-20(第三批·40万/月): 60s→120s; 同日 60万预算恢复: 120s→60s(60万预算 B 级回加一档)
+  // 2026-12-20(第三批): 60s→120s; 同日恢复 60s; 折中案(60万/月): 60s→10s(主动查看页 10s 足够)
   // @VERIFIED 2026-11-11 已真机验证：停留消息中心 30s 内收到新通知，分页后新通知重置回第一页
   startNoticePoll() {
     this.stopNoticePoll();
-    this._noticeTimer = setInterval(() => this.pollNoticeOnce(), 60000);
+    this._noticeTimer = setInterval(() => this.pollNoticeOnce(), 10000);
   },
   stopNoticePoll() {
     if (this._noticeTimer) { clearInterval(this._noticeTimer); this._noticeTimer = null; }

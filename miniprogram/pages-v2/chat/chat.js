@@ -402,9 +402,10 @@ Page({
     }).catch(() => {});
   },
 
-  // ───────── 轮询(15s, 2026-12-20 恢复体验优先档·60万/月预算) ─────────
-  // 用量账: 消息 1 次/15s(240/时) + 四确认&通知(S0/S1/S2/S2_5 为 1 次/60s = 60/时, 其余 1 次/120s = 30/时)
-  //   即 300 次/时(敏感状态) 或 270 次/时(其余状态); 历史链 8s→15s(10-26)→30s(12-20 第三批)→15s(12-20 恢复, 60万预算 A 级#1)
+  // ───────── 轮询(5s, 2026-12-20 折中案·60万/月预算, 用户批准) ─────────
+  // 用量账: 消息 1 次/5s(720/时, 准实时体感) + 四确认&通知(S0/S1/S2/S2_5 为 1 次/60s = 60/时, 其余 1 次/120s = 30/时)
+  //   历史链 8s→15s(10-26)→30s(12-20 第三批)→15s(12-20 恢复)→5s(12-20 折中案, 核心交互准实时)
+  //   代价: 单活跃小时聊天页 ≈780 次; 30 日活口径需 P3-73 watch 实时化兜底(P3-73 触发线已随本档提前)
   startPolling() {
     this.stopPolling();
     if (!this.__orderId) return;
@@ -412,7 +413,7 @@ Page({
     this.__pollTimer = setInterval(() => {
       if (this.data.loading || this.data.loadError) return;
       this.__pollTick += 1;
-      // 2026-11-09: S1 倒计时随 tick 重算(复用 15s 轮询, 不新增定时器)
+      // 2026-11-09: S1 倒计时随 tick 重算(复用 5s 轮询, 不新增定时器); 5s 粒度下倒计时刷新更顺滑
       if (this.data.orderStatus === 'S1' && this.__s1Deadline) {
         const left = Math.max(0, Math.floor((this.__s1Deadline - Date.now()) / 1000));
         if (left !== this.data.s1Left) this.setData({ s1Left: left, s1Text: this.__s1Text(left) });
@@ -420,11 +421,11 @@ Page({
       this.refreshMessages();
       // 四确认/通知降频(首轮即拉): 通知有本地去重与横幅兜底
       // 2026-11-11(配额治理 R1): S0/S1/S2/S2_5 保持 60s(四确认与改期窗口对延迟敏感), 其余状态放宽到 120s
-      // 2026-12-20 恢复体验优先档: tick 回 15s, 取模联动回 4/8(60s/120s 频率语义不变)
+      // 2026-12-20 折中案: tick 5s, 取模联动 12/24(60s/120s 频率语义不变)
       // @VERIFIED 2026-11-11 已真机验证：S1 四确认 60s 内刷新、S3 加时全链路（S2.6 履约申请→加时申请→对方待确认弹窗）、消息 15s 不受影响
       const fastStatus = ['S0', 'S1', 'S2', 'S2_5'].indexOf(this.data.orderStatus) >= 0;
-      if (this.__pollTick % (fastStatus ? 4 : 8) === 1) this.pollOrderChat();
-    }, 15000);
+      if (this.__pollTick % (fastStatus ? 12 : 24) === 1) this.pollOrderChat();
+    }, 5000);
   },
   stopPolling() {
     if (this.__pollTimer) { clearInterval(this.__pollTimer); this.__pollTimer = null; }
