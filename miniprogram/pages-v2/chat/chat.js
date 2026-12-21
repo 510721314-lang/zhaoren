@@ -374,6 +374,7 @@ Page({
     if (changed) this.setData({ messages });
   },
 
+  // @VERIFIED 2026-12-21 已真机验证：拉取失败出现「消息加载异常」提示条、恢复后自动消失（P3-75）
   refreshMessages() {
     if (!this.__convId) return Promise.resolve();
     return callCloud('im-conv', {
@@ -741,6 +742,7 @@ Page({
     }
     return String(v || '') || '未填写';
   },
+  // @VERIFIED 2026-12-21 已真机验证：进入聊天页停在最新一条、对方新消息 ≤5s 自动滚到底（P3-74 锚点前缀修复）
   scrollBottom() {
     // P3-06: 跟踪 setTimeout, 卸载时清理, 避免对已卸载页面 setData
     if (this.__scrollTimer) { clearTimeout(this.__scrollTimer); this.__scrollTimer = null; }
