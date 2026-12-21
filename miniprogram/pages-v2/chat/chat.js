@@ -63,6 +63,7 @@ Page({
     otherText: '',      // TM5「特殊需求」文本(other 变更)
     // 滚动锚点
     scrollToView: '',
+    msgFail: false,
     loading: false,
     loadError: false,
     loadErrorMsg: '',
@@ -161,6 +162,9 @@ Page({
             // 首次全量拉取后落增量游标(取已返回消息的最大 created_at, 避免用响应时间跳过并发新消息)
             this.__bumpMsgTs(msgs.data.messages);
           }
+          // P3-75(2026-12-21): 首拉任一失败即置可见失败态, 避免「消息空+四确认0/4」静默假象
+          const bad = !conf.ok || !msgs.ok;
+          if (bad !== this.data.msgFail) this.setData({ msgFail: bad });
           this.scrollBottom();
           this.__maybeGuideConfirm(conf, msgs);
           this.__loadCommTmpl();
@@ -380,6 +384,13 @@ Page({
           this.renderMessages(r.data.messages);
           this.__bumpMsgTs(r.data.messages);
         }
+        // P3-75(2026-12-21): 轮询失败可见化, 成功自动复位
+        const bad = !r.ok;
+        if (bad !== this.data.msgFail) this.setData({ msgFail: bad });
+      })
+      .catch((e) => {
+        console.warn('[chat] msg load fail', e && e.message);
+        if (!this.data.msgFail) this.setData({ msgFail: true });
       });
   },
 
@@ -735,7 +746,9 @@ Page({
     if (this.__scrollTimer) { clearTimeout(this.__scrollTimer); this.__scrollTimer = null; }
     this.__scrollTimer = setTimeout(() => {
       const last = this.data.messages[this.data.messages.length - 1];
-      this.setData({ scrollToView: last ? last._id : '' });
+      // P3-74(2026-12-21): 锚点 id 加前缀——scroll-into-view 目标 id 不能以数字开头,
+      // 消息 _id 为 ObjectId 十六进制(常以数字开头), 真机不滚动
+      this.setData({ scrollToView: last ? 'msg-' + last._id : '' });
     }, 50);
   },
   onReserve() { require('../../utils/redline.js').reserveNotice(); }

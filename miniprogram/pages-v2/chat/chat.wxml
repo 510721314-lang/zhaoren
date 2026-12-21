@@ -111,7 +111,7 @@
 
   <!-- C4 消息流 -->
   <scroll-view scroll-y class="chat__flow" scroll-into-view="{{scrollToView}}" scroll-with-animation enhanced>
-    <view class="chat__msg-wrap" wx:for="{{messages}}" wx:key="_id" id="{{item._id}}">
+    <view class="chat__msg-wrap" wx:for="{{messages}}" wx:key="_id" id="msg-{{item._id}}">
       <!-- 系统事件条 -->
       <view class="chat__system" wx:if="{{item.msg_type === 'system'}}">
         <text>{{item.content}}</text>
@@ -128,6 +128,9 @@
       </view>
     </view>
   </scroll-view>
+
+  <!-- P3-75: 消息/确认拉取失败提示条(点击整页重拉; 轮询成功后自动消失) -->
+  <view class="chat__msgfail" wx:if="{{msgFail}}" bindtap="reload" hover-class="btn-press">⚠ 消息加载异常，点此重试</view>
 
   <!-- C5 模板快捷键行 -->
   <view class="chat__quick" wx:if="{{!unlocked && !chatBlocked}}">
