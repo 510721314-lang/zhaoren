@@ -44,9 +44,17 @@ Page({
     const r = await callCloud('im-conv', { action: 'kefu_messages', conv_id: this.data.convId });
     if (r.ok && r.data) {
       const list = (r.data.list || []).map((m) => this.toUiMsg(m));
-      // 2026-12-21 P3-77: 锚点前缀 kmsg-(不能以数字开头, 同 chat P3-74 修复口径) → 拉取后滚到最新一条
       const last = list[list.length - 1];
-      this.setData({ messages: list, scrollTo: last ? 'kmsg-' + last._id : '' });
+      const lastId = last ? last._id : '';
+      // 2026-12-21 P3-77: 先渲染 messages, 回调里再单独设 scrollTo —— 同批 setData 时 scroll-view 未完成布局, 真机不滚动(chat.js:304-307 同口径)
+      this.setData({ messages: list }, () => {
+        // 仅在新消息到达(或首次进入)时滚底, 轮询无新消息不打扰用户上翻历史
+        if (lastId && lastId !== this.__lastKefuId) {
+          this.__lastKefuId = lastId;
+          // 锚点前缀 kmsg-(id 不能以数字开头, 同 chat P3-74 口径)
+          this.setData({ scrollTo: 'kmsg-' + lastId });
+        }
+      });
     }
   },
 
