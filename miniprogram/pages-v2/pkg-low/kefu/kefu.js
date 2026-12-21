@@ -11,7 +11,8 @@ Page({
     messages: [],
     input: '',
     sending: false,
-    peerName: '平台客服'
+    peerName: '平台客服',
+    scrollTo: ''   // 2026-12-21 P3-77: scroll-into-view 锚点(新消息到达/首拉后滚到底)
   },
 
   onLoad() {
@@ -42,7 +43,10 @@ Page({
     if (!this.data.convId) return;
     const r = await callCloud('im-conv', { action: 'kefu_messages', conv_id: this.data.convId });
     if (r.ok && r.data) {
-      this.setData({ messages: (r.data.list || []).map((m) => this.toUiMsg(m)) });
+      const list = (r.data.list || []).map((m) => this.toUiMsg(m));
+      // 2026-12-21 P3-77: 锚点前缀 kmsg-(不能以数字开头, 同 chat P3-74 修复口径) → 拉取后滚到最新一条
+      const last = list[list.length - 1];
+      this.setData({ messages: list, scrollTo: last ? 'kmsg-' + last._id : '' });
     }
   },
 
