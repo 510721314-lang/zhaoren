@@ -12,7 +12,7 @@ Page({
     input: '',
     sending: false,
     peerName: '平台客服',
-    scrollTo: ''   // 2026-12-21 P3-77: scroll-into-view 锚点(新消息到达/首拉后滚到底)
+    scrollTop: 0   // 2026-12-21 P3-77: 滚底用超大 scroll-top(scroll-into-view 在本页真机不生效)
   },
 
   onLoad() {
@@ -46,13 +46,14 @@ Page({
       const list = (r.data.list || []).map((m) => this.toUiMsg(m));
       const last = list[list.length - 1];
       const lastId = last ? last._id : '';
-      // 2026-12-21 P3-77: 先渲染 messages, 回调里再单独设 scrollTo —— 同批 setData 时 scroll-view 未完成布局, 真机不滚动(chat.js:304-307 同口径)
+      // 2026-12-21 P3-77: 先渲染 messages, 回调里再设超大 scroll-top —— scroll-into-view 真机不生效(进入/轮询后均停在顶部), scroll-top 由组件钳到最大滚动位=底部
       this.setData({ messages: list }, () => {
         // 仅在新消息到达(或首次进入)时滚底, 轮询无新消息不打扰用户上翻历史
         if (lastId && lastId !== this.__lastKefuId) {
           this.__lastKefuId = lastId;
-          // 锚点前缀 kmsg-(id 不能以数字开头, 同 chat P3-74 口径)
-          this.setData({ scrollTo: 'kmsg-' + lastId });
+          // 递增式超大值: 每次变化都触发一次滚动, 值由 scroll-view 自动钳到底部
+          this.__kefuST = (this.__kefuST || 0) + 500000;
+          this.setData({ scrollTop: this.__kefuST });
         }
       });
     }
