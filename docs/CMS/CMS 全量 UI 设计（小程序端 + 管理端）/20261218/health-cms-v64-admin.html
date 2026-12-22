@@ -2020,7 +2020,7 @@ VIEWS['health-records'] = {
 
       <div class="stack">
         ${panel('单人档案 · 王**','受控查看',`
-          <div class="row"><span class="avatar" style="width:44px;height:44px">王</span><div class="grow"><div class="row"><b style="font-size:14px">王**</b>${bdg('已授权','green')}${bdg('金牌大使','gold')}</div><div class="tiny muted mt3">42 岁 · 女 · 郑州金水 · 建档 2026-09-15</div></div></div>
+          <div class="row"><span class="avatar" style="width:44px;height:44px">王</span><div class="grow"><div class="row"><b style="font-size:14px">王**</b>${bdg('已授权','green')}${bdg('C3','gold')}</div><div class="tiny muted mt3">42 岁 · 女 · 郑州金水 · 建档 2026-09-15</div></div></div>
           <div class="kv mt8"><span class="k">档案完成度</span><span class="v">68%</span></div>
           ${progress(68)}
           <div class="kv mt8"><span class="k">授权书</span><span class="v">v1.2 · 2026-11-01</span></div>
@@ -2095,7 +2095,7 @@ VIEWS['health-records'] = {
         <div class="row mt10">${btn('申请导出','sm warn')}${btn('查看授权书','sm')}</div>
       `)}
       ${panel('关联身份','时间账 / 健康大使',`
-        <div class="kv"><span class="k">大使档案</span><span class="v">AMB-0128 · 金牌 · ${bdg('生效','green')}</span></div>
+        <div class="kv"><span class="k">大使档案</span><span class="v">AMB-0128 · C3 · ${bdg('生效','green')}</span></div>
         <div class="kv"><span class="k">时间账户</span><span class="v">TB-0931 · 可兑 6.0h</span></div>
         <div class="kv"><span class="k">服务记录</span><span class="v">24 条 · 最近 12-01</span></div>
         <div class="kv"><span class="k">健康数据参与</span><span class="v">${bdg('不进入榜单 / 广告','green')}</span></div>
@@ -2495,20 +2495,20 @@ VIEWS['amb-profiles'] = {
   actions: btn('批量导入网格') + btn('导出档案'),
   body: `
     ${kpis([
-      {k:'大使总数',v:'1,286',unit:'人',d:'认证 386 · 金牌 42'},
+      {k:'大使总数',v:'1,286',unit:'人',d:'C 序列 386 · P 序列 42'},
       {k:'本月新增',v:'86',unit:'人',d:'<span class="up">↑ 14%</span>'},
       {k:'冻结中',v:'12',unit:'人',d:'待复核 3'},
       {k:'平均评价',v:'4.86',unit:'分',d:'评价数 8,420',tone:'accent'}
     ])}
     <section class="panel">
-      <div class="toolbar">${input('','搜索昵称 / openid 后四位','search')}${select(['全部梯队','体验者','认证','金牌','城市合伙人'])}${select(['全部状态','正常','冻结','退出'])}${select(['全部网格','金水 01','金水 02','中原 03'])}${btn('筛选','sm')}</div>
+      <div class="toolbar">${input('','搜索昵称 / openid 后四位','search')}${select(['全部层级','C1','C2','C3','P1','P2','P3'])}${select(['全部状态','正常','冻结','退出'])}${select(['全部网格','金水 01','金水 02','中原 03'])}${btn('筛选','sm')}</div>
       ${table(
-        [{t:'大使'},{t:'梯队'},{t:'能力标签'},{t:'网格'},{t:'服务时长',num:true},{t:'评价',num:true},{t:'状态'},{t:'操作'}],
+        [{t:'大使'},{t:'层级'},{t:'能力标签'},{t:'网格'},{t:'服务时长',num:true},{t:'评价',num:true},{t:'状态'},{t:'操作'}],
         [
-          ['<span class="avatar-sm">王</span><b>王大勇</b><div class="sub">郑州 · 金水 · 小学</div>',bdg('金牌','gold'),'陪聊 / 陪练 / 组局','金水 01','36.5h','4.9','生效', '<button class="abtn xs">详情</button> <button class="abtn xs danger">冻结</button>'],
-          ['<span class="avatar-sm">赵</span><b>赵叔</b><div class="sub">郑州 · 金水 · 圈主</div>',bdg('金牌','gold'),'组局 / 传播','金水 01','52.0h','4.9','生效', '<button class="abtn xs">详情</button> <button class="abtn xs danger">冻结</button>'],
-          ['<span class="avatar-sm">李</span><b>李阿姨</b><div class="sub">郑州 · 金水 · 幼儿园</div>',bdg('认证','green'),'陪聊 / 陪练','金水 02','18.0h','4.8','生效', '<button class="abtn xs">详情</button> <button class="abtn xs danger">冻结</button>'],
-          ['<span class="avatar-sm">周</span><b>周禾</b><div class="sub">讲师初级 · 课程提案中</div>',bdg('认证','green'),'讲师 / 传播','中原 03','26.0h','4.7','待复核', '<button class="abtn xs">详情</button> <button class="abtn xs">解冻</button>']
+          ['<span class="avatar-sm">王</span><b>王大勇</b><div class="sub">郑州 · 金水 · 小学</div>',bdg('C3','gold'),'陪聊 / 陪练 / 组局','金水 01','36.5h','4.9','生效', '<button class="abtn xs">详情</button> <button class="abtn xs danger">冻结</button>'],
+          ['<span class="avatar-sm">赵</span><b>赵叔</b><div class="sub">郑州 · 金水 · 圈主</div>',bdg('C3','gold'),'组局 / 传播','金水 01','52.0h','4.9','生效', '<button class="abtn xs">详情</button> <button class="abtn xs danger">冻结</button>'],
+          ['<span class="avatar-sm">李</span><b>李阿姨</b><div class="sub">郑州 · 金水 · 幼儿园</div>',bdg('C2','green'),'陪聊 / 陪练','金水 02','18.0h','4.8','生效', '<button class="abtn xs">详情</button> <button class="abtn xs danger">冻结</button>'],
+          ['<span class="avatar-sm">周</span><b>周禾</b><div class="sub">讲师初级 · 课程提案中</div>',bdg('P1','indigo'),'讲师 / 传播','中原 03','26.0h','4.7','待复核', '<button class="abtn xs">详情</button> <button class="abtn xs">解冻</button>']
         ],
         `<span>共 1,286 人</span>${pager(86)}`
       )}
@@ -2869,7 +2869,7 @@ VIEWS['tb-redeem'] = {
       ${panel('兑换目录','8 个 SKU',table(
         [{t:'兑换项'},{t:'分类'},{t:'消耗',num:true},{t:'库存',num:true},{t:'月上限',num:true},{t:'状态'},{t:'操作'}],
         [
-          ['<div class="ttl">换陪聊 1 小时</div><div class="sub">可代亲属 · 认证大使</div>',bdg('陪聊','green'),'1.0h','32h','10h',bdg('上线','green'),'<button class="abtn xs">编辑</button>'],
+          ['<div class="ttl">换陪聊 1 小时</div><div class="sub">可代亲属 · C2 大使</div>',bdg('陪聊','green'),'1.0h','32h','10h',bdg('上线','green'),'<button class="abtn xs">编辑</button>'],
           ['<div class="ttl">给母亲兑陪诊 2 小时</div><div class="sub">需陪诊资质 · 平台投保</div>',bdg('陪诊','red'),'4.0h','8h','10h',bdg('上线','green'),'<button class="abtn xs">编辑</button>'],
           ['<div class="ttl">捐 0.5h 到公共池</div><div class="sub">贡献值 +10</div>',bdg('捐赠','rose'),'0.5h','∞','—',bdg('上线','green'),'<button class="abtn xs">编辑</button>'],
           ['<div class="ttl">好物 · 健康手账</div><div class="sub">二期开放</div>',bdg('好物','gray'),'—','—','—',bdg('停用','gray'),'<button class="abtn xs">编辑</button>']
@@ -3652,7 +3652,7 @@ VIEWS['acct-capability'] = {
   body: `
     ${banner('能力账只读。后台不得手工改级；等级展示固定标注「平台能力等级，非学历 / 非职业资格」。认证与资质审核在「健康大使 / 认证与资质」完成，本页只看结果。','blue','i')}
     <div style="margin-top:12px">${kpis([
-      {k:'认证大使',v:'386',unit:'人',d:'含陪聊 / 陪练 / 组局'},
+      {k:'C 序列大使',v:'386',unit:'人',d:'含陪聊 / 陪练 / 组局'},
       {k:'讲师',v:'42',unit:'人',d:'初级 28 · 中级 12 · 金牌 2',tone:'indigo'},
       {k:'陪诊资质',v:'18',unit:'人',d:'V3 开放 · 需有效保单',tone:'red'},
       {k:'训练完成',v:'1,024',unit:'人',d:'近 30 天完成 1 项以上',tone:'accent'}
