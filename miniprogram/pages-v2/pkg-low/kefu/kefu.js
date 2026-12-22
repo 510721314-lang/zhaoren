@@ -46,6 +46,7 @@ Page({
       const list = (r.data.list || []).map((m) => this.toUiMsg(m));
       const last = list[list.length - 1];
       const lastId = last ? last._id : '';
+      // @VERIFIED 2026-12-22 已真机验证（v1.6.79）：进入停在底部 + 新消息 ≤22s 自动滚底 + 输入框在屏内（P3-77）
       // 2026-12-21 P3-77: 先渲染 messages, 回调里再设超大 scroll-top —— scroll-into-view 真机不生效(进入/轮询后均停在顶部), scroll-top 由组件钳到最大滚动位=底部
       this.setData({ messages: list }, () => {
         // 仅在新消息到达(或首次进入)时滚底, 轮询无新消息不打扰用户上翻历史
