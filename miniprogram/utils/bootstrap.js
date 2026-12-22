@@ -46,6 +46,9 @@ const CLOUD_MAP = {
   'poll.notices': 'POLL.notices',
   'poll.kefu': 'POLL.kefu',
   'poll.nearby': 'POLL.nearby',
+  // P3-73 阶段2(2026-12-22): 聊天页 watch 实时化总闸(默认 0=纯轮询现状) → CONFIG.WATCH
+  'watch.enabled': 'WATCH.enabled',
+  'watch.fallback_poll_sec': 'WATCH.fallbackPollSec',
   // 安全定位刷新秒数(阶段2①, 2026-12-20): safety_location_refresh_sec → CONFIG.SAFETY.locationRefreshSec
   'safety.location_refresh_sec': 'SAFETY.locationRefreshSec',
   'credits.credit_freeze_line': 'CREDIT.freeze',

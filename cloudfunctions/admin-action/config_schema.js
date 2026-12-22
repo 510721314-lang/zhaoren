@@ -188,7 +188,10 @@ const CONFIG_SCHEMA = [
   { f: 'poll_kefu', t: 'int', g: '调用与轮询', label: '客服页轮询', unit: '秒', min: 5, max: 600, def: 20, d: '客服会话页停留轮询周期' },
   { f: 'poll_nearby', t: 'int', g: '调用与轮询', label: '附近单轮询', unit: '秒', min: 5, max: 600, def: 60, d: '首页/工作台「附近」区块停留轮询周期' },
   { f: 'safety_location_refresh_sec', t: 'int', g: '调用与轮询', label: '安全定位刷新', unit: '秒', min: 5, max: 600, def: 15, d: '安全报备页高精度定位跟踪的刷新周期' },
-  { f: 'timer_slow_layer_enabled', t: 'int', g: '调用与轮询', label: '巡检慢层开关', unit: '0/1', min: 0, max: 1, def: 1, d: 'order-timer 慢层分频开关；1=慢层段(业务窗口≥1h)每 2 轮跑一次省配额，0=恢复每轮全扫；下一轮定时器生效' }
+  { f: 'timer_slow_layer_enabled', t: 'int', g: '调用与轮询', label: '巡检慢层开关', unit: '0/1', min: 0, max: 1, def: 1, d: 'order-timer 慢层分频开关；1=慢层段(业务窗口≥1h)每 2 轮跑一次省配额，0=恢复每轮全扫；下一轮定时器生效' },
+  // ── P3-73 阶段2(2026-12-22): 聊天页 watch 实时化总闸(config_public.watch 下发 → CONFIG.WATCH; 重启小程序生效) ──
+  { f: 'watch_enabled', t: 'int', g: '调用与轮询', label: '聊天页 watch 实时化', unit: '0/1', min: 0, max: 1, def: 0, d: '0=关闭(纯 5s 轮询, 现状不变); 1=开启 im_message watch 实时推送(异常自动回退 5s 轮询); 改后重启小程序生效' },
+  { f: 'watch_fallback_poll_sec', t: 'int', g: '调用与轮询', label: 'watch 兜底轮询', unit: '秒', min: 5, max: 600, def: 60, d: 'watch 生效期间的兜底消息轮询周期(兼清未读); watch 异常时自动回退 poll_chat 档' }
 ];
 
 module.exports = { CONFIG_SCHEMA };

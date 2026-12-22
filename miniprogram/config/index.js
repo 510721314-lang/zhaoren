@@ -151,6 +151,10 @@ module.exports = {
   // setInterval 创建时一次性读取, 改配置需重启小程序生效; 服务端钳制 5~600 fail-closed
   POLL: { chat: 5, chatNoticeFast: 10, chatNoticeSlow: 120, orderDetail: 10, demandDetail: 10, notices: 10, kefu: 20, nearby: 60 },
 
+  // P3-73 阶段2(2026-12-22): 聊天页 watch 实时化总闸(admin_config watch_enabled/watch_fallback_poll_sec 下发, 重启生效)
+  // enabled=0 缺省: 行为与纯 5s 轮询现状完全一致; =1 时 watch 主通道 + 兜底轮询(异常自动回退 5s 轮询链)
+  WATCH: { enabled: 0, fallbackPollSec: 60 },
+
   // IM「其他」模板与客服介入（PRD 3.4）
   IM: { otherKefuThreshold: 3, kefuResponseMin: 5 },
 

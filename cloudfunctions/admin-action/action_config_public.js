@@ -186,6 +186,12 @@ function config_public(ctx) {
     safety: {
       location_refresh_sec: clampPollSec(cfgRaw.safety_location_refresh_sec, 15)
     },
+    // P3-73 阶段2(2026-12-22): 聊天页 watch 实时化总闸 → bootstrap 映射 CONFIG.WATCH;
+    // enabled 仅 0/1(缺键/非法一律 0=fail-closed 纯轮询现状); fallback 同 poll 钳制 5~600
+    watch: {
+      enabled: Number(cfgRaw.watch_enabled) === 1 ? 1 : 0,
+      fallback_poll_sec: clampPollSec(cfgRaw.watch_fallback_poll_sec, 60)
+    },
     sub_msg: {
       demand_grab: demandGrab,
       demand_urge: demandUrge,

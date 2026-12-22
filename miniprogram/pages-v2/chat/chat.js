@@ -168,6 +168,8 @@ Page({
           this.scrollBottom();
           this.__maybeGuideConfirm(conf, msgs);
           this.__loadCommTmpl();
+          // P3-73 阶段2(2026-12-22): 首拉完成且 convId 就绪后挂 watch(总闸关闭时为空操作)
+          this.__startMsgWatch();
         });
       });
     }).catch(() => {
@@ -421,6 +423,8 @@ Page({
   startPolling() {
     this.stopPolling();
     if (!this.__orderId) return;
+    // P3-73 阶段2(2026-12-22): onShow 经此处重建 watch(先 stopPolling 已关闭旧 watcher); 总闸关闭时为空操作
+    this.__startMsgWatch();
     this.__pollTick = 0;
     // 2026-12-20 轮询档位后台化: tick 与通知取模均读 CONFIG.POLL(后台 poll_* 可配, 重启小程序生效); 缺键回退当前线上档
     const tickSec = CONFIG.POLL.chat || 5;
@@ -434,7 +438,14 @@ Page({
         const left = Math.max(0, Math.floor((this.__s1Deadline - Date.now()) / 1000));
         if (left !== this.data.s1Left) this.setData({ s1Left: left, s1Text: this.__s1Text(left) });
       }
-      this.refreshMessages();
+      // P3-73 阶段2(2026-12-22): watch 生效期间消息由 watch 推送, 轮询降为兜底档(默认 60s, 兼清未读);
+      // watch 异常时 __watchActive=false 自动回退每 tick 5s 轮询链(轮询代码完整保留, 零体验悬崖)
+      if (this.__watchActive) {
+        const fbMod = Math.max(1, Math.round((CONFIG.WATCH.fallbackPollSec || 60) / tickSec));
+        if (this.__pollTick % fbMod === 1) this.refreshMessages();
+      } else {
+        this.refreshMessages();
+      }
       // 四确认/通知降频(首轮即拉): 通知有本地去重与横幅兜底
       // 2026-11-11(配额治理 R1): S0/S1/S2/S2_5 保持 60s(四确认与改期窗口对延迟敏感), 其余状态放宽到 120s
       // 2026-12-20 折中案: tick 5s, 取模联动 12/24(60s/120s 频率语义不变)
@@ -447,6 +458,70 @@ Page({
   },
   stopPolling() {
     if (this.__pollTimer) { clearInterval(this.__pollTimer); this.__pollTimer = null; }
+    // P3-73 阶段2: onHide/onUnload 经 stopPolling 一并关闭 watcher(设计稿 5.3 生命周期口径)
+    this.__stopMsgWatch();
+  },
+
+  // ───────── P3-73 阶段2(2026-12-22): chat 消息 watch 实时化(单点灰度) ─────────
+  // 前置: admin_config watch_enabled=1(默认 0 → 全部方法空操作, 行为与纯 5s 轮询现状完全一致)
+  // 安全规则: im_message read = doc.p0==auth.openid||doc.p1==auth.openid; 查询必须用 _.or + '{openid}' 占位(2026-12-22 探针 GO)
+  __watchEnabled() {
+    return !!(CONFIG.WATCH && (CONFIG.WATCH.enabled === 1 || CONFIG.WATCH.enabled === true));
+  },
+  __stopMsgWatch() {
+    this.__watchActive = false;
+    if (this.__msgWatcher) {
+      try { this.__msgWatcher.close(); } catch (e) { console.warn('[chat] watch close fail', e && e.message); }
+      this.__msgWatcher = null;
+    }
+  },
+  __startMsgWatch() {
+    if (!this.__watchEnabled() || !this.__convId || !this.__orderId) return;
+    if (this.__msgWatcher) return;
+    try {
+      const db = wx.cloud.database();
+      const _ = db.command;
+      const role = this.data.role;
+      const apply = (docs) => {
+        const list = (docs || []).filter((d) => d && d.is_deleted !== true).map((d) => ({
+          msg_id: d._id,
+          is_mine: d.from_role === role,
+          type: d.type,
+          text: d.text,
+          template_id: d.template_id || '',
+          created_at: d.created_at
+        }));
+        if (!list.length) return;
+        this.renderMessages(list);
+        this.__bumpMsgTs(list);
+      };
+      this.__msgWatcher = db.collection('im_message')
+        .where(_.and([
+          { conv_id: this.__convId, is_deleted: false },
+          _.or([{ p0: '{openid}' }, { p1: '{openid}' }])
+        ]))
+        .orderBy('created_at', 'desc')
+        .limit(50)
+        .watch({
+          onChange: (snap) => {
+            if (!snap) return;
+            if (snap.type === 'init') {
+              this.__watchActive = true;
+              apply(snap.docs);
+              return;
+            }
+            apply((snap.docChanges || []).map((c) => c.doc));
+          },
+          onError: (err) => {
+            // 兜底: watch 异常 → 关闭 watcher, 下一 tick 自动恢复 5s 轮询链
+            console.warn('[chat] watch error, fallback to poll', (err && (err.message || err)) || '');
+            this.__stopMsgWatch();
+          }
+        });
+    } catch (e) {
+      console.warn('[chat] watch start fail, fallback to poll', e && e.message);
+      this.__stopMsgWatch();
+    }
   },
 
   // ───────── 订单动态通知展示（实现外移 utils/chat-notice.js 分区二；@VERIFIED 2026-11-10/2026-10-18 两枚标记同迁；
