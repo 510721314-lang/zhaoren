@@ -2525,7 +2525,7 @@ VIEWS['amb-tasks'] = {
     ${banner('陪伴三级：第一层 陪学 / 陪练（0.5 只做「陪学＝发稿转发」）；第二层 陪聊 / 陪游（1.0 之后）；V3 陪诊（需资质 + 平台投保）。任务类型筛选按此分级。','blue','i')}
     <div class="split" style="margin-top:12px">
       <section class="panel">
-        <div class="toolbar">${select(['全部类型','陪学 · 第一层','陪练 · 第一层','陪聊 · 第二层','陪游 · 第二层','陪诊 · V3','组局','挑战'])}${select(['全部状态','待接单','已接单','已打卡','已交付','已确认','争议'])}${select(['异常单','全部'])}${btn('筛选','sm')}<span class="tiny faint" style="margin-left:auto">今日 86 单</span></div>
+        <div class="toolbar">${select(['全部类型','陪学 · 第一层','陪练 · 第一层','陪聊 · 第二层','陪游 · 第二层','陪诊 · V3','组局','挑战'])}${select(['全部状态','待预约','已预约','已打卡','已交付','已确认','争议'])}${select(['异常单','全部'])}${btn('筛选','sm')}<span class="tiny faint" style="margin-left:auto">今日 86 单</span></div>
         ${table(
           [{t:'任务'},{t:'类型'},{t:'状态'},{t:'服务方'},{t:'时长',num:true},{t:'异常'},{t:'操作'}],
           [
@@ -2573,9 +2573,9 @@ VIEWS['amb-tasks'] = {
       ${panel('陪诊资质 / 保单快照','service_records.qualSnapshot',`
         <div class="kv"><span class="k">资质证书</span><span class="v">护理员证 · 有效至 2027-06</span></div>
         <div class="kv"><span class="k">平台投保</span><span class="v">保单号 P-2026-**** · 有效</span></div>
-        <div class="kv"><span class="k">快照时间</span><span class="v">接单时固化 · 2026-12-02</span></div>
+        <div class="kv"><span class="k">快照时间</span><span class="v">预约确认时固化 · 2026-12-02</span></div>
         <div class="kv"><span class="k">证件预览</span><span class="v">${bdg('脱敏展示','gray')}</span></div>
-        <div class="kv"><span class="k">过期处理</span><span class="v">即时冻结接单</span></div>
+        <div class="kv"><span class="k">过期处理</span><span class="v">即时冻结预约资格</span></div>
         <div class="row mt8">${btn('查看快照','sm')}${btn('重新核验','sm primary')}</div>
       `,'<span class="bdg green">已快照</span>')}
     </div>
@@ -2610,7 +2610,7 @@ VIEWS['amb-certs'] = {
         `)}
         ${panel('到期提醒','30 天内',`
           <div class="banner"><span class="i">!</span><div>赵叔 · 陪诊资质 2026-12-20 到期，已发送续期提醒。</div></div>
-          <div class="banner mt8"><span class="i">i</span><div>到期未续期自动下线陪诊接单资格，不影响其他类型。</div></div>
+          <div class="banner mt8"><span class="i">i</span><div>到期未续期自动下线陪诊预约资格，不影响其他类型。</div></div>
         `)}
       </div>
     </div>
