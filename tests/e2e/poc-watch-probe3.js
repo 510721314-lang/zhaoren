@@ -18,32 +18,42 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await mp.reLaunch('/pages-v2/index/index');
     await sleep(3000);
 
-    // watch 建立
-    const initRes = await mp.evaluate(async ({ orderId }) => {
-      return await new Promise((resolve) => {
-        try {
-          const db = wx.cloud.database();
-          const t0 = Date.now();
-          wx.__pocEvents = [];
-          wx.__pocInitDone = false;
-          const watcher = db.collection('im_message')
-            .where({ order_id: orderId, is_deleted: false })
-            .orderBy('created_at', 'desc').limit(50)
-            .watch({
-              onChange: (snap) => {
-                if (snap.type === 'init') {
-                  if (!wx.__pocInitDone) { wx.__pocInitDone = true; resolve({ ok: true, initMs: Date.now() - t0, docs: snap.docs.length }); }
-                } else {
-                  wx.__pocEvents = (wx.__pocEvents || []).concat([{ t: Date.now(), dataType: (snap.docChanges || []).map((c) => c.dataType), texts: (snap.docChanges || []).map((c) => c.doc && c.doc.text), docsLen: snap.docs.length }]);
-                }
-              },
-              onError: (err) => { if (!wx.__pocInitDone) resolve({ ok: false, err: (err && err.message) || String(err) }); }
-            });
-          wx.__pocWatcher = watcher;
-          setTimeout(() => resolve({ ok: false, err: 'init timeout 15s' }), 15000);
-        } catch (e) { resolve({ ok: false, err: 'throw: ' + ((e && e.message) || String(e)) }); }
-      });
+    // watch 建立（v2：先非阻塞建 watcher 立即返回，再 ≤8s 短轮询取 init 结果——治本单次长挂 evaluate）
+    const setupRes = await mp.evaluate(({ orderId }) => {
+      try {
+        const db = wx.cloud.database();
+        const t0 = Date.now();
+        wx.__pocEvents = [];
+        wx.__pocWatchError = null;
+        wx.__pocInitDone = false;
+        wx.__pocInitResult = null;
+        const watcher = db.collection('im_message')
+          .where({ order_id: orderId, is_deleted: false })
+          .orderBy('created_at', 'desc').limit(50)
+          .watch({
+            onChange: (snap) => {
+              if (snap.type === 'init') {
+                if (!wx.__pocInitDone) { wx.__pocInitDone = true; wx.__pocInitResult = { ok: true, initMs: Date.now() - t0, docs: snap.docs.length }; }
+              } else {
+                wx.__pocEvents = (wx.__pocEvents || []).concat([{ t: Date.now(), dataType: (snap.docChanges || []).map((c) => c.dataType), texts: (snap.docChanges || []).map((c) => c.doc && c.doc.text), docsLen: snap.docs.length }]);
+              }
+            },
+            onError: (err) => { wx.__pocWatchError = (err && err.message) || String(err); if (!wx.__pocInitResult) wx.__pocInitResult = { ok: false, err: wx.__pocWatchError }; }
+          });
+        wx.__pocWatcher = watcher;
+        return { ok: true, setupMs: Date.now() - t0 };
+      } catch (e) { return { ok: false, err: 'throw: ' + ((e && e.message) || String(e)) }; }
     }, { orderId: ORDER_ID });
+    console.log('[SETUP] ' + JSON.stringify(setupRes));
+    let initRes = { ok: false, err: 'init not settled in 40s' };
+    if (setupRes.ok) {
+      for (let i = 0; i < 20; i++) {
+        await sleep(2000);
+        const chk = await mp.evaluate(() => ({ res: wx.__pocInitResult }));
+        if (chk.res) { initRes = chk.res; break; }
+        process.stdout.write('.');
+      }
+    } else { initRes = setupRes; }
     result.init = initRes;
     console.log('[INIT] ' + JSON.stringify(initRes));
     if (!initRes.ok) { output(); clearTimeout(watchdog); await mp.disconnect(); process.exit(2); }
