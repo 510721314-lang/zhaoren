@@ -186,6 +186,8 @@ async function appendMessage(conv, order, role, openid, type, text, templateId) 
     order_id: order._id,
     from_openid: openid,
     from_role: role,
+    // P3-73 阶段1(2026-12-22): 会话双方写入 participants, 供集合安全规则 auth.openid in doc.participants 精准鉴权(客户端 watch 依赖)
+    participants: [conv.user_openid, conv.partner_openid].filter(Boolean),
     type,                       // 'template' | 'text'
     text,
     template_id: templateId || '',
@@ -256,6 +258,8 @@ exports.main = async (event, context) => {
       const msgDoc = {
         conv_id: convId, order_id: '',
         from_openid: openid, from_role: 'user_kefu',
+        // P3-73 阶段1(2026-12-22): 客服会话仅用户一方可读(客服侧走云函数, 不受规则约束)
+        participants: [openid],
         type: 'text', text, template_id: '',
         created_at: now, updated_at: now, is_deleted: false
       };

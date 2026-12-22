@@ -144,6 +144,8 @@ async function kefu_conv_reply(ctx) {
   const now = Date.now();
   const msgRes = await col('im_message').add({ data: {
     conv_id, order_id: c.order_id, from_openid: openid, from_role: 'kefu',
+    // P3-73 阶段1(2026-12-22): 客服回复对会话双方可见(participants 供安全规则鉴权)
+    participants: [c.user_openid, c.partner_openid].filter(Boolean),
     type: 'text', text: msg, template_id: '', sec_degraded: secDegraded,
     quote, created_at: now, updated_at: now, is_deleted: false
   }}).catch((e) => { log.d('kefu msg add fail:', e.message); return null; });
