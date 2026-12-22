@@ -1,4 +1,4 @@
-.kefu { min-height: 100vh; background: var(--bg-page); display: flex; flex-direction: column; }
+.kefu { height: 100vh; overflow: hidden; background: var(--bg-page); display: flex; flex-direction: column; }
 
 /* 加载 */
 .kefu__loading { padding: 24rpx; }
