@@ -188,6 +188,9 @@ async function appendMessage(conv, order, role, openid, type, text, templateId) 
     from_role: role,
     // P3-73 阶段1(2026-12-22): 会话双方写入 participants, 供集合安全规则 auth.openid in doc.participants 精准鉴权(客户端 watch 依赖)
     participants: [conv.user_openid, conv.partner_openid].filter(Boolean),
+    // P3-73 阶段1'(2026-12-22): 标量双字段 p0/p1 —— 小程序端引擎不支持 in doc.数组 子集判定, 规则改用 doc.p0==auth.openid||doc.p1==auth.openid
+    p0: conv.user_openid || '',
+    p1: conv.partner_openid || '',
     type,                       // 'template' | 'text'
     text,
     template_id: templateId || '',
@@ -260,6 +263,9 @@ exports.main = async (event, context) => {
         from_openid: openid, from_role: 'user_kefu',
         // P3-73 阶段1(2026-12-22): 客服会话仅用户一方可读(客服侧走云函数, 不受规则约束)
         participants: [openid],
+        // P3-73 阶段1'(2026-12-22): 标量双字段(客服会话仅用户自见, p0/p1 同为 openid)
+        p0: openid,
+        p1: openid,
         type: 'text', text, template_id: '',
         created_at: now, updated_at: now, is_deleted: false
       };
