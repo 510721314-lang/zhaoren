@@ -42,12 +42,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await mp.reLaunch('/pages-v2/index/index');
     await sleep(3000);
 
-    // get() 读权限对照
+    // get() 读权限对照（v3：自定义规则引用 doc.participants → 查询必须自带 participants 过滤，否则 fail-closed 拒绝）
     const getRes = await mp.evaluate(async ({ orderId }) => {
       try {
+        const me = (wx.getStorageSync('userInfo') || {}).openid;
+        if (!me) return { ok: false, err: 'no openid in storage' };
         const db = wx.cloud.database();
-        const r = await db.collection('im_message').where({ order_id: orderId, is_deleted: false }).limit(5).get();
-        return { ok: true, docs: (r.data || []).length, texts: (r.data || []).map((d) => d.text) };
+        const _ = db.command;
+        // 官方示例（协作文档/群聊系统）：in doc.<数组> 规则的查询必须用 _.in(['{openid}'])
+        const r = await db.collection('im_message').where({ order_id: orderId, is_deleted: false, participants: _.in(['{openid}']) }).limit(5).get();
+        return { ok: true, me, docs: (r.data || []).length, texts: (r.data || []).map((d) => d.text) };
       } catch (e) { return { ok: false, err: (e && (e.errMsg || e.message)) || String(e) }; }
     }, { orderId: ORDER_ID });
     result.getProbe = getRes;
@@ -57,13 +61,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const setupRes = await mp.evaluate(({ orderId }) => {
       try {
         const db = wx.cloud.database();
+        const _ = db.command;
+        const me = (wx.getStorageSync('userInfo') || {}).openid;
+        if (!me) return { ok: false, err: 'no openid in storage' };
+        wx.__pocMe = me;
         const t0 = Date.now();
         wx.__pocEvents = [];
         wx.__pocWatchError = null;
         wx.__pocInitDone = false;
         wx.__pocInitResult = null;
         const watcher = db.collection('im_message')
-          .where({ order_id: orderId, is_deleted: false })
+          .where({ order_id: orderId, is_deleted: false, participants: _.in(['{openid}']) })
           .orderBy('created_at', 'desc').limit(50)
           .watch({
             onChange: (snap) => {

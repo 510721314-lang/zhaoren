@@ -22,13 +22,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const setupRes = await mp.evaluate(({ orderId }) => {
       try {
         const db = wx.cloud.database();
+        const _ = db.command;
+        const me = (wx.getStorageSync('userInfo') || {}).openid;
+        if (!me) return { ok: false, err: 'no openid in storage' };
         const t0 = Date.now();
         wx.__pocEvents = [];
         wx.__pocWatchError = null;
         wx.__pocInitDone = false;
         wx.__pocInitResult = null;
         const watcher = db.collection('im_message')
-          .where({ order_id: orderId, is_deleted: false })
+          .where({ order_id: orderId, is_deleted: false, participants: _.in(['{openid}']) })
           .orderBy('created_at', 'desc').limit(50)
           .watch({
             onChange: (snap) => {
