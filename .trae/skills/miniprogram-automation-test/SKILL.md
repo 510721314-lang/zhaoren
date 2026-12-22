@@ -95,6 +95,7 @@ await mp.disconnect();
 | `page.setData({k:v})` | `await page.setData({k:v})` | 异步 |
 | `page.waitFor(selector)` | `await page.waitFor('.toast', 5000)` | 第二个参数是超时 ms |
 | 导航 | `miniProgram.reLaunch('/pages/x/x')` | 不要用 `navigateTo` 测 tabBar 页 |
+| 页面实例内部字段诊断 | `await mp.evaluate(() => { const p = getCurrentPages().slice(-1)[0]; return { watch: !!p.__watchActive, watcher: !!p.__msgWatcher, convId: p.__convId } })` | 排查 watch/轮询是否挂载时直接读页面实例字段（2026-12-22 P3-73 实证），比截图猜更快 |
 
 完整 API 见 `node_modules/miniprogram-automator/out/MiniProgram.d.ts` 和 `Page.d.ts`。
 
