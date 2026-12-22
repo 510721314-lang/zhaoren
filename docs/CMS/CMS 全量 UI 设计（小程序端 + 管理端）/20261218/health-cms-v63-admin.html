@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>9:30 健康大使 · 运营后台设计稿 v6.2（v6.4 改造）</title>
+<title>9:30 健康大使 · 运营后台设计稿 v6.3（对齐手册 v6.3 第 1B/35 章）</title>
 <style>
   :root{
     --bg:#F2F4F3; --card:#FFFFFF; --ink:#18221D; --ink-2:#3B4842; --muted:#6F7C75; --faint:#9AA59F;
@@ -15,7 +15,7 @@
     --rose:#DB2777; --rose-weak:#FCE9F2;
     --red:#C23B3B; --red-weak:#FBEEEE;
     --gold:#C98A2E;
-    /* v6.4 四格骨架：与 reader / overview 共用 */
+    /* v6.3 四格骨架：与 reader / overview 共用 */
     --q-xue:#0B6B4F; --q-xue-weak:#E8F3EC;
     --q-xing:#A33B2F; --q-xing-weak:#F7E7E4;
     --q-he:#B08A3E; --q-he-weak:#F7F1E6;
@@ -65,7 +65,7 @@
 
   .main{flex:1;min-width:0;padding:22px 26px 50px;max-width:1560px}
   .crumb{font-size:11px;color:var(--faint);margin-bottom:5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-  /* ===== v6.4 四格骨架 + 三色版标 ===== */
+  /* ===== v6.3 四格骨架 + 三色版标 ===== */
   .qdot{width:7px;height:7px;border-radius:50%;flex:none;background:#9AA39C;display:inline-block}
   .qdot.q-xue{background:var(--q-xue)} .qdot.q-xing{background:var(--q-xing)}
   .qdot.q-he{background:var(--q-he)} .qdot.q-yi{background:var(--q-yi)}
@@ -281,10 +281,10 @@
 <header class="topbar">
   <div class="logo">
     <div class="logo-mark">九</div>
-    <div>健康大使 · 运营后台<small>ADMIN-WEB · CMS v6.2 → v6.4</small></div>
+    <div>健康大使 · 运营后台<small>ADMIN-WEB · CMS v6.2 → v6.3</small></div>
   </div>
-  <span class="env">11 组菜单 · 59 视图</span>
-  <span class="env">v6.4 改造：五段 / 五动作 / 四格 / 三色</span>
+  <span class="env">11 组菜单 · 58 视图</span>
+  <span class="env">v6.3 改造：四格 / 三色 / 三级 / 失败态</span>
   <span class="env mock">设计稿 · mock 数据</span>
   <span class="vlegend"><span class="vbadge v05">0.5</span><span class="vbadge v10">1.0</span><span class="vbadge v2">V2</span><span class="vbadge v3">V3</span></span>
   <div class="spacer"></div>
@@ -302,7 +302,7 @@
       <div class="page-actions" id="pgActions"></div>
     </div>
     <div id="view"></div>
-    <footer class="main-ft"><span>9:30 健康大使 · 时间银行 CMS v6.2（v6.4 改造）· 运营后台设计稿（静态）</span><span>依据手册 1 / 8 / 17 / 26 / 27 / 31 / 32 章 · 2026-12-04</span></footer>
+    <footer class="main-ft"><span>9:30 健康大使 · 健康银行 CMS v6.3 · 运营后台设计稿（静态）</span><span>依据手册 1 / 8 / 17 / 26 / 27 / 31 / 32 章 · 2026-12-04</span></footer>
   </main>
 </div>
 
@@ -319,7 +319,6 @@ const GROUPS = [
     ['content-list','资讯列表','▤','286'],
     ['content-edit','编辑与发布','✎',''],
     ['content-review','三级审核台','✓','6'],
-    ['discover-review','发现搜集审核','◈','新'],
     ['content-base','基础数据 / 词表','≡',''],
     ['roles','角色与权限','◆',''],
     ['crawl','采集管理','⇩','试'],
@@ -364,7 +363,7 @@ const GROUPS = [
     ['amb-ranks','榜单与勋章','◈',''],
     ['mobilize','动员资源库','⌘','']
   ]},
-  {label:'时间银行', quad:'he', items:[
+  {label:'时间账', quad:'he', items:[
     ['tb-ledger','账本流水','▤',''],
     ['tb-redeem','兑换目录','⌘',''],
     ['tb-pool','公共池与捐赠','♡',''],
@@ -453,7 +452,7 @@ VIEWS.dash = {
       ${panel('今日告警','按严重度',`
         <div class="timeline">
           <div class="tl amber"><div class="when">14:08 · 社区机审</div><div class="what">人审队列 1 单超 12h，SLA 24h 倒计时</div></div>
-          <div class="tl red"><div class="when">13:42 · 时间银行</div><div class="what">1 笔入账哈希校验待复核，已冻结该笔</div></div>
+          <div class="tl red"><div class="when">13:42 · 时间账</div><div class="what">1 笔入账哈希校验待复核，已冻结该笔</div></div>
           <div class="tl"><div class="when">11:20 · 任务</div><div class="what">同一对用户 7 天第 4 单，转异常抽查</div></div>
         </div>
       `,'<a class="abtn sm" href="#monitor">查看全部</a>')}
@@ -628,7 +627,7 @@ VIEWS.notices = {
         ['AI 报告可查看','健康档案','订阅消息 + 站内信','审核通过后','启用','<button class="abtn xs">编辑</button>'],
         ['报告待审核提醒','健康档案','站内信','生成草稿后','启用','<button class="abtn xs">编辑</button>'],
         ['任务即将开始','健康大使','订阅消息 + 站内信','开始前 2h','启用','<button class="abtn xs">编辑</button>'],
-        ['时间币到账','时间银行','站内信','入账后','启用','<button class="abtn xs">编辑</button>'],
+        ['时间币到账','时间账','站内信','入账后','启用','<button class="abtn xs">编辑</button>'],
         ['社区处罚通知','社区治理','站内信','处罚生效','启用','<button class="abtn xs">编辑</button>']
       ],
       '<span>模板 ID 以后台申请为准</span>'
@@ -640,7 +639,7 @@ VIEWS.notices = {
           ['<span class="mono">MSG-1202-018</span>','王** 等 42 人','AI 报告可查看','订阅 + 站内','42 / 40 / 18',bdg('已送达','green'),'<button class="abtn xs">详情</button>'],
           ['<span class="mono">MSG-1202-017</span>','金水大使圈','任务即将开始','订阅 + 站内','386 / 372 / 164',bdg('已送达','green'),'<button class="abtn xs">详情</button>'],
           ['<span class="mono">MSG-1202-016</span>','赵** 等 6 人','AI 报告可查看','订阅','6 / 4 / 1',bdg('部分失败','amber'),'<button class="abtn xs">降级</button>'],
-          ['<span class="mono">MSG-1202-015</span>','时间银行用户','时间币到账','站内','1,286 / 1,286 / 512',bdg('已送达','green'),'<button class="abtn xs">详情</button>'],
+          ['<span class="mono">MSG-1202-015</span>','时间账用户','时间币到账','站内','1,286 / 1,286 / 512',bdg('已送达','green'),'<button class="abtn xs">详情</button>'],
           ['<span class="mono">MSG-1202-014</span>','处罚对象 3 人','社区处罚通知','站内','3 / 3 / 2',bdg('已送达','green'),'<button class="abtn xs">详情</button>']
         ],
         '<span>失败自动降级站内信</span>'
@@ -782,7 +781,7 @@ VIEWS['content-review'] = {
           <div class="drawer" style="background:#FFF9F5"><h4>上一版本 v2.1</h4><div class="tiny" style="line-height:1.8">午后困倦、注意力涣散、情绪低落，出现两条以上就说明你睡眠不足，应该立刻补觉。</div></div>
         </div>
         <div class="banner mt12"><span class="i">!</span><div>差异高亮：删除了「就说明你睡眠不足」「应该立刻补觉」等指令式表述，改为判断路径。</div></div>
-        <div class="row mt12" style="gap:6px"><span class="bdg green">敏感词 0</span><span class="bdg green">图片 3/3 通过</span><span class="bdg indigo">三件套齐全</span><span class="bdg">关联内容卡 1</span></div>
+        <div class="row mt12" style="gap:6px"><span class="bdg green">敏感词 0</span><span class="bdg green">图片 3/3 通过</span><span class="bdg indigo">三件套齐全</span><span class="bdg">关联陪伴课堂 1</span></div>
       `,'<a class="abtn sm" href="#content-edit">打开编辑器</a>')}
       <div class="stack">
         ${panel('审核检查','逐项确认',`
@@ -888,13 +887,13 @@ VIEWS['content-base'] = {
 VIEWS.roles = {
   title:'角色与权限',
   crumb:'内容中心 / 角色与权限',
-  desc:'内容账号域独立体系：编辑、主编、总编、运营、社区治理、健康管理员、时间银行复核员。权限点按最小授权。',
+  desc:'内容账号域独立体系：编辑、主编、总编、运营、社区治理、健康管理员、时间账复核员。权限点按最小授权。',
   actions: btn('导出矩阵') + btn('新增角色','primary'),
   body: `
     <div class="grid3 mb14">
       <div class="panel"><div class="panel-b"><div class="row between"><b>总编</b>${bdg('sysadmin','red')}</div><div class="tiny muted mt4">全量权限 · 平台否决 · 终审</div><div class="tiny faint mt8">3 人</div></div></div>
       <div class="panel"><div class="panel-b"><div class="row between"><b>主编</b>${bdg('复审','amber')}</div><div class="tiny muted mt4">内容复审 · 举报升级 · 社区处置</div><div class="tiny faint mt8">6 人</div></div></div>
-      <div class="panel"><div class="panel-b"><div class="row between"><b>时间银行复核员</b>${bdg('双人复核','teal')}</div><div class="tiny muted mt4">对账 · 冲正申请 · 只读账本</div><div class="tiny faint mt8">2 人</div></div></div>
+      <div class="panel"><div class="panel-b"><div class="row between"><b>时间账复核员</b>${bdg('双人复核','teal')}</div><div class="tiny muted mt4">对账 · 冲正申请 · 只读账本</div><div class="tiny faint mt8">2 人</div></div></div>
     </div>
     ${panel('权限点矩阵','12 个角色 × 18 个权限点（节选）',table(
       [{t:'权限点'},{t:'总编'},{t:'主编'},{t:'编辑'},{t:'社区治理'},{t:'健康管理员'},{t:'账本复核'}],
@@ -1999,18 +1998,18 @@ VIEWS['health-records'] = {
         <div class="toolbar">
           ${input('','搜索姓名 / openid 后四位（脱敏）','search')}
           ${select(['全部状态','正常','需随访','授权撤回','已清空'])}
-          ${select(['全部关联','大使','时间银行','两者','无'])}
+          ${select(['全部关联','大使','时间账','两者','无'])}
           ${select(['检索用途','随访服务','投诉处理','数据核对'])}
           ${btn('检索','sm primary')}
         </div>
         ${table(
           [{t:'档案'},{t:'基本信息'},{t:'完成度',num:true},{t:'健康标签'},{t:'关联身份'},{t:'上次随访'},{t:'授权'},{t:'操作'}],
           [
-            ['<b>王**</b><div class="sub mono">openid …a91c</div>','42 · 女 · 金水','68%',bdg('气虚质','indigo'),'大使 + 时间银行','11-28',bdg('v1.2 有效','green'),'<button class="abtn xs">查看</button>'],
+            ['<b>王**</b><div class="sub mono">openid …a91c</div>','42 · 女 · 金水','68%',bdg('气虚质','indigo'),'大使 + 时间账','11-28',bdg('v1.2 有效','green'),'<button class="abtn xs">查看</button>'],
             ['<b>李**</b><div class="sub mono">openid …7f2e</div>','62 · 女 · 金水','82%',bdg('痰湿质','teal'),'大使','11-20',bdg('v1.2 有效','green'),'<button class="abtn xs">查看</button>'],
-            ['<b>张**</b><div class="sub mono">openid …3b08</div>','35 · 男 · 中原','54%',bdg('—','gray'),'时间银行','—',bdg('v1.2 有效','green'),'<button class="abtn xs">查看</button>'],
+            ['<b>张**</b><div class="sub mono">openid …3b08</div>','35 · 男 · 中原','54%',bdg('—','gray'),'时间账','—',bdg('v1.2 有效','green'),'<button class="abtn xs">查看</button>'],
             ['<b>赵**</b><div class="sub mono">openid …c5d1</div>','70 · 男 · 二七','91%',bdg('阳虚质','amber'),'无','12-01',bdg('v1.2 有效','green'),'<button class="abtn xs">查看</button>'],
-            ['<b>陈**</b><div class="sub mono">openid …9e44</div>','28 · 女 · 金水','46%',bdg('—','gray'),'时间银行','—',bdg('已撤回','red'),'<button class="abtn xs">查看</button>']
+            ['<b>陈**</b><div class="sub mono">openid …9e44</div>','28 · 女 · 金水','46%',bdg('—','gray'),'时间账','—',bdg('已撤回','red'),'<button class="abtn xs">查看</button>']
           ],
           `<span>共 1,286 条 · 结果已脱敏</span>${pager(129)}`
         )}
@@ -2092,12 +2091,12 @@ VIEWS['health-records'] = {
         <div class="kv"><span class="k">清空数据</span><span class="v">二次确认 + 审计</span></div>
         <div class="row mt10">${btn('申请导出','sm warn')}${btn('查看授权书','sm')}</div>
       `)}
-      ${panel('关联身份','时间银行 / 健康大使',`
+      ${panel('关联身份','时间账 / 健康大使',`
         <div class="kv"><span class="k">大使档案</span><span class="v">AMB-0128 · 金牌 · ${bdg('生效','green')}</span></div>
-        <div class="kv"><span class="k">时间银行账户</span><span class="v">TB-0931 · 可兑 6.0h</span></div>
+        <div class="kv"><span class="k">时间账户</span><span class="v">TB-0931 · 可兑 6.0h</span></div>
         <div class="kv"><span class="k">服务记录</span><span class="v">24 条 · 最近 12-01</span></div>
         <div class="kv"><span class="k">健康数据参与</span><span class="v">${bdg('不进入榜单 / 广告','green')}</span></div>
-        <div class="banner mt8"><span class="i">i</span><div>健康档案与大使 / 时间银行只做身份关联，不把健康数值写入榜单、任务匹配或广告受众。</div></div>
+        <div class="banner mt8"><span class="i">i</span><div>健康档案与大使 / 时间账只做身份关联，不把健康数值写入榜单、任务匹配或广告受众。</div></div>
         <div class="row mt8">${btn('打开大使档案','sm')}${btn('打开时间账户','sm')}</div>
       `)}
     </div>
@@ -2237,8 +2236,8 @@ VIEWS['health-compliance'] = {
 VIEWS['kongdi-content'] = {
   title:'懂康帝 · 7 维内容',
   crumb:'懂康帝 / 7 维内容',
-  desc:'7 维封闭枚举 + 内容卡编辑；三件套校验高亮，版本与争议记录可追溯。缺任一项不得发布。',
-  actions: btn('争议记录') + btn('新建内容卡','primary'),
+  desc:'7 维封闭枚举 + 陪伴课堂编辑；三件套校验高亮，版本与争议记录可追溯。缺任一项不得发布。',
+  actions: btn('争议记录') + btn('新建陪伴课堂','primary'),
   body: `
     <div class="split">
       <div class="stack">
@@ -2248,9 +2247,10 @@ VIEWS['kongdi-content'] = {
               <div class="drawer"><div class="row between"><b style="font-size:12px">${n}</b><span class="bdg indigo">${c}</span></div><div class="tiny faint mono mt4">${k}</div></div>`).join('')}
           </div>
           <div class="banner mt12"><span class="i">i</span><div>7 维不可自由新增，只能新增「主题」；每维每节必须有出处、边界、反例。</div></div>
+          <div class="banner mt8"><span class="i">i</span><div><b>v6.3 课程字段（27.2 / 35.3，仅 kind=course）</b>：courseNo（21 讲序号）/ courseStage（五段：入门·认字→口诀→算式→应用→实习结业）/ section（栏目：lesson·weekly·monthly·internship·graduation）/ credit（学分）/ sWeek·mWeek（周考第 4·8·12·16·20 周、月考第 8·16·21 周）/ colGroup（投放分组）/ companionAction（每讲一个「找人一起做」）；第一讲 courseNo=1 元认知启蒙 freeNoReward=true（不产生时间币、不可打赏）。考核落 health_trainings.type=exam + examType（weekly/monthly/graduation/internship）。<b>审核（35.6）</b>：21 讲基础课与医疗类内容专家复审双审；S 威客（学院教研组）内容由外部专家复审、不能自审；错误内容 24h 下架并公告（SLA 计时入看板）。<b>打赏（1B.8 / 35.5）</b>：二期，上线时新增 tipPlatformRateBp（默认 1000）/ tipSettleDelayDays（默认 7）/ tipCapRule=chars_1yuan / tipMinFen=100 到 ambassador_config，走 platform.config.manage 权限与审计。</div></div>
         `,'<span class="bdg indigo">7 维</span>')}
-        ${panel('内容卡列表','判断力 · 12 张',table(
-          [{t:'内容卡'},{t:'维度'},{t:'三件套'},{t:'状态'},{t:'浏览',num:true},{t:'操作'}],
+        ${panel('陪伴课堂列表','判断力 · 12 张',table(
+          [{t:'陪伴课堂'},{t:'维度'},{t:'三件套'},{t:'状态'},{t:'浏览',num:true},{t:'操作'}],
           [
             ['<div class="ttl">体检报告上的「结节」，先别急着下结论</div><div class="sub">3 分钟 · 2 题</div>','判断力',bdg('齐全','green'),bdg('已发布','green'),'9,842','<button class="abtn xs">编辑</button>'],
             ['<div class="ttl">这一餐几个菜，比「吃得健康」更有用</div><div class="sub">3 分钟 · 2 题</div>','吃',bdg('齐全','green'),bdg('已发布','green'),'6,120','<button class="abtn xs">编辑</button>'],
@@ -2685,10 +2685,10 @@ VIEWS.mobilize = {
   `
 };
 
-/* ---------- 时间银行 ---------- */
+/* ---------- 时间账 ---------- */
 VIEWS['tb-ledger'] = {
-  title:'时间银行 · 账本',
-  crumb:'时间银行 / 账本流水',
+  title:'时间账 · 账本',
+  crumb:'时间账 / 账本流水',
   desc:'流水只读（含哈希链校验结果）、账户总览、对账报告与冲正申请（双人复核）。账本只增不改。',
   actions: btn('导出对账') + btn('发起冲正','warn'),
   body: `
@@ -2752,8 +2752,8 @@ VIEWS['tb-ledger'] = {
 };
 
 VIEWS['tb-redeem'] = {
-  title:'时间银行 · 兑换',
-  crumb:'时间银行 / 兑换目录',
+  title:'时间账 · 兑换',
+  crumb:'时间账 / 兑换目录',
   desc:'兑换目录 CRUD、库存、月度上限与上下架；服务类优先，禁止现金 / 充值 / 代金券。',
   actions: btn('库存盘点') + btn('新增兑换项','primary'),
   body: `
@@ -2797,7 +2797,7 @@ VIEWS['tb-redeem'] = {
 
 VIEWS['tb-pool'] = {
   title:'公共池与捐赠',
-  crumb:'时间银行 / 公共池',
+  crumb:'时间账 / 公共池',
   desc:'公共池余额、捐赠流入与去向公示；递减转捐需有效同意且满 3–5 年。',
   actions: btn('导出公示'),
   body: `
@@ -2840,7 +2840,7 @@ VIEWS['tb-pool'] = {
 
 VIEWS['tb-recon'] = {
   title:'日终对账与冲正',
-  crumb:'时间银行 / 日终对账',
+  crumb:'时间账 / 日终对账',
   desc:'每日 02:00 对账：账户余额 = 流水汇总、借贷成对、哈希连续。差异必须为 0；冲正双人复核。',
   actions: btn('重新对账','primary') + btn('导出报告'),
   body: `
@@ -3497,7 +3497,7 @@ VIEWS['acct-overview'] = {
       ${panel('能力账','健康学历 / 认证 / 标签',`
         <div class="kv"><span class="k">记什么</span><span class="v">学历级别、训练完成、讲师 / 陪诊认证</span></div>
         <div class="kv"><span class="k">唯一写入口</span><span class="v mono">api-kongdi / api-ambassador</span></div>
-        <div class="kv"><span class="k">谁能读</span><span class="v">本人；运营脱敏；时间银行只读 tier</span></div>
+        <div class="kv"><span class="k">谁能读</span><span class="v">本人；运营脱敏；时间账只读 tier</span></div>
         <div class="kv"><span class="k">硬禁止</span><span class="v">不得兑换时间币 / 现金；不得手工改级</span></div>
       `,'<span class="bdg green">能力账</span>')}
       ${panel('时间账','分钟 / 可兑 / 已捐 / 锁定',`
@@ -3515,7 +3515,7 @@ VIEWS['acct-overview'] = {
     </div>
     <div class="grid2" style="margin-top:14px">
       ${panel('跨账只读的三条允许路径','白名单',`
-        <div class="kv"><span class="k">① 时间银行读能力账</span><span class="v">ambassador_profiles.tier → tierFactor</span></div>
+        <div class="kv"><span class="k">① 时间账读能力账</span><span class="v">ambassador_profiles.tier → tierFactor</span></div>
         <div class="kv"><span class="k">② 懂康帝读数据账</span><span class="v">体质主类型标签做排序加权（不读数值）</span></div>
         <div class="kv"><span class="k">③ 佣金结算读业务单</span><span class="v">service_records.billingMode=cash 计提</span></div>
         <div class="banner" style="margin-top:8px"><span class="i">i</span><div>除上述三条外，任何跨账读写都必须走对方域接口并留 refType / refId。</div></div>
@@ -3566,7 +3566,7 @@ VIEWS['acct-capability'] = {
           <div class="kv"><span class="k">训练 / 考核</span><span class="v mono">api-kongdi</span></div>
           <div class="kv"><span class="k">认证</span><span class="v mono">api-ambassador</span></div>
           <div class="kv"><span class="k">后台本页</span><span class="v">只读</span></div>
-          <div class="kv"><span class="k">时间银行读取</span><span class="v">仅 tier 算系数</span></div>
+          <div class="kv"><span class="k">时间账读取</span><span class="v">仅 tier 算系数</span></div>
           <div class="kv"><span class="k">兑换时间币 / 现金</span><span class="v">禁止</span></div>
           <div class="banner" style="margin-top:8px"><span class="i">!</span><div>如发现级别异常，走认证复核或技术工单，不得直接改库。</div></div>
         `,'<span class="bdg green">只读</span>')}
@@ -3640,7 +3640,7 @@ VIEWS['acct-data'] = {
 /* ---------- 递减转捐（v6.2 新增，手册 1.7 / 27.4 / 34.5.3） ---------- */
 VIEWS['tb-decline'] = {
   title:'递减转捐运营确认',
-  crumb:'时间银行 / 递减转捐',
+  crumb:'时间账 / 递减转捐',
   desc:'3–5 年窗口（declineStartAfterYears 默认 5，可配 3–5）且必须本人同意；未同意或未满窗口一律不执行。转入前 30 天提醒，撤回即时生效。',
   actions: btn('导出同意清单') + btn('到期提醒设置','primary'),
   body: `
@@ -3700,69 +3700,6 @@ VIEWS['tb-decline'] = {
   `
 };
 
-/* ---------- 发现搜集审核（v6.4 新增，承接用户端 A6） ---------- */
-VIEWS['discover-review'] = {
-  title:'发现搜集审核',
-  crumb:'内容中心 / 发现搜集审核',
-  badgeCls:'v05', badgeText:'0.5 · 已可开发',
-  desc:'承接 C 端 A6 提交：好文 / 榜样 / 秘笈统一进待审。必须核验署名授权、来源出处与边界/反例；通过后只成为内容卡候选，不直接发布。',
-  actions: btn('导出待审清单') + btn('批量通过','primary'),
-  body: `
-    ${banner('发现搜集是 0.5 的<strong>推荐与授权</strong>入口，不是发布入口：未署名授权、缺来源、含诊疗承诺的提交一律驳回；通过后进入内容卡候选池，由编辑补齐三件套再走三级审核。','amber','!')}
-    <div style="margin-top:12px">${kpis([
-      {k:'待审',v:'8',unit:'条',d:'今日新增 5',tone:'amber'},
-      {k:'已采纳',v:'23',unit:'条',d:'转为内容卡候选',tone:'accent'},
-      {k:'已驳回',v:'3',unit:'条',d:'缺授权 / 缺出处',tone:'red'},
-      {k:'平均处理',v:'1.4',unit:'h',d:'SLA ≤ 24h'}
-    ])}</div>
-    <div class="split" style="margin-top:14px">
-      ${panel('待审队列','8 条',table(
-        [{t:'编号'},{t:'类型'},{t:'标题 / 对象'},{t:'推荐人'},{t:'署名授权'},{t:'状态'},{t:'操作'}],
-        [
-          ['DS-0041',bdg('好文','indigo'),'我妈用 21 天把晚饭提前了 1 小时','王**',bdg('已授权','green'),bdg('待审','amber'),'<button class="abtn xs">审核</button>'],
-          ['DS-0040',bdg('榜样','teal'),'张叔的晨走法：每天 40 分钟','李**',bdg('已授权','green'),bdg('待审','amber'),'<button class="abtn xs">审核</button>'],
-          ['DS-0039',bdg('秘笈','gray'),'三天断食排毒法','赵**',bdg('缺失','red'),bdg('待审','amber'),'<button class="abtn xs">审核</button>'],
-          ['DS-0038',bdg('好文','indigo'),'社区食堂的低盐菜单','陈**',bdg('已授权','green'),bdg('已采纳','green'),'<button class="abtn xs">查看</button>'],
-          ['DS-0037',bdg('榜样','teal'),'刘阿姨的降压记录本','周**',bdg('已撤回','gray'),bdg('已驳回','red'),'<button class="abtn xs">查看</button>']
-        ],
-        '<span>按提交时间倒序 · 授权可撤回</span>'
-      ))}
-      <div class="stack">
-        ${panel('审核详情','DS-0041',`
-          <div class="kv"><span class="k">类型</span><span class="v">好文 · 公众号链接</span></div>
-          <div class="kv"><span class="k">推荐人</span><span class="v">王**（脱敏）</span></div>
-          <div class="kv"><span class="k">署名授权</span><span class="v">已获本人同意 · 可撤回</span></div>
-          <div class="kv"><span class="k">来源</span><span class="v">可访问 · 有作者署名</span></div>
-          <div class="kv"><span class="k">边界 / 反例</span><span class="v">缺反例，需编辑补充</span></div>
-          <div class="row" style="margin-top:8px">${btn('驳回','sm')}${btn('通过为候选','sm primary')}</div>
-        `,'<span class="bdg amber">待审</span>')}
-        ${panel('通过后去向','不直接发布',`
-          <div class="kv"><span class="k">1</span><span class="v">进入内容卡候选池</span></div>
-          <div class="kv"><span class="k">2</span><span class="v">编辑补齐出处 / 边界 / 反例</span></div>
-          <div class="kv"><span class="k">3</span><span class="v">走三级审核台发布</span></div>
-          <div class="kv"><span class="k">4</span><span class="v">署名保留到区 · 不展示联系方式</span></div>
-        `,'<span class="bdg green">0.5 轻量</span>')}
-      </div>
-    </div>
-    <div class="grid2" style="margin-top:14px">
-      ${panel('审核四查','缺一驳回',timeline([
-        {when:'授权',what:'署名授权是否有效、是否可撤回'},
-        {when:'来源',what:'能否追溯到作者 / 原始出处'},
-        {when:'合规',what:'不含诊疗承诺、疗效宣称、联系方式'},
-        {when:'可用',what:'是否有可提炼的判断点与边界'}
-      ]),'<span class="bdg amber">人工复核</span>')}
-      ${panel('动作顺序','传播 → 发现搜集 → 陪学',`
-        <div class="kv"><span class="k">01 传播</span><span class="v">A3 / A4 / A5</span></div>
-        <div class="kv"><span class="k">02 发现搜集</span><span class="v">A6 · 本视图</span></div>
-        <div class="kv"><span class="k">03 陪学</span><span class="v">A3 / D1 / D2 / D3</span></div>
-        <div class="kv"><span class="k">04 陪考</span><span class="v">D3 / D5</span></div>
-        <div class="kv"><span class="k">05 陪训</span><span class="v">B1–B4</span></div>
-        <div class="banner" style="margin-top:8px"><span class="i">i</span><div>陪聊 / 陪游 / 陪诊不在本期，放第二层与 V3。</div></div>
-      `,'<span class="bdg green">固定顺序</span>')}
-    </div>
-  `
-};
-
 /*__VIEWS__*/
 
 /* ================= 渲染 ================= */
@@ -3771,7 +3708,7 @@ GROUPS.forEach(g => g.items.forEach(([id]) => { VIEW_QUAD[id] = g.quad; }));
 const QUAD_LABEL = {xue:'学（知）', xing:'行（练）', he:'合（能力＋时间＋数据）', yi:'一（产品工具）'};
 (function buildNav(){
   const sb = document.getElementById('sidebar');
-  sb.innerHTML = `<div class="side-head">运营工作台<span class="pill">v6.4</span></div>` + GROUPS.map(g=>`
+  sb.innerHTML = `<div class="side-head">运营工作台<span class="pill">v6.3</span></div>` + GROUPS.map(g=>`
     <nav class="snav"><div class="gl"><span class="qdot q-${g.quad}"></span>${g.label}</div>${g.items.map(([id,label,ic,cnt])=>`
       <a href="#${id}" data-view="${id}"><span class="ic">${ic}</span>${label}${cnt?`<span class="cnt">${cnt}</span>`:''}</a>`).join('')}</nav>`).join('');
 })();
@@ -3784,8 +3721,8 @@ function render(id){
   document.getElementById('pgActions').innerHTML=v.actions||'';
   document.getElementById('view').innerHTML=v.body;
   const q = VIEW_QUAD[id] || 'yi';
-  document.getElementById('pgBadge').className = 'vbadge ' + (v.badgeCls || 'v10');
-  document.getElementById('pgBadge').textContent = v.badgeText || '1.0 · 本期做';
+  document.getElementById('pgBadge').className = 'vbadge v10';
+  document.getElementById('pgBadge').textContent = '1.0 · 本期做';
   document.getElementById('crumb').innerHTML = `<span class="muted">运营后台</span><span>/</span><span class="qchip q-${q}"><span class="qdot"></span>${QUAD_LABEL[q]}</span><span>/</span><span>${v.crumb||v.title}</span>`;
   document.querySelectorAll('.snav a').forEach(a=>a.classList.toggle('on',a.dataset.view===id));
   window.scrollTo({top:0,behavior:'instant'});

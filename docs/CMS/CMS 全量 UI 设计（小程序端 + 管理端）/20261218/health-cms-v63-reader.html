@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>9:30 健康大使 · 小程序用户端设计稿 v6.2（v6.3 改造）</title>
+<title>9:30 健康大使 · 小程序用户端设计稿 v6.3（对齐手册 v6.3 第 1B/35 章）</title>
 <style>
   :root{
     --paper:#F4F1E9; --paper-2:#EDE9DE; --ink:#14211B; --ink-2:#314039;
@@ -400,7 +400,7 @@
   <div class="topbar-in">
     <div class="brand">
       <div class="brand-mark">九</div>
-      <div>健康大使 · 时间银行<small>READER APP · v6.2 → v6.3</small></div>
+      <div>健康大使 · 健康银行<small>READER APP · v6.3</small></div>
     </div>
     <nav class="links">
       <a href="#s0">资讯</a>
@@ -424,14 +424,14 @@
     <div>
       <div class="eyebrow">MINI PROGRAM · USER EXPERIENCE</div>
       <h1>先学一条，<br>再陪一个人，<em>把时间记下来</em>。</h1>
-      <p>用户端设计覆盖 0.5 发稿版五页、1.0 闭环十三页与 V2 七个扩展页：资讯与搜索、社区 UGC、懂康帝、健康档案、健康大使、时间银行、设置与合规。v6.2 增量补齐三本账（能力 / 时间 / 数据）、大使双方互评、微信实名、递减与继承、分佣收益与陪诊 V3 口径。<b>v6.3 改造</b>按四格骨架（学 / 行 / 合 / 一）给每屏加归属面包屑，并用 0.5 / 1.0 / V2 / V3 三色版标覆盖 56 屏；E1–E13 整段灰标 V3。首页严格采用「学一条 / 陪一个人 / 记一次账」一屏三段流，不放六宫格、不放商城、不放资讯瀑布流。</p>
+      <p>用户端设计覆盖 0.5 发稿版五页、1.0 闭环十三页与 V2 七个扩展页：资讯与搜索、社区 UGC、懂康帝、健康档案、健康大使、时间账、设置与合规。v6.2 增量补齐三本账（能力 / 时间 / 数据）、大使双方互评、微信实名、递减与继承、分佣收益与陪诊 V3 口径。<b>v6.3 改造</b>按四格骨架（学 / 行 / 合 / 一）给每屏加归属面包屑，并用 0.5 / 1.0 / V2 / V3 三色版标覆盖 56 屏；E1–E13 整段灰标 V3。首页严格采用「学一条 / 陪一个人 / 记一次账」一屏三段流，不放六宫格、不放商城、不放资讯瀑布流。<b>v6.3 口径（1B / 35 章）</b>：课程栏目统一命名「陪伴课堂」（五栏目：一课 / 周考 / 月考 / 实习 / 结业，21 讲主线五段递进）；首页文案「今日一课」；第一讲元认知启蒙免费、不打赏（freeNoReward）；「时间银行」合称改「健康银行」（时间账为其一账）；考核（周考/月考/结业）为 V2「训练与考核」页功能，V1 只做今日一课 + 一测。</p>
     </div>
     <aside class="legend">
       <h4>阅读说明</h4>
       <div class="lg"><span class="sw" style="background:#07C160"></span>社区 / 大使 / 交易主色</div>
       <div class="lg"><span class="sw" style="background:#1D4ED8"></span>懂康帝 · 判断力</div>
       <div class="lg"><span class="sw" style="background:#0EA5A4"></span>健康档案 · 仅自己可见</div>
-      <div class="lg"><span class="sw" style="background:#B45309"></span>时间银行 · 存入/兑换/捐赠</div>
+      <div class="lg"><span class="sw" style="background:#B45309"></span>时间账 · 存入/兑换/捐赠</div>
       <div class="note">每块画板点击可放大查看。页面内容为示例数据，用于评审信息架构、视觉与关键交互，不代表真实接口返回。</div>
       <div class="vlegend">
         <span class="vl"><span class="vb v05">0.5</span>已可开发 · 实心绿角标</span>
@@ -452,7 +452,7 @@
 </main>
 
 <footer>
-  <div><b>9:30 健康大使 · 时间银行 CMS v6.2</b> · 用户端设计稿（静态）</div>
+  <div><b>9:30 健康大使 · 健康银行 CMS v6.3</b> · 用户端设计稿（静态）</div>
   <div>依据手册 1.7 / 26.4 / 27.8 / 29.6 / 31 / 32.4 / 32.5 · v6.3 改造 · 2026-12-04</div>
 </footer>
 
@@ -656,14 +656,14 @@ SECTIONS.push({
 /* ================= A · 0.5 发稿版 ================= */
 SECTIONS.push({
   id:'sA', no:'A · 0.5 发稿版', title:'先证明内容能自己传出去',
-  desc:'五页面：登录授权、首页三段流、内容卡、发稿器、公开分享页。0.5 不做时间币、任务、评价、账户与兑换（34.2.2）。',
+  desc:'五页面：登录授权、首页三段流、陪伴课堂、发稿器、公开分享页。0.5 不做时间币、任务、评价、账户与兑换（34.2.2）。',
   theme:'green',
   screens:[
     {id:'A1',title:'登录 / 授权与身份',ver:'0.5',desc:'微信授权、隐私勾选、身份选择；保留「仅使用工具不建档」出口',navDark:true,nav:'',body:`
       <div class="hero-green" style="margin:-44px -14px 0;padding:58px 20px 26px;border-radius:0 0 26px 26px">
         <div class="row"><span class="logo-mini" style="width:34px;height:34px;font-size:15px;background:rgba(255,255,255,.18)">九</span><span class="tiny" style="opacity:.8">9:30 健康大使</span></div>
         <div class="serif" style="font-size:28px;line-height:1.3;margin-top:18px">先学一条，<br>再陪一个人。</div>
-        <div class="tiny mt8" style="opacity:.8;line-height:1.7">健康判断力 · 陪伴时间银行<br>不诊疗、不卖药、不替代专业医疗建议</div>
+        <div class="tiny mt8" style="opacity:.8;line-height:1.7">健康判断力 · 健康银行<br>不诊疗、不卖药、不替代专业医疗建议</div>
       </div>
       <div class="card mt16">
         <div class="row"><span class="avatar">微</span><div class="grow"><b style="font-size:13px">微信一键登录</b><div class="tiny muted mt3">仅获取昵称与头像，用于署名与身份展示</div></div><span class="btn sm primary">授权</span></div>
@@ -684,7 +684,7 @@ SECTIONS.push({
 
       <div class="sect-title"><b><span class="band q-xue"></span>① 学一条</b><span>3 分钟 · 2 题</span></div>
       <div class="card" style="border-color:#DCE3FB;background:linear-gradient(150deg,#F5F7FF,#EEF2FF)">
-        <div class="row between"><span class="pill indigo">判断力 · 元知识</span><span class="tiny" style="color:#1D4ED8">今日一条</span></div>
+        <div class="row between"><span class="pill indigo">判断力 · 元知识</span><span class="tiny" style="color:#1D4ED8">今日一课</span></div>
         <div class="serif" style="font-size:16px;line-height:1.45;margin-top:7px">体检报告上的「结节」，<br>先别急着下结论</div>
         <div class="tiny muted mt5" style="line-height:1.6">看边界、看复查节奏，而不是只看一个词。</div>
         <div class="row between mt10"><span class="row"><span class="progress" style="width:88px"><i style="width:0;background:#1D4ED8"></i></span><span class="tiny faint">0/2 题</span></span><span class="btn xs" style="background:#1D4ED8;color:#fff;border-color:#1D4ED8">开始 · 3 分钟</span></div>
@@ -695,7 +695,7 @@ SECTIONS.push({
       <div class="mt8">${missionCard('陪练','陪李阿姨小区快走 1 小时','明天 09:30 · 金水区 · 1.2km','144 分钟','认证大使')}</div>
       <div class="card mt8" style="border-style:dashed;background:#FBF9F3"><div class="row between"><span class="pill red">陪诊</span><span class="tiny faint">V3 专业版开放</span></div><div class="ttl" style="font-size:12.5px;font-weight:650;margin-top:5px">持证陪诊 · 需资质与平台投保</div><div class="tiny muted mt3">V1 / V2 暂不开放；V3 开放后可预约提醒。</div><div class="row between mt8"><span class="tiny faint">不提供诊疗 / 用药决定 / 代付</span><span class="btn xs soft">了解 V3 →</span></div></div>
 
-      <div class="sect-title"><b><span class="band q-he"></span>③ 记一次账</b><span>时间银行</span></div>
+      <div class="sect-title"><b><span class="band q-he"></span>③ 记一次账</b><span>时间账</span></div>
       <div class="card" style="background:linear-gradient(150deg,#FFF8EC,#FBF0DF);border-color:#EFD9B8">
         <div class="row between"><span class="pill amber">我的时间</span><span class="tiny" style="color:#B45309">去账户 →</span></div>
         <div class="row mt8" style="align-items:flex-end;gap:3px"><span class="serif" style="font-size:30px;line-height:1;color:#8A3E07">12.5</span><span class="tiny" style="color:#B45309;padding-bottom:3px">小时 · 已存</span></div>
@@ -704,7 +704,7 @@ SECTIONS.push({
       </div>
       <div class="tiny faint center mt12" style="text-align:center">今日已完成 1/3 · 明天继续</div>
     `},
-    {id:'A3',title:'内容卡详情 · 三件套 + 一测',ver:'0.5',desc:'判断问题 → 要点 → 出处/边界/反例 → 测 2 题；固定免责条',nav:nav('',{right:`<span class="ico">${I.share}</span><span class="ico">${I.book}</span>`}),body:`
+    {id:'A3',title:'陪伴课堂详情 · 三件套 + 一测',ver:'0.5',desc:'判断问题 → 要点 → 出处/边界/反例 → 测 2 题；固定免责条',nav:nav('',{right:`<span class="ico">${I.share}</span><span class="ico">${I.book}</span>`}),body:`
       <div class="row"><span class="pill indigo">懂康帝 · 判断力</span><span class="tiny faint">元知识卡 · 3 分钟</span></div>
       <div class="serif" style="font-size:22px;line-height:1.38;margin-top:8px">体检报告上的「结节」，先别急着下结论</div>
       <div class="row mt8"><span class="avatar sm indigo">林</span><span class="tiny muted">林知远 · 认证讲师</span><span class="pill indigo">按 v2 元知识标准审核</span></div>
@@ -728,7 +728,7 @@ SECTIONS.push({
       ${disclaimer('本卡为健康判断力训练内容，不构成诊断或治疗建议。')}
     `},
     {id:'A4',title:'发稿器 · 选卡 → 写一句 → 配图 → 发',ver:'0.5',desc:'传播型内容：一张卡 + 一句话，1 分钟发成；署名到区',nav:nav('发一条',{right:'草稿'}),body:`
-      <div class="tiny muted mb6">已选内容卡</div>
+      <div class="tiny muted mb6">已选陪伴课堂</div>
       <div class="card" style="border-color:#DCE3FB;background:#F7F9FF">
         <div class="row"><span class="thumb cv-3" style="width:42px;height:42px"></span><div class="grow"><b style="font-size:12px">体检报告上的「结节」，先别急着下结论</b><div class="tiny muted mt3">懂康帝 · 判断力 · 出处/边界/反例齐全</div></div><span class="tiny" style="color:#1D4ED8">更换</span></div>
       </div>
@@ -758,7 +758,7 @@ SECTIONS.push({
         <div style="font-size:12.5px;line-height:1.75;margin-top:4px">我妈体检也写了结节。先把「大小、边界、复查节奏」看明白，比只看两个字有用。</div>
       </div>
       <div class="cover cv-3 mt10" style="height:106px"><span class="cv-txt">判断力，不是背结论</span></div>
-      <div class="sect-title"><b>内容卡全文</b><span>3 分钟</span></div>
+      <div class="sect-title"><b>陪伴课堂全文</b><span>3 分钟</span></div>
       <p style="font-size:12px;line-height:1.85;color:#314039">报告写「结节」时，真正需要知道的是大小、形态、边界、血流与随访节奏，而不是某一个吓人的词。</p>
       <div class="card flat mt8" style="background:#F7F8FA"><div class="tiny" style="font-weight:700">出处</div><div class="tiny muted mt3">《中国甲状腺结节超声评估指南》2023 · 第 3.2 节</div></div>
       <div class="card flat mt6" style="background:#EFF6FF;border-color:#D8E5FA"><div class="tiny" style="color:#1D4ED8;font-weight:700">边界</div><div class="tiny mt3" style="color:#3D5683">不适用于已确诊肿瘤的随访决策；不替代医生面诊。</div></div>
@@ -970,7 +970,7 @@ SECTIONS.push({
         <div class="item between"><span class="row"><span class="faint">◆</span><span style="font-size:12.5px">认证与等级</span></span><span class="tiny faint">›</span></div>
         <div class="item between" style="border-bottom:0"><span class="row"><span class="faint">⚙</span><span style="font-size:12.5px">设置与合规</span></span><span class="tiny faint">›</span></div>
       </div>
-      <div class="tiny faint center mt12" style="text-align:center">9:30 健康大使 · 时间银行 v1.0</div>
+      <div class="tiny faint center mt12" style="text-align:center">9:30 健康大使 · 健康银行 v1.0</div>
     `},
     {id:'B6',title:'我的 · 个人主页（第二 Tab）',desc:'发布 / 获赞双 Tab；封面、简介与作品九宫格',nav:nav('个人主页',{right:`<span class="ico">${I.share}</span>`}),body:`
       <div class="cover cv-6" style="height:96px;border-radius:0 0 12px 12px"></div>
@@ -993,7 +993,7 @@ SECTIONS.push({
 });
 
 SECTIONS.push({
-  id:'sB5', no:'B5 · 时间银行', title:'账户、兑换与亲属代兑',
+  id:'sB5', no:'B5 · 时间账', title:'账户、兑换与亲属代兑',
   desc:'账户四条余额、三类流水、服务优先兑换目录、兑换单与亲属代兑确认；金额一律以分钟为原子单位。',
   theme:'amber',
   screens:[
@@ -1013,7 +1013,7 @@ SECTIONS.push({
       <div class="seg mt12"><span class="on">全部</span><span>存入</span><span>兑换</span><span>捐赠</span></div>
       <div class="card mt10" style="padding:2px 12px">
         <div class="item between" style="align-items:flex-start"><div class="grow"><div class="tiny" style="font-weight:650">陪伴入账 · 陪李阿姨快走</div><div class="tiny faint mt3">2026-12-01 10:42 · 服务记录 SR-0931</div><div class="tiny faint mt2">配对分录 0x3c…91 · 一半捐拆分</div></div><div style="text-align:right"><div class="tiny" style="color:#059669;font-weight:700">+2.4h</div><div class="tiny faint">可兑 +1.2</div></div></div>
-        <div class="item between" style="align-items:flex-start"><div class="grow"><div class="tiny" style="font-weight:650">传播入账 · 转一条内容卡</div><div class="tiny faint mt3">2026-12-01 09:12 · 分享页 PV 86</div></div><div style="text-align:right"><div class="tiny" style="color:#059669;font-weight:700">+0.5h</div><div class="tiny faint">全额可兑</div></div></div>
+        <div class="item between" style="align-items:flex-start"><div class="grow"><div class="tiny" style="font-weight:650">传播入账 · 转一条陪伴课堂</div><div class="tiny faint mt3">2026-12-01 09:12 · 分享页 PV 86</div></div><div style="text-align:right"><div class="tiny" style="color:#059669;font-weight:700">+0.5h</div><div class="tiny faint">全额可兑</div></div></div>
         <div class="item between" style="align-items:flex-start"><div class="grow"><div class="tiny" style="font-weight:650">兑换 · 陪母亲聊 1 小时</div><div class="tiny faint mt3">2026-11-28 16:20 · 兑换单 RD-0271</div><div class="tiny faint mt2">为亲属兑换 · 服务中</div></div><div style="text-align:right"><div class="tiny" style="color:#1D4ED8;font-weight:700">−1.0h</div><div class="tiny faint">可兑 −1.0</div></div></div>
         <div class="item between" style="align-items:flex-start;border-bottom:0"><div class="grow"><div class="tiny" style="font-weight:650">捐赠 · 公共池</div><div class="tiny faint mt3">2026-11-20 20:05 · 捐赠单 DN-0088</div></div><div style="text-align:right"><div class="tiny" style="color:#DB2777;font-weight:700">−0.5h</div><div class="tiny faint">已捐 +0.5</div></div></div>
       </div>
@@ -1088,7 +1088,7 @@ SECTIONS.push({
       </div>
       <div class="sect-title"><b>通知与展示</b><span></span></div>
       <div class="card" style="padding:2px 12px">
-        <div class="item between"><span class="row"><span class="faint">${I.bell}</span><span style="font-size:12.5px">消息通知</span></span><span class="tiny faint">互动 / 系统 / 时间银行 ›</span></div>
+        <div class="item between"><span class="row"><span class="faint">${I.bell}</span><span style="font-size:12.5px">消息通知</span></span><span class="tiny faint">互动 / 系统 / 时间账 ›</span></div>
         <div class="item between" style="border-bottom:0"><span class="row"><span class="faint">⌖</span><span style="font-size:12.5px">是否展示距离</span></span><span class="tiny faint">已开启 ›</span></div>
       </div>
       <div class="card mt10" style="padding:2px 12px">
@@ -1117,7 +1117,7 @@ SECTIONS.push({
       </div>
       <div class="card mt8">
         <div class="row"><span class="avatar sm">李</span><div class="grow"><div class="tiny" style="font-weight:650">李阿姨 <span class="pill green">认证大使</span></div><div class="tiny faint">金水邻里 · 12 分钟前</div></div><span class="tiny faint">···</span></div>
-        <div style="font-size:12.5px;line-height:1.7;margin-top:7px">今天跟着内容卡练了「看边界」，把体检报告里的三个指标抄下来，准备下次复查问医生。</div>
+        <div style="font-size:12.5px;line-height:1.7;margin-top:7px">今天跟着陪伴课堂练了「看边界」，把体检报告里的三个指标抄下来，准备下次复查问医生。</div>
         <div class="row mt8" style="gap:5px"><div class="cover cv-5" style="width:78px;height:78px"></div><div class="cover cv-2" style="width:78px;height:78px"></div><div class="cover cv-1" style="width:78px;height:78px"></div></div>
         <div class="row between mt8"><span class="row"><span class="tiny faint">♡ 24</span><span class="tiny faint">◌ 6</span><span class="tiny faint">↗ 3</span></span><span class="pill"># 判断力</span></div>
       </div>
@@ -1158,7 +1158,7 @@ SECTIONS.push({
     `},
     {id:'C3',title:'帖子详情 · 图文 / 投票 / 评论',desc:'九宫格预览、投票组件、两级评论与举报入口',nav:nav('帖子',{right:`<span class="ico">···</span>`}),body:`
       <div class="row"><span class="avatar sm">李</span><div class="grow"><div class="tiny" style="font-weight:650">李阿姨 <span class="pill green">认证大使</span></div><div class="tiny faint">金水邻里 · 12 分钟前</div></div><span class="tiny faint">关注</span></div>
-      <div style="font-size:13px;line-height:1.8;margin-top:9px">今天跟着内容卡练了「看边界」，把体检报告里的三个指标抄下来，准备下次复查问医生。也想听听大家怎么记录。</div>
+      <div style="font-size:13px;line-height:1.8;margin-top:9px">今天跟着陪伴课堂练了「看边界」，把体检报告里的三个指标抄下来，准备下次复查问医生。也想听听大家怎么记录。</div>
       <div class="row mt9" style="gap:4px"><div class="cover cv-5" style="width:100px;height:100px"></div><div class="cover cv-2" style="width:100px;height:100px"></div><div class="cover cv-1" style="width:100px;height:100px"></div></div>
       <div class="row mt6" style="gap:4px"><div class="cover cv-3" style="width:100px;height:100px"></div><div class="cover cv-4" style="width:100px;height:100px"></div><div class="cover cv-6" style="width:100px;height:100px"></div></div>
       <div class="row mt8"><span class="pill"># 判断力</span><span class="pill"># 复查</span><span class="pill"># 记录</span></div>
@@ -1195,10 +1195,10 @@ SECTIONS.push({
       </div>
       <div class="fixed-bottom"><button class="btn primary block">提交审核</button></div>
     `},
-    {id:'C5',title:'消息中心 · 四类消息',desc:'互动 / 评论 / 系统 / 时间银行；红点与时间银行入账提示',nav:nav('消息中心',{right:'全部已读'}),body:`
-      <div class="seg"><span class="on">互动</span><span>评论</span><span>系统</span><span>时间银行</span></div>
+    {id:'C5',title:'消息中心 · 四类消息',desc:'互动 / 评论 / 系统 / 时间账；红点与时间账入账提示',nav:nav('消息中心',{right:'全部已读'}),body:`
+      <div class="seg"><span class="on">互动</span><span>评论</span><span>系统</span><span>时间账</span></div>
       <div class="card mt10" style="border-left:3px solid #B45309">
-        <div class="row"><span class="avatar sm" style="background:#F3DFC2;color:#8A3E07">时</span><div class="grow"><div class="tiny" style="font-weight:650">陪伴已入账 <span class="pill amber">时间银行</span></div><div class="tiny muted mt3">陪李阿姨快走 · +2.4h，一半捐已拆分</div><div class="tiny faint mt2">10 分钟前 · 查看流水 ›</div></div><span style="width:6px;height:6px;border-radius:50%;background:#E5484D"></span></div>
+        <div class="row"><span class="avatar sm" style="background:#F3DFC2;color:#8A3E07">时</span><div class="grow"><div class="tiny" style="font-weight:650">陪伴已入账 <span class="pill amber">时间账</span></div><div class="tiny muted mt3">陪李阿姨快走 · +2.4h，一半捐已拆分</div><div class="tiny faint mt2">10 分钟前 · 查看流水 ›</div></div><span style="width:6px;height:6px;border-radius:50%;background:#E5484D"></span></div>
       </div>
       <div class="card mt8">
         <div class="row"><span class="avatar sm">李</span><div class="grow"><div class="tiny" style="font-weight:650">李阿姨 赞了你的作品</div><div class="tiny muted mt3">「陪李阿姨快走 1 小时」</div><div class="tiny faint mt2">1 小时前</div></div></div>
@@ -1212,7 +1212,7 @@ SECTIONS.push({
       <div class="card mt8" style="background:#FBF9F3">
         <div class="row"><span class="avatar sm" style="background:#E7E2F7;color:#5B3FD1">榜</span><div class="grow"><div class="tiny" style="font-weight:650">本月大使榜更新</div><div class="tiny muted mt3">你当前第 18 名 · 只展示正向名次</div><div class="tiny faint mt2">12-01</div></div></div>
       </div>
-      <div class="tiny faint center mt12" style="text-align:center">消息保留 90 天 · 时间银行类不折叠</div>
+      <div class="tiny faint center mt12" style="text-align:center">消息保留 90 天 · 时间账类不折叠</div>
     `},
     {id:'C6',title:'我的草稿箱 · 本地 + 云端',desc:'断网可恢复；本地缓存与云端 draft 双通道状态',nav:nav('草稿箱',{right:'清理本地'}),body:`
       <div class="notice"><span class="ni">i</span><span>本地缓存（wx.setStorage）+ 云端 draft 双通道；断网时先存本地，恢复后自动同步。</span></div>
@@ -1241,7 +1241,7 @@ SECTIONS.push({
 /* ================= D · 懂康帝 V2 ================= */
 SECTIONS.push({
   id:'sD', no:'D · 懂康帝', title:'练判断力，不是背知识',
-  desc:'分包 pkg-kongdi。7 维目录、内容卡、一测、训练与挑战、讲师课、考核与级别；三件套与免责条贯穿始终。',
+  desc:'分包 pkg-kongdi。7 维目录、陪伴课堂、一测、训练与挑战、讲师课、考核与级别；三件套与免责条贯穿始终。',
   theme:'indigo',
   screens:[
     {id:'D1',title:'7 维目录 · 我的进度',desc:'7 个维度卡 + 训练进度 + 健康学历，入口文案固定',tabbar:'懂康帝',nav:nav('懂康帝',{back:false,right:`<span class="ico">${I.search}</span>`}),body:`
@@ -1249,7 +1249,7 @@ SECTIONS.push({
         <div class="row between"><div><div class="tiny" style="opacity:.72">健康判断力学院</div><div class="serif" style="font-size:22px;line-height:1.3;margin-top:3px">练判断力，<br>不是背知识</div></div><span class="ring" style="--p:42;background:conic-gradient(#fff 42%,rgba(255,255,255,.22) 0)"><div style="background:#2A5AD6;color:#fff">42%<small>本月</small></div></span></div>
         <div class="row mt10"><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">小学 · 健康学历</span><span class="pill" style="background:rgba(255,255,255,.18);color:#fff">连续 5 天</span></div>
       </div>
-      <div class="sect-title"><b>今日一条</b><span>3 分钟 · 2 题</span></div>
+      <div class="sect-title"><b>今日一课</b><span>3 分钟 · 2 题</span></div>
       <div class="card" style="border-color:#DCE3FB;background:#F7F9FF">
         <div class="row between"><span class="pill indigo">判断力</span><span class="tiny" style="color:#1D4ED8">未开始</span></div>
         <div class="serif" style="font-size:15px;line-height:1.45;margin-top:6px">体检报告上的「结节」，先别急着下结论</div>
@@ -1656,7 +1656,7 @@ SECTIONS.push({
       </div>
       <div class="card mt8">
         <div class="row"><span class="avatar sm">王</span><div class="grow"><div class="tiny" style="font-weight:650">王大勇 <span class="pill green">认证</span></div><div class="tiny faint">昨天 · 陪练</div></div></div>
-        <div style="font-size:12.5px;line-height:1.7;margin-top:7px">陪李阿姨走了两圈。她今天主动说想试试一周三次，我把内容卡「膝盖该跑还是走」转给了她。</div>
+        <div style="font-size:12.5px;line-height:1.7;margin-top:7px">陪李阿姨走了两圈。她今天主动说想试试一周三次，我把陪伴课堂「膝盖该跑还是走」转给了她。</div>
         <div class="row between mt8"><span class="row"><span class="tiny faint">♡ 24</span><span class="tiny faint">◌ 6</span></span><span class="pill"># 陪伴记录</span></div>
       </div>
       <div class="card mt8" style="border-left:3px solid #EC4899">
