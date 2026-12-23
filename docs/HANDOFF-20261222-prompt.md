@@ -40,7 +40,7 @@
 
 【首条回复必须做（RIC 接收清点契约）】
 1. 实跑：git rev-parse HEAD；git rev-parse origin/master；git -c core.quotepath=false status --short；npm run verify:offline（或读 .verify-offline-status.json）
-2. 逐条清点 docs/HANDOFF-20261222.md 的编号全集 H-Y-* ∪ H-W-*（H-Y-0、H-Y-1.1~1.5、H-Y-2.1~2.8、H-Y-3.1~3.5、H-Y-4.1~4.4、H-Y-5、H-Y-6.1~6.7、H-Y-7.1~7.7、H-W-1~38），输出表：
+2. 逐条清点 docs/HANDOFF-20261222.md 的编号全集 H-Y-* ∪ H-W-*（H-Y-0、H-Y-1.1~1.5、H-Y-2.1~2.8、H-Y-3.1~3.5、H-Y-4.1~4.4、H-Y-5、H-Y-6.1~6.7、H-Y-7.1~7.7、H-W-1~5），输出表：
    | 编号 | 原文要点(≤20字) | 我的理解/落点 | 状态(接收/存疑/不符/缺失) |
 3. 差集必须为空；清点完成后停住等派活，不得先改文件。
 
