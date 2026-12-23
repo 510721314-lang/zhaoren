@@ -181,3 +181,10 @@ system_notice count: { to_openid: P, is_read: false } → 期望 0
 - 结果弹窗会挡住操作区：加时确认后 `chat-notice` 会弹「对方已同意加时」，此时点「去补付」无效 → 先点「知道了」关弹窗再操作；点击后不以 toast 为准，**必须 DB 回读**（订单金额/分账/`pending_extend_pay.status`/`pay_transaction` 新流水）。
 - e2e 造数脚本坐标一致性：`tests/e2e/a4-device-modify.js` 的 `buildS2` 与 `ext` 阶段默认经纬度不同（北京 vs 成都），不同步会报 `oa_start_apply_too_far`；用 `ORDER_LAT/ORDER_LNG` 同时覆盖两处。
 - e2e 打开详情页参数是 `?orderId=`（不是 `?id=`）；写错会静默 SKIP 且不报错。
+
+## 12. Toast / 时延抓帧取证 + 同名夹具核对（2026-12-23 通知时效 L0 实证）
+
+- **同步抓帧法**：宿主 PowerShell 后台循环 `adb shell screencap -p /sdcard/fN.png` + `adb pull`，每帧记录宿主 `Date.now()` 与帧序号（每帧约 0.6~1.5s，持续 30~40s）；**先启动抓帧，再用 CLI 写库**；结束后对相邻帧做像素差（>1% 记为变化帧）定位 toast 出现/消失，再 Read 变化帧读图确认文字。注意留足窗口：`CLI 写库时长(5~7s，偶发超时重试 25s) + 轮询周期(10s) + 余量`。
+- **时基口径**：toast 延迟用「CLI 返回时刻 → 出现帧时间戳」表述，并注明写入落在 CLI 末段；`tcb nosql execute` 启动前时刻不可作基准。
+- **同名夹具防误点（高频坑）**：两笔标题相同的测试单（如 `TEST…N1`/`TEST…N2`）在订单列表里极易点错——**插通知前必须 `adb screencap` 核对聊天页系统消息里的订单号**（聊天页灰字「订单已创建(<订单号>)…」是前端拼接的伪消息，不在 `im_message` 表里，DB 查不到）；用户口述「已在 N1 页」不可作为放行依据，以截图为准。若页不对，当轮作废并先删掉已插通知。
+- **测试通知/夹具清理**：`system_notice` 按精确 `body`（或 `_id`）逐条删并回读 `count=0`；`tcb nosql execute` 的 QUERY 在大结果集/带 `$in`+`$regex` 过滤时不可靠（delete 返回 status=0 实际未删），批量分析改用 `cloudbase db nosql dump` 落本地 NDJSON 解析，再按精确 `_id` 删；**dump 文件含敏感字段（如密钥明文）用完立即删除**。夹具订单用 `node scripts/test-order-tool.js cleanup` 回读 `remaining=0`。

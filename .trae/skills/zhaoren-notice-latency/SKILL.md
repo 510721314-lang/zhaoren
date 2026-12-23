@@ -155,3 +155,15 @@ await col('system_notice').doc(exist.data[0]._id).update({
 - 规则：`.trae/documents/project-rules-full-20261029.md` §34（U1/U2/U3）
 - 功能：`docs/FUNCTION-REGISTRY.md`（提示类须写满「首进/重进/状态已推进」三场景）
 - 变更：`docs/CHANGELOG.md`（真机通过后追加回归结论）
+
+## 第六条：聊天页敏感态档位 + 先记账后弹窗吞通知（2026-12-23 实证，L0 已修 v1.6.81 / REGISTRY #327）
+
+**延迟 ≠ 丢失，先分清两类再动手**：
+
+1. **敏感态档位**（`pages-v2/chat/chat.js`）：`pollOrderChat` 仅在 `fastStatus` 命中时按 10s 档（`tick=5s, modFast=10/5`），其余状态 **120s**（`config POLL.chatNoticeSlow=120`，后台键 `poll_chat_notice_slow`，已在 `config_schema.js` 登记；改后台配置属 L1 配额敏感且「重启小程序生效」）。`fastStatus` 必须含限时窗口状态：`[S0,S1,S2,S2_5,S2_6,S3_6]`——漏 `S2_6`（开始履约 15min 确认窗）/`S3_6`（完毕确认 30min 窗）会退到 120s 档；比较前先 `normalizeStatus()`（点号/字符串态归一）。
+2. **先记账后弹窗（永久吞通知）**：`utils/chat-notice.js` 的 `applyNotices` 与 `utils/order-poll.js` 原实现把整批 fresh **先写去重 Storage** 再只弹 `fresh[0]`——同轮多条只弹一条，其余永久被判"已展示"；且 modal 被占用时 `wx.showModal` 的 `fail` 为空 → 静默消费。修法：`markShown()` 只对**本轮实际展示项**记账，四处 modal 补 `fail` → `wx.showToast` 降级（签名/Storage 键/去重键 `id|created_at` 不变）。
+3. **平台行为（别误判为缺陷）**：Android 真机同一时刻连调两条 `wx.showModal`，第二条**不会 fail**，而是**排队叠加**——关掉第一条后才露出第二条；因此 fail 降级分支在真机上不可复现（代码层已具备，验证记「平台不可复现」）。
+4. **未修缺口（S-1 待立项）**：`chat_poll`/`notice_poll` 未滤 `is_deleted`（P3-76 只修了 notice_list）；`admin-action/action_im_kefu.js` 合并同键只写 `updated_at` 未刷新 `created_at` → 第二条 `kefu_reply` 因键不变被吞。
+5. **去向核对**：`pollOrderChat` 只在轮询 tick 内执行，先过 `if (this.data.loading || this.data.loadError) return;`——首拉失败后通知轮询会被**永久闸停**（L0-4 二期候选）。（2026-12-23 查码核实点，未修）
+
+**真机验证法**（抓帧取证细节见 `zhaoren-realdevice-adb-test` §12）：后台连续 `adb screencap` 抓帧 + CLI 插 `system_notice`（`type:'milestone'` 走通用 toast）→ 帧差定位 toast 出现/消失帧；计时基用 **CLI 返回时刻**（CLI 写库耗时 5~7s，偶发网络失败需重试）。
