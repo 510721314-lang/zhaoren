@@ -64,8 +64,13 @@ function startTipPoll(page) {
       // 内存标记随页面销毁失效, 未点开的通知重进订单详情会重复弹窗; 横幅仍走页内去重
       const prompted = once.getMap('notice_tip:' + orderId);
       const freshPrompt = fresh.filter((n) => !prompted[n.id + '|' + (n.created_at || 0)]);
-      freshPrompt.forEach((n) => { prompted[n.id + '|' + (n.created_at || 0)] = 1; });
-      if (freshPrompt.length) once.putMap('notice_tip:' + orderId, prompted);
+      // 2026-12-23(L0-2 评审修复): 原实现把整批 freshPrompt 预写 prompted 再只弹一条，modal 被占用/多条 fresh 时其余永久被吞；
+      //   改为只对「本轮实际弹出」的通知记账（markPrompted），未弹出的留待后续轮次
+      const markPrompted = (n) => {
+        if (!n || !n.id) return;
+        prompted[n.id + '|' + (n.created_at || 0)] = 1;
+        once.putMap('notice_tip:' + orderId, prompted);
+      };
       const iconOf = (type) => (type === 'tip' ? '💝' : '🔔');
       const textOf = (n) => (n.type === 'tip' ? (n.body || '收到打赏') : (n.body || n.title || '新通知'));
       const items = fresh.map((n) => ({
@@ -90,15 +95,18 @@ function startTipPoll(page) {
         ? freshPrompt.find((n) => n && (n.type === 'extend_apply' || (n.type === 'custom' && String(n.title || '').indexOf('申请加时') >= 0)))
         : null;
       if (respondHit) {
+        markPrompted(respondHit); // 2026-12-23(L0-2): 仅对实际展示项记账
         notify('urgent'); // 2026-11-22: 重型震动 + 提示音(原仅震动)
         wx.showModal({
           title: RESPOND_ALERT[respondHit.type],
           content: respondHit.body || '',
           showCancel: false,
-          confirmText: '知道了'
+          confirmText: '知道了',
+          fail: () => wx.showToast({ title: RESPOND_ALERT[respondHit.type], icon: 'none', duration: 2500 }) // 2026-12-23(L0-2): modal 占用时降级 toast
         });
       } else if (extendHit) {
         // 2026-12-13 一口价加时通知改造: 加时申请主动弹窗 → 确认后刷新并回到顶部在途横幅处处理
+        markPrompted(extendHit); // 2026-12-23(L0-2)
         notify('urgent'); // 2026-11-22: 重型震动 + 提示音(原仅震动)
         wx.showModal({
           title: '对方申请加时',
@@ -106,7 +114,7 @@ function startTipPoll(page) {
           confirmText: '去处理',
           cancelText: '稍后',
           confirmColor: '#07C160',
-          fail: () => {},
+          fail: () => wx.showToast({ title: '对方申请加时', icon: 'none', duration: 2500 }), // 2026-12-23(L0-2): 原 fail 空回调静默吞掉
           success: (res) => {
             if (res.confirm) {
               page.fetchData({ orderId: page.__orderId }, true);
@@ -115,8 +123,9 @@ function startTipPoll(page) {
           }
         });
       } else if (freshPrompt.length) {
-        notify('order'); // 2026-11-22: 一般订单动态(含聊天消息)震动+提示音
         const key = freshPrompt[0];
+        markPrompted(key); // 2026-12-23(L0-2): 仅实际提示的首条记账，其余未提示通知留待后续轮次
+        notify('order'); // 2026-11-22: 一般订单动态(含聊天消息)震动+提示音
         const TITLE_OF = {
           accept: '有人接单了', paid: '对方已支付',
           confirm_done: '四确认完成,待支付', start: '耍伴已开始履约',

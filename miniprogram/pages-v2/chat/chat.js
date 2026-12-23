@@ -452,7 +452,8 @@ Page({
       // 2026-12-20 敏感态加密(用户批准·AB均采用): S0/S1/S2/S2_5 60s→10s(取模 12→2)——S1 四确认 8 步协商 15 分钟硬窗口、
       //   S1 变更协商 10 分钟窗口、S2_5 改期 10 分钟窗口的可见延迟从均值 30s 降到 5s; 非敏感态保持 120s
       // @VERIFIED 2026-11-11 已真机验证：S1 四确认 60s 内刷新、S3 加时全链路（S2.6 履约申请→加时申请→对方待确认弹窗）、消息 15s 不受影响
-      const fastStatus = ['S0', 'S1', 'S2', 'S2_5'].indexOf(this.data.orderStatus) >= 0;
+      // 2026-12-23(L0-3 评审修复): 敏感态白名单补 S2_6(开始履约确认窗)/S3_6(完毕确认窗)；比较前 normalizeStatus 防点号回写不命中
+      const fastStatus = ['S0', 'S1', 'S2', 'S2_5', 'S2_6', 'S3_6'].indexOf(normalizeStatus(this.data.orderStatus)) >= 0;
       if (this.__pollTick % (fastStatus ? modFast : modSlow) === 1) this.pollOrderChat();
     }, tickSec * 1000);
   },

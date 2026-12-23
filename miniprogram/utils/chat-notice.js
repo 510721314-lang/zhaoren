@@ -159,8 +159,13 @@ function applyNotices(page, d) {
     if (!d || !d.list || !d.list.length) return;
     const fresh = d.list.filter((n) => n && n.id && !shownIds[n.id + '|' + (n.created_at || 0)]);
     if (!fresh.length) return;
-    fresh.forEach((n) => { shownIds[n.id + '|' + (n.created_at || 0)] = 1; });
-    once.putMap('chat_notice:' + nOid, shownIds);
+    // 2026-12-23(L0-1 评审修复): 原实现把整批 fresh 预写 once 再只弹一条，modal 被占用/多条未读时其余永久丢失；
+    //   改为只对「本轮实际展示」的通知记账（markShown），未展示的留待后续轮次继续提示
+    const markShown = (n) => {
+      if (!n || !n.id) return;
+      shownIds[n.id + '|' + (n.created_at || 0)] = 1;
+      once.putMap('chat_notice:' + nOid, shownIds);
+    };
     // 加时/改期被对方响应(同意/拒绝, 含超时自动拒绝): 震动 + 弹窗醒目提醒(该通知仅发起方会收到)
     const RESPOND_ALERT = {
       extend_confirm: '✅ 对方已同意加时',
@@ -191,14 +196,17 @@ function applyNotices(page, d) {
           && !commShown[n.id + '|' + (n.body || '')])
       : null;
     if (respondHit) {
+      markShown(respondHit); // 2026-12-23(L0-1): 仅对实际展示项记账
       notify('urgent'); // 2026-11-22: 重型震动 + 提示音(原仅震动)
       wx.showModal({
         title: RESPOND_ALERT[respondHit.type],
         content: respondHit.body || '',
         showCancel: false,
-        confirmText: '知道了'
+        confirmText: '知道了',
+        fail: () => wx.showToast({ title: RESPOND_ALERT[respondHit.type], icon: 'none', duration: 2500 }) // 2026-12-23(L0-1): modal 占用时降级 toast，不再静默吞掉
       });
     } else if (modifyHit) {
+      markShown(modifyHit); // 2026-12-23(L0-1)
       notify('urgent'); // 2026-11-22: 重型震动 + 提示音(原仅震动)
       wx.showModal({
         title: '对方发起改期',
@@ -206,11 +214,12 @@ function applyNotices(page, d) {
         confirmText: '去处理',
         cancelText: '稍后',
         confirmColor: '#07C160',
-        fail: () => {},
+        fail: () => wx.showToast({ title: '对方发起改期', icon: 'none', duration: 2500 }), // 2026-12-23(L0-1)
         success: (res) => { if (res.confirm) page.goOrderDetail(); }
       });
     } else if (extendHit) {
       // 2026-12-13 一口价加时通知改造: 加时申请主动弹窗(对方停留聊天页时也能即时处理, 不必等订单详情轮询)
+      markShown(extendHit); // 2026-12-23(L0-1)
       notify('urgent'); // 2026-11-22: 重型震动 + 提示音(原仅震动)
       wx.showModal({
         title: '对方申请加时',
@@ -218,13 +227,14 @@ function applyNotices(page, d) {
         confirmText: '去处理',
         cancelText: '稍后',
         confirmColor: '#07C160',
-        fail: () => {},
+        fail: () => wx.showToast({ title: '对方申请加时', icon: 'none', duration: 2500 }), // 2026-12-23(L0-1)
         success: (res) => { if (res.confirm) page.goOrderDetail(); }
       });
     } else if (commHit) {
       // 先记账再弹窗: 弹窗未关时下一轮轮询(5s)不会重复弹出
       commShown[commHit.id + '|' + (commHit.body || '')] = 1;
       once.putMap('chat_comm:' + nOid, commShown);
+      markShown(commHit); // 2026-12-23(L0-1)
       notify('urgent'); // 2026-11-22: 重型震动 + 提示音(原仅震动)
       wx.showModal({
         title: '对方发起沟通',
@@ -232,13 +242,14 @@ function applyNotices(page, d) {
         confirmText: '去确认',
         cancelText: '稍后',
         confirmColor: '#07C160',
-        fail: () => {},
+        fail: () => wx.showToast({ title: '对方发起沟通', icon: 'none', duration: 2500 }), // 2026-12-23(L0-1)
         success: (res) => {
           if (res.confirm) wx.pageScrollTo({ scrollTop: 0, duration: 200 }); // 四确认面板在页面顶部
         }
       });
     } else {
       const key = fresh[0];
+      markShown(key); // 2026-12-23(L0-1): 仅首条实际展示记账，其余未展示通知留待后续轮次
       notify('order'); // 2026-11-22: 一般订单动态震动+提示音
       const TITLE_OF = {
         accept: '有人接单了', paid: '对方已支付',
