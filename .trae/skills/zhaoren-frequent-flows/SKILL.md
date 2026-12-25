@@ -213,6 +213,7 @@ Command: JSON.stringify({ listIndexes: 'order_main' })
 - **时间戳换算禁口算**：一律 `[DateTimeOffset]::FromUnixTimeMilliseconds($ms).ToLocalTime()`；epoch 基准口算错误曾把 16:38 写成 22:38 入台账（同日实证）。epoch 基准：2026-11-12 00:00 UTC = 1794441600
 - **`db nosql execute` 单次调用自带 5~7s 耗时，禁作时延基准（2026-12-22 P3-73 实证）**：回执 `insertCostMs=6263ms`；若以 CLI 启动前时刻为 t0，会把「秒级到达」误判成 6~9s。时延取证一律以 **CLI 返回时刻**或**真机/模拟器帧时间戳**为基准（隔离实测 watch 推送/渲染 ≈0.1s）
 - **`db nosql execute` 的 find 大结果集不可信（2026-12-20 重大实证，dump 才是真值）**：同一天三次互相矛盾——`find platform_event {level:'P1'}` sort+limit 200 返回 1 条、无 sort 返回另 1 条不同文档、`{_id:{$in:[26个]}}` limit 50 只返回 1 条；而 `db nosql dump` 实导 platform_event 35,296 条 / order_main 397 条（recordSuccess 计数可信）。机理未明（疑似 CLI execute 对 sort/skip/$in 组合的分页缺陷），**纪律：execute 只信「单文档/小结果集的 QUERY 与 UPDATE（回执 nModified）」；任何「全量/分组/按条件批量 find」统计必须走 dump + 本地解析**（NDJSON 按 `\n` split + BSON 解码）。判别方法：find 返回数与预期不符（如 $in 26 返 1）即通道失真，禁用该结果下任何结论
+- **`delete` 带 `$in`/`$regex` 条件返回 status=0 也可能没删（2026-12-25 C2 清理实证）**：`{q:{order_id:{$in:[...]}, body:{$regex:'^L0_'}}}` 与按 `_id` 删均回执成功，但回读仍剩 2 条；改用**精确 `body` 逐条删**后回读 `count=0`。纪律：删除后必须再 QUERY 回读确认；条件尽量用精确等值（`body`/`_id`），批量前先 `dump` 本地分析出精确名单；`dump` 文件含敏感字段（openid/密钥）**用完立即删除**
 
 ---
 
