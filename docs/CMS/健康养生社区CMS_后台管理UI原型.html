@@ -336,7 +336,7 @@ const NAV=[
     {id:'base',ico:'🗂️',t:'基础数据',perm:'base.category'},
   ]},
   {g:'社区运营（UGC）',items:[
-    {id:'ureview',ico:'🤖',t:'机审与人审队列',perm:'ugc.review.human',badge:()=>UQ.filter(u=>u.st==='machine'||u.st==='human').length},
+    {id:'ureview',ico:'🔍',t:'机审与人审队列',perm:'ugc.review.human',badge:()=>UQ.filter(u=>u.st==='machine'||u.st==='human').length},
     {id:'upost',ico:'📝',t:'帖子管理',perm:'ugc.post.top'},
     {id:'ucomment',ico:'💬',t:'评论管理',perm:'ugc.comment.delete'},
     {id:'report',ico:'🚩',t:'举报处理台',perm:'ugc.report.handle',badge:()=>REPORTS.filter(r=>r.st==='open').length},
@@ -814,7 +814,7 @@ function pgEdit(){
           <div style="font-size:12.5px;color:var(--t3)">本站原创，署名作者资质证书号仅后台可见，读者端不返回。</div></div>`}
 
         <div style="border-top:1px dashed var(--border);margin:16px 0 10px"></div>
-        <div style="font-size:12px;font-weight:700;color:var(--t1);margin-bottom:9px">🤖 提交前自动检查</div>
+        <div style="font-size:12px;font-weight:700;color:var(--t1);margin-bottom:9px">提交前自动检查</div>
         <div style="display:flex;flex-direction:column;gap:7px;font-size:12.5px">
           <div style="color:var(--brand)">✓ 必填字段：标题 / 正文 / 分类 / 封面</div>
           <div style="color:var(--brand)">✓ 微信 <code>msgSecCheck</code> 文本检测：pass</div>
@@ -1879,7 +1879,7 @@ function pgUReview(){
     </tr>`;}).join('');
   return `<div class="crumb">社区运营 / <b>机审与人审队列</b></div>
   <div style="display:flex;align-items:flex-end;margin-bottom:16px">
-    <div><div class="page-title">🤖 机审与人审队列</div>
+    <div><div class="page-title">机审与人审队列</div>
     <div class="page-sub">集合 <code>ugc_review_tasks</code> ｜ 机审先行：<b>pass 快速发布 · review 转人工 · risky 直接拦截</b> ｜ msgSecCheck + imgSecCheck + 双词表 ｜ pass 抽样人审 5%</div></div></div>
   <div class="cards">
     <div class="stat"><div class="k">待机审</div><div class="v">${UQ.filter(u=>u.st==='machine').length}</div></div>
