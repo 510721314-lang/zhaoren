@@ -607,7 +607,7 @@ S3 --finish_apply(耍伴,照片+定位+里程碑100%)--> S3_6 --finish_confirm--
 | 订单 ID 预检 | `cashier_info`/`mock_pay`/`mock_refund`/`mock_tip`/`mock_ins`/`aa_record` 要求 32 位十六进制 `_id`，否则 `pay_bad_order_id` | [index.js:166-168](../cloudfunctions/payment-mock/index.js) |
 | 未知 action | `pay_unknown_action` | [index.js:184](../cloudfunctions/payment-mock/index.js) |
 
-> 上线前必须把 `mock_payment_enabled` 置回 false；置 false 后 prod 的支付、退款、打赏、保险、提现**全部入口关闭**（前端仍可用收银台只读摘要与钱包查询）。
+> **口径（2026-12-27 A1 拍板，现行）**：本期提审与上线**保持 `mock_payment_enabled=true`**（MVP 模拟支付；提审说明如实披露「不产生真实扣款」，见 [pre-release-filing-checklist.md](runbooks/pre-release-filing-checklist.md) §F6）。仅当接入真实微信支付后才须置回 false；置 false 后 prod 的支付、退款、打赏、保险、提现**全部入口关闭**（前端仍可用收银台只读摘要与钱包查询）。
 
 ### 5.2 action 清单（实存 **13**；原 14 含已删除的 `migrate_tip_partner`；文件头注释「9 个」为旧口径）
 

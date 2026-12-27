@@ -106,7 +106,7 @@ powershell -ExecutionPolicy Bypass -File c:\zhaoren\.predeploy\restore.ps1 -Back
 **高风险项（调整前评估影响面）**：
 
 - **平台总开关** `switch_access` / `switch_blog` / `switch_im`：关闭=维护态（服务端拦截 + C 端维护提示）。
-- **模拟支付开关** `mock_payment_enabled`：测试期 mock 资金入口；**提审/正式上线前必须置回 `false`**（prod 下为 true 时 `quick_check` 返回 `mock_gate.status=BLOCK`）。
+- **模拟支付开关** `mock_payment_enabled`：测试期 mock 资金入口；**本期提审/上线保持 `true`（2026-12-27 A1 拍板：保持模拟支付 + 提审说明如实披露）**；仅接入真实微信支付后才须置回 `false`（prod 下为 true 时 `quick_check` 返回 `mock_gate.status=BLOCK`，本期提审按已拍板口径接受该提示，不得据此判为阻断）。
 - **平台抽成** `platform_fee_rate_fen`（万分比，1000=10%）与**费率区间**（`rate_min_fen`/`rate_max_fen` 为时薪滑杆钳制边界；一口价区间留空=不钳制）、**信用阈值**（发单/接单准入）。
 - 跨字段校验（`config_set` 内）：`rate_min_fen < rate_max_fen`、`fixed_price_min_fen ≤ fixed_price_max_fen`、`time_redline_open_min < time_redline_close_min`（close>0 时）。
 
