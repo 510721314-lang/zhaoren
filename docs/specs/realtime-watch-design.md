@@ -163,6 +163,19 @@
 
 > 改完在控制台用只读探针验证：本人 get 可见 / 非参与者 get 返回空或 Permission denied；服务端（云函数）不受规则影响。
 
+**执行记录（2026-12-27，用户在本轮消息中明确授权 AI 在控制台执行；原规则已在此登记以便回滚）**：
+
+| 集合 | 变更前 | 变更后（现网） |
+|---|---|---|
+| `order_main` | `{"read":"doc._openid == auth.uid","write":"doc._openid == auth.uid"}` | `{"read":"doc.user_openid == auth.openid \|\| doc.partner_openid == auth.openid","write":false}` |
+| `system_notice` | 同上默认（`doc._openid == auth.uid` 读写） | `{"read":"doc.to_openid == auth.openid","write":false}` |
+| `demand` | 无自定义规则（基础权限 PRIVATE） | `{"read":"doc.creator_openid == auth.openid","write":false}` |
+
+- 平台提示：**安全规则修改完成后 2 分钟生效**（2026-12-27 控制台原文）。
+- 回滚方式：各集合「权限设置 → 切换到基础权限设置」改回「仅创建者可读写[PRIVATE]」，或把上表「变更前」原文粘回安全规则编辑器保存。
+- 影响面：三集合此前客户端零直读（`grep wx.cloud.database()` 全仓仅 `chat.js` 一处，只读 `im_message`），故规则切换不影响现状功能；`write:false` 与之等价（原先无 `_openid` 字段亦等价拒绝）。
+- 实测校验（客户端可见性）安排在 3b~3d 真机：本人可见 / 非参与者被拒，逐项留痕。
+
 ### 11.4 开关与兜底
 
 - 新增 4 个点级键（`int 0/1`，默认 0，后台「调用与轮询」组）：`watch_order_enabled` / `watch_notices_enabled` / `watch_demand_enabled` / `watch_kefu_enabled`；`watch_enabled` 保留为聊天总闸；`watch_fallback_poll_sec`（默认 60）复用。
