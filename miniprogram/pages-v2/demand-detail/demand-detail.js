@@ -163,7 +163,19 @@ Page({
     const owner = !!(demand && demand.is_owner);
     if (!owner || this.__ownerPrompted || this.__ownerPoll) return;
     this.__ownerPollLaunch = Date.now();
-    this.__ownerPoll = setInterval(() => { this.__pollOwnerLight(); }, (CONFIG.POLL.demandDetail || 10) * 1000); // 2026-12-20 轮询档位后台化(重启生效)
+    // P3-73 阶段3(2026-12-27): demand watch 仅作触发器(信号式), 命中 300ms 防抖后调既有 __pollOwnerLight()
+    this.__startOwnerDataWatch();
+    this.__ownerTick = 0;
+    const tickSec = CONFIG.POLL.demandDetail || 10;
+    this.__ownerPoll = setInterval(() => {
+      this.__ownerTick += 1;
+      // watch 生效期间降为兜底档(默认 60s); watch 异常时自动恢复 10s 轮询链
+      if (this.__ownerWatchActive) {
+        const fbMod = Math.max(1, Math.round((CONFIG.WATCH.fallbackPollSec || 60) / tickSec));
+        if (this.__ownerTick % fbMod !== 1) return;
+      }
+      this.__pollOwnerLight();
+    }, tickSec * 1000); // 2026-12-20 轮询档位后台化(重启生效)
     this.__pollOwnerLight();
   },
   __pollOwnerLight() {
@@ -209,6 +221,47 @@ Page({
   },
   stopOwnerPoll() {
     if (this.__ownerPoll) { clearInterval(this.__ownerPoll); this.__ownerPoll = null; }
+    this.__stopOwnerDataWatch();
+  },
+  // ───────── P3-73 阶段3(2026-12-27): 需求详情 watch(信号式, 仅发布者视角) ─────────
+  // 安全规则: demand read = doc.creator_openid == auth.openid(2026-12-27 控制台已生效), 查询用 '{openid}' 占位
+  // 信号式: 不消费推送文档内容(仅作触发器), 状态/订单号仍由既有 detail_light 云函数下发
+  __stopOwnerDataWatch() {
+    this.__ownerWatchActive = false;
+    if (this.__ownerDebounce) { clearTimeout(this.__ownerDebounce); this.__ownerDebounce = null; }
+    if (this.__ownerWatcher) {
+      try { this.__ownerWatcher.close(); } catch (e) { console.warn('[demand-detail] watch close fail', e && e.message); }
+      this.__ownerWatcher = null;
+    }
+  },
+  __startOwnerDataWatch() {
+    const w = CONFIG.WATCH;
+    if (!w || (w.demandEnabled !== 1 && w.demandEnabled !== true) || this.__ownerWatcher) return;
+    const id = this.__lastOptions && this.__lastOptions.id;
+    if (!id) return;
+    try {
+      const db = wx.cloud.database();
+      const _ = db.command;
+      this.__ownerWatcher = db.collection('demand')
+        .where(_.and([{ _id: id }, { creator_openid: '{openid}' }]))
+        .limit(1)
+        .watch({
+          onChange: (snap) => {
+            if (!snap) return;
+            if (snap.type === 'init') { this.__ownerWatchActive = true; return; }
+            if (this.__ownerDebounce) clearTimeout(this.__ownerDebounce);
+            this.__ownerDebounce = setTimeout(() => this.__pollOwnerLight(), 300);
+          },
+          onError: (err) => {
+            // 兜底: watch 异常 → 关闭 watcher, 下一 tick 自动恢复 10s 轮询链
+            console.warn('[demand-detail] watch error, fallback to poll', (err && (err.message || err)) || '');
+            this.__stopOwnerDataWatch();
+          }
+        });
+    } catch (e) {
+      console.warn('[demand-detail] watch start fail, fallback to poll', e && e.message);
+      this.__stopOwnerDataWatch();
+    }
   },
 
   onShareAppMessage() {

@@ -190,7 +190,10 @@ function config_public(ctx) {
     // enabled 仅 0/1(缺键/非法一律 0=fail-closed 纯轮询现状); fallback 同 poll 钳制 5~600
     watch: {
       enabled: Number(cfgRaw.watch_enabled) === 1 ? 1 : 0,
-      fallback_poll_sec: clampPollSec(cfgRaw.watch_fallback_poll_sec, 60)
+      fallback_poll_sec: clampPollSec(cfgRaw.watch_fallback_poll_sec, 60),
+      // P3-73 阶段3(2026-12-27): 点级开关键(信号式) — 缺键/非法一律 0=fail-closed 纯轮询现状
+      notices_enabled: Number(cfgRaw.watch_notices_enabled) === 1 ? 1 : 0,
+      demand_enabled: Number(cfgRaw.watch_demand_enabled) === 1 ? 1 : 0
     },
     sub_msg: {
       demand_grab: demandGrab,

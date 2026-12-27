@@ -58,10 +58,64 @@ Page({
   // @VERIFIED 2026-11-11 已真机验证：停留消息中心 30s 内收到新通知，分页后新通知重置回第一页
   startNoticePoll() {
     this.stopNoticePoll();
-    this._noticeTimer = setInterval(() => this.pollNoticeOnce(), (CONFIG.POLL.notices || 10) * 1000); // 2026-12-20 轮询档位后台化(重启生效)
+    // P3-73 阶段3(2026-12-27): system_notice watch 仅作触发器(信号式), 命中 300ms 防抖后调既有 pollNoticeOnce()
+    this.__startNoticeWatch();
+    this.__pollTick = 0;
+    const tickSec = CONFIG.POLL.notices || 10;
+    this._noticeTimer = setInterval(() => {
+      this.__pollTick += 1;
+      // watch 生效期间降为兜底档(默认 60s); watch 异常时 __watchActive=false 自动恢复 10s 轮询链
+      if (this.__watchActive) {
+        const fbMod = Math.max(1, Math.round((CONFIG.WATCH.fallbackPollSec || 60) / tickSec));
+        if (this.__pollTick % fbMod !== 1) return;
+      }
+      this.pollNoticeOnce();
+    }, tickSec * 1000); // 2026-12-20 轮询档位后台化(重启生效)
   },
   stopNoticePoll() {
     if (this._noticeTimer) { clearInterval(this._noticeTimer); this._noticeTimer = null; }
+    this.__stopNoticeWatch();
+  },
+  // ───────── P3-73 阶段3(2026-12-27): 消息中心 watch(信号式) ─────────
+  // 安全规则: system_notice read = doc.to_openid == auth.openid(2026-12-27 控制台已生效), 查询用 '{openid}' 占位
+  // 信号式: 不消费推送文档内容(仅作触发器), 数据仍由既有 notice_list 云函数下发
+  __watchEnabled() {
+    const w = CONFIG.WATCH;
+    return !!(w && (w.noticesEnabled === 1 || w.noticesEnabled === true));
+  },
+  __stopNoticeWatch() {
+    this.__watchActive = false;
+    if (this.__noticeDebounce) { clearTimeout(this.__noticeDebounce); this.__noticeDebounce = null; }
+    if (this.__noticeWatcher) {
+      try { this.__noticeWatcher.close(); } catch (e) { console.warn('[notices] watch close fail', e && e.message); }
+      this.__noticeWatcher = null;
+    }
+  },
+  __startNoticeWatch() {
+    if (!this.__watchEnabled() || this.__noticeWatcher) return;
+    try {
+      const db = wx.cloud.database();
+      this.__noticeWatcher = db.collection('system_notice')
+        .where({ to_openid: '{openid}' })
+        .orderBy('created_at', 'desc')
+        .limit(1)
+        .watch({
+          onChange: (snap) => {
+            if (!snap) return;
+            if (snap.type === 'init') { this.__watchActive = true; return; }
+            if (this.__noticeDebounce) clearTimeout(this.__noticeDebounce);
+            this.__noticeDebounce = setTimeout(() => this.pollNoticeOnce(), 300);
+          },
+          onError: (err) => {
+            // 兜底: watch 异常 → 关闭 watcher, 下一 tick 自动恢复 10s 轮询链
+            console.warn('[notices] watch error, fallback to poll', (err && (err.message || err)) || '');
+            this.__stopNoticeWatch();
+          }
+        });
+    } catch (e) {
+      console.warn('[notices] watch start fail, fallback to poll', e && e.message);
+      this.__stopNoticeWatch();
+    }
   },
   // @VERIFIED 2026-11-10 已真机验证：首条 _id|created_at 变化即重置回第一页，新通知必现
   async pollNoticeOnce() {
