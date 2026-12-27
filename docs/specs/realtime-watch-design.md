@@ -1,7 +1,7 @@
 # P3-73 · 客户端实时化设计稿（db.watch 长连接 + 轮询兜底混合方案）
 
 > 状态：**已批准 + 阶段0 POC 完成（2026-12-20）**——watch 机制本身正常（建立 0.8s / init 快照 / self-add add 事件秒级推送 / close 干净）；**唯一阻塞=集合权限「仅创建者可读写」**：他人写入对客户端 watch 与 get 均不可见（IM 场景=对方写入），解锁须改集合权限（core §3 高危，待用户单独请示批准）后方可进入阶段1；探针留存 tests/e2e/poc-watch-probe2.js / poc-watch-probe3.js 可复跑；详见 CHANGELOG 2026-12-20 test(poc) 行与 tech-debt P3-73。
-> 来源：H-U-3 AI 专项（HANDOFF-20261220 §7）；关联 tech-debt **P3-73**、REGISTRY **#317(轮询档位, L336)**
+> 来源：H-U-3 AI 专项（HANDOFF-20261220 §7）；关联 tech-debt **P3-73**、REGISTRY **#328(轮询档位, L336)**（2026-12-27 编号订正：原写 #317，撞号后轮询档位改为 #328，见 HANDOFF-20261227 §2）
 > 官方能力依据：微信开放文档《实时数据推送》 developers.weixin.qq.com/miniprogram/dev/wxcloudservice/wxcloud/guide/database/realtime.md（2026-12-20 抓取）
 > 计费口径声明：文档不承诺计费免计，**一切计费结论以控制台用量 POC 实测为准**（H-C-3.5 真值优先级）。
 
@@ -62,7 +62,7 @@
 ### 5.2 兜底链（零体验悬崖）
 
 1. watch 建立失败或 onError → 自动启动现有 setInterval 轮询链（**轮询代码完整保留**）。
-2. 兜底档位 = 新增配置键（如 `watch_fallback_poll_sec`，默认 60s），复用 poll_* 后台可配模式（P3-58 / #317 先例）。
+2. 兜底档位 = 新增配置键（如 `watch_fallback_poll_sec`，默认 60s），复用 poll_* 后台可配模式（P3-58 / #328 先例）。
 3. 总开关 `watch_enabled`（admin_config，默认 0）：关闭时行为与现状完全一致（纯轮询），**默认零变化**。
 4. 生效口径：客户端重启生效（H-X-3.4，勿宣称热更新）。
 
@@ -127,3 +127,64 @@
 1. 集合权限现状不可静态确认（代码无 ACL 声明）→ 阶段0 探针 #1 定论。
 2. system_notice 量级与 to_openid 索引支撑（watch where 是否命中索引）→ 阶段0 一并核实（`tcb fn detail` / 索引台账 [init-db/index.js](file:///c:/zhaoren/cloudfunctions/init-db/index.js)）。
 3. watch 推送对 im_message 大字段（图片消息）的传输量 → 阶段1 实测。
+
+## 11. 阶段3 立项（2026-12-27 用户批准）
+
+> 批准范围：①阶段3 立项，按 3a→3f 分批推进、每批可单独叫停；②**信号式为主**（order_main / system_notice / demand 不直读整文档，watch 只当触发器，数据仍走既有云函数）；③三条集合读规则**原则批准**——控制台实际改动仍由用户在 mp/云开发控制台执行并截图回读，**AI 不代改**（core §3 高危）。
+
+### 11.1 范围（5 件）
+
+1. `order_main` 接入 → 订单详情通知（现 10s）+ 聊天页订单状态/四确认/敏感态（现 10s~120s）；
+2. `system_notice` 接入 → 消息中心列表（现 10s）+ 未读徽标；
+3. `demand` 接入 → 需求详情发布者「被接单」感知（现 10s）；
+4. `kefu`（`im_message` 会话维度）接入 → 客服会话（现 20s），复用聊天已验证模式；
+5. 兜底轮询降档（watch 生效时 `poll_*` 走 60s 档）+ 控制台水位复测 + 台账闭环（REGISTRY / CHANGELOG / tech-debt P3-73）。
+
+### 11.2 接入模式（两类）
+
+| 轮询点 | 集合 | 模式 | watch 事件后动作 |
+|---|---|---|---|
+| 聊天消息（阶段2 已完成） | `im_message` | 数据式 | 直接渲染（字段集小，已验证） |
+| 客服会话 | `im_message` | 数据式（复用聊天实现） | 直接渲染 |
+| 订单详情 / 聊天页订单状态 | `order_main` | **信号式** | 300ms 防抖 → 既有 `fetchData` / `pollOrderChat` |
+| 消息中心 | `system_notice` | **信号式** | 既有 `pollNoticeOnce()`（保留分页/首条重置/未读乐观同步） |
+| 需求接单感知 | `demand` | **信号式** | 既有 `__pollOwnerLight()`（保留 90s 停轮询与 `once:owner_prompt` 幂等锚） |
+
+**信号式理由**：watch 无字段投影 → 直读 `order_main` 会下发 `fund`/`pending_extend`/`pending_change`/`service_address`/审计位等内部字段；详情页展示依赖服务端派生字段（`contact_display`/`partner_contact` 掩码、`nextStep`），直读拿不到。信号式同时避开隐私面与派生逻辑重写。
+
+### 11.3 集合读规则草案（用户控制台执行；字段实证在仓库）
+
+| 集合 | 规则 | 字段实证 |
+|---|---|---|
+| `order_main` | `doc.user_openid == auth.openid \|\| doc.partner_openid == auth.openid` | `order-create/action_take.js` L416-417 |
+| `system_notice` | `doc.to_openid == auth.openid` | `action_take.js` L592/L603 |
+| `demand` | `doc.creator_openid == auth.openid` | `demand-publish/action_publish.js` L374 |
+| `im_message` | `doc.p0 == auth.openid \|\| doc.p1 == auth.openid`（**已配**） | 2026-12-22 控制台截图确认 |
+
+> 改完在控制台用只读探针验证：本人 get 可见 / 非参与者 get 返回空或 Permission denied；服务端（云函数）不受规则影响。
+
+### 11.4 开关与兜底
+
+- 新增 4 个点级键（`int 0/1`，默认 0，后台「调用与轮询」组）：`watch_order_enabled` / `watch_notices_enabled` / `watch_demand_enabled` / `watch_kefu_enabled`；`watch_enabled` 保留为聊天总闸；`watch_fallback_poll_sec`（默认 60）复用。
+- watch 生效时 `poll_*` 取 `max(poll_*, watch_fallback_poll_sec)`；watch 异常自动回退原点位档。
+- **倒计时解耦**：聊天页 S1 倒计时改用独立 1s 本地定时器（纯本地零调用），不再依赖轮询 tick 重算。
+- 生命周期：`onHide`/`onUnload` → `watcher.close()`；`onShow` → 重建 + 立即补拉一次；单页最多 1 个 watcher。
+
+### 11.5 批次与 go/no-go
+
+| 批次 | 内容 | 前置 | 验收 |
+|---|---|---|---|
+| **3a 计费与基线** | 控制台用量基线 → 开 `watch_enabled=1`（聊天）24h → watch 期 vs 轮询期双口径对比 | 用户批准灰度 | **计费高于节省即叫停**（go/no-go） |
+| 3b 订单信号式 | `order_main` 规则 + `watch_order_enabled` + order-poll/chat 接入 | 用户改规则并截图 | 状态/四确认/敏感态 ≤2s；弹窗不重复；关开关回 10s |
+| 3c 消息中心信号式 | `system_notice` 规则 + `watch_notices_enabled` | 同上 | 新通知 ≤2s 上榜；未读徽标不反弹 |
+| 3d 需求接单信号式 | `demand` 规则 + `watch_demand_enabled` | 同上 | 接单 ≤2s 弹「已有人接单」 |
+| 3e 客服数据式 | 复用 `im_message` 规则 + `watch_kefu_enabled` | 无 | 双向秒级；滚动不被拉回 |
+| 3f 降档 + 复测 + 台账 | 降档逻辑 + 控制台水位复测 + P3-73 闭环 | 3b~3e 全绿 | 月用量模型 <15 万；回归清单 12 项全过 |
+
+### 11.6 红线（阶段3 专用）
+
+1. 三条集合规则由用户在控制台执行并截图回读，AI 不代改；每改一条先在只读探针验「本人可见 / 他人被拒」。
+2. 涉及 4 个 @VERIFIED 文件（`order-poll.js` / `notices.js` / `kefu.js` / `demand-detail.js`）：仅追加 watch 启动/关闭与触发调用，业务函数体零改；按 H-C-3.2 已获批准豁免，提交时注明。
+3. 灰度默认 0，验毕回改 0 并三段留痕；改配置「重启生效」，禁称热更新。
+4. 真机必验项：断网恢复、切后台回前台、modal 占用、iOS 与 Android 各一遍。
+5. 计费结论只认控制台实测，禁以官方文档断言免计。
