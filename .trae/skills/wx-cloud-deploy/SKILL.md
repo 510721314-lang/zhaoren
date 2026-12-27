@@ -51,6 +51,16 @@ foreach ($f in @("函数名1","函数名2")) {
 - 单次 Shell 调用 timeout 给足（多函数时 600000ms）；循环内串行即不会冲突。
 - 不要用 `--names a,b` 一次传多个后再并发别的调用；循环内逐个最稳。
 
+### CLI 3.8.5 必带参数（2026-12-27 实测，缺一个就失败）
+
+- 只给 `--names` 会报 `Missing required argument: env`；补 `--env cloud1-d9gkefwcp5c777088` 后仍报 `Error: 缺失参数 'project / appid' (code 31)`；**三个一起给**才成功：
+  ```powershell
+  & $cli cloud functions deploy --env cloud1-d9gkefwcp5c777088 --names admin-action --project c:\zhaoren --remote-npm-install
+  ```
+  成功回执形如 `success=true / filesCount=55 / packSize≈142.8 KB`。
+- 上传体验版同理：`upload` 缺 `--desc` 直接 `Missing required argument: desc` → 必须 `& $cli upload --project c:\zhaoren -v 1.6.83 --desc "..."`。
+- `tcb fn code download` 用**位置参数**：`tcb fn code download <函数名> <目标目录> -e <envId>`（无 `--dir`；文件直接落目标目录根下，无同名子目录）。
+
 ## 云函数清单（名字必须精确）
 
 正式 17 个（openid.js 载体；2026-10-13 全量收敛后逐字节同源）：user-login、demand-publish、demand-match、partner-apply、partner-action、order-create、order-action、order-timer、payment-mock、safety-report、im-conv、im-send、evaluation-submit、admin-action、init-db、home-action、blog-action
