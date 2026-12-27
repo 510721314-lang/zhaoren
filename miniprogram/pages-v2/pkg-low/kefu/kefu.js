@@ -36,6 +36,8 @@ Page({
       loading: false,
       loadError: false
     });
+    // P3-73 阶段3 3e(2026-12-27): convId 就绪后补建 watch(首次 onShow 早于 kefu_open 返回时 startPoll 拿不到 convId)
+    this.__startKefuWatch();
     this.refreshMessages();
   },
 
@@ -87,13 +89,72 @@ Page({
 
   startPoll() {
     this.stopPoll();
+    // P3-73 阶段3 3e(2026-12-27): im_message watch 仅作变更触发器(信号式), 命中 300ms 防抖后调既有 refreshMessages()
+    this.__startKefuWatch();
+    this.__kefuTick = 0;
     // 2026-10-28 用量治理: 5s→15s(调用量降约 67%, 客服消息延迟上限 15s)
     // 2026-11-11(配额治理 R2): 15s→30s, 调用量 240→120 次/时; 客服为低频入口, 30s 延迟可接受
     // 2026-12-20(第三批): 30s→60s; 同日恢复 30s; 折中案(60万/月): 30s→20s(异步容忍场景 20s 类微信客服节奏)
     // @VERIFIED 2026-11-11 已真机验证：客服页停留 30s 内收到对方回复
-    this._t = setInterval(() => this.refreshMessages(), (CONFIG.POLL.kefu || 20) * 1000); // 2026-12-20 轮询档位后台化(重启生效)
+    const tickSec = CONFIG.POLL.kefu || 20; // 2026-12-20 轮询档位后台化(重启生效)
+    this._t = setInterval(() => {
+      this.__kefuTick += 1;
+      // P3-73 阶段3 3e: watch 生效期间降为兜底档(默认 60s); watch 异常时 __kefuWatchActive=false 自动回原 tick 轮询链
+      if (this.__kefuWatchActive) {
+        const fbMod = Math.max(1, Math.round((CONFIG.WATCH.fallbackPollSec || 60) / tickSec));
+        if (this.__kefuTick % fbMod !== 1) return;
+      }
+      this.refreshMessages();
+    }, tickSec * 1000);
   },
-  stopPoll() { if (this._t) { clearInterval(this._t); this._t = null; } },
+  stopPoll() {
+    if (this._t) { clearInterval(this._t); this._t = null; }
+    if (this.__kefuDebounce) { clearTimeout(this.__kefuDebounce); this.__kefuDebounce = null; }
+    this.__stopKefuWatch();
+  },
+
+  // ───────── P3-73 阶段3 3e(2026-12-27): 客服消息 watch(信号式) ─────────
+  // 前置: admin_config watch_kefu_enabled=1(默认 0 → 全部空操作, 行为与纯轮询现状完全一致)
+  // 安全规则: im_message read = doc.p0==auth.openid||doc.p1==auth.openid; 查询用 _.or + '{openid}' 占位
+  __kefuWatchEnabled() {
+    return !!(CONFIG.WATCH && (CONFIG.WATCH.kefuEnabled === 1 || CONFIG.WATCH.kefuEnabled === true));
+  },
+  __stopKefuWatch() {
+    this.__kefuWatchActive = false;
+    if (this.__kefuWatcher) {
+      try { this.__kefuWatcher.close(); } catch (e) { console.warn('[kefu] watch close fail', e && e.message); }
+      this.__kefuWatcher = null;
+    }
+  },
+  __startKefuWatch() {
+    if (!this.__kefuWatchEnabled() || !this.data.convId) return;
+    if (this.__kefuWatcher) return;
+    try {
+      const db = wx.cloud.database();
+      const _ = db.command;
+      this.__kefuWatcher = db.collection('im_message')
+        .where(_.and([
+          { conv_id: this.data.convId, is_deleted: false },
+          _.or([{ p0: '{openid}' }, { p1: '{openid}' }])
+        ]))
+        .orderBy('created_at', 'desc')
+        .limit(50)
+        .watch({
+          onChange: (snap) => {
+            if (!snap) return;
+            if (snap.type === 'init') { this.__kefuWatchActive = true; return; }
+            // 变更仅作信号: 300ms 防抖后调既有 refreshMessages(保留未读清零/滚动门禁/幂等)
+            if (this.__kefuDebounce) clearTimeout(this.__kefuDebounce);
+            this.__kefuDebounce = setTimeout(() => this.refreshMessages(), 300);
+          },
+          onError: (err) => {
+            // 兜底: watch 异常 → 关闭 watcher, 下一 tick 自动恢复原轮询链
+            console.warn('[kefu] watch error, fallback to poll', (err && (err.message || err)) || '');
+            this.__stopKefuWatch();
+          }
+        });
+    } catch (e) { console.warn('[kefu] watch start fail', e && e.message); }
+  },
 
   onInput(e) { this.setData({ input: e.detail.value }); },
 

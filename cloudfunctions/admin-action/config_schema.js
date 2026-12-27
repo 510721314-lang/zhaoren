@@ -194,7 +194,9 @@ const CONFIG_SCHEMA = [
   { f: 'watch_fallback_poll_sec', t: 'int', g: '调用与轮询', label: 'watch 兜底轮询', unit: '秒', min: 5, max: 600, def: 60, d: 'watch 生效期间的兜底消息轮询周期(兼清未读); watch 异常时自动回退 poll_chat 档' },
   // ── P3-73 阶段3(2026-12-27): 点级 watch 开关键(信号式: watch 仅作变更触发器, 数据仍走既有云函数; 重启小程序生效) ──
   { f: 'watch_notices_enabled', t: 'int', g: '调用与轮询', label: '消息中心 watch', unit: '0/1', min: 0, max: 1, def: 0, d: '0=关闭(纯 10s 轮询); 1=开启 system_notice watch 仅作触发器, 命中即刻调既有 pollNoticeOnce(); 兜底周期取 watch_fallback_poll_sec' },
-  { f: 'watch_demand_enabled', t: 'int', g: '调用与轮询', label: '需求详情 watch', unit: '0/1', min: 0, max: 1, def: 0, d: '0=关闭(纯 10s 轮询); 1=开启 demand watch 仅作触发器, 命中即刻调既有 __pollOwnerLight(); 仅发布者视角生效' }
+  { f: 'watch_demand_enabled', t: 'int', g: '调用与轮询', label: '需求详情 watch', unit: '0/1', min: 0, max: 1, def: 0, d: '0=关闭(纯 10s 轮询); 1=开启 demand watch 仅作触发器, 命中即刻调既有 __pollOwnerLight(); 仅发布者视角生效' },
+  // P3-73 阶段3 3e(2026-12-27): 客服消息 watch(信号式, 复用 im_message 规则与 p0/p1 双字段)
+  { f: 'watch_kefu_enabled', t: 'int', g: '调用与轮询', label: '客服消息 watch', unit: '0/1', min: 0, max: 1, def: 0, d: '0=关闭(纯 20s 轮询); 1=开启 im_message watch 仅作触发器, 命中即刻调既有 refreshMessages(); 兜底周期取 watch_fallback_poll_sec' }
 ];
 
 module.exports = { CONFIG_SCHEMA };

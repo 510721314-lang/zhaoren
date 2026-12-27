@@ -52,6 +52,8 @@ const CLOUD_MAP = {
   // P3-73 阶段3(2026-12-27): 点级 watch 开关键(信号式) → CONFIG.WATCH
   'watch.notices_enabled': 'WATCH.noticesEnabled',
   'watch.demand_enabled': 'WATCH.demandEnabled',
+  // P3-73 阶段3 3e(2026-12-27): 客服消息 watch(信号式) 开关键
+  'watch.kefu_enabled': 'WATCH.kefuEnabled',
   // 安全定位刷新秒数(阶段2①, 2026-12-20): safety_location_refresh_sec → CONFIG.SAFETY.locationRefreshSec
   'safety.location_refresh_sec': 'SAFETY.locationRefreshSec',
   'credits.credit_freeze_line': 'CREDIT.freeze',

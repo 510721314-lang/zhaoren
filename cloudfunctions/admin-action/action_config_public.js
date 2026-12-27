@@ -193,7 +193,9 @@ function config_public(ctx) {
       fallback_poll_sec: clampPollSec(cfgRaw.watch_fallback_poll_sec, 60),
       // P3-73 阶段3(2026-12-27): 点级开关键(信号式) — 缺键/非法一律 0=fail-closed 纯轮询现状
       notices_enabled: Number(cfgRaw.watch_notices_enabled) === 1 ? 1 : 0,
-      demand_enabled: Number(cfgRaw.watch_demand_enabled) === 1 ? 1 : 0
+      demand_enabled: Number(cfgRaw.watch_demand_enabled) === 1 ? 1 : 0,
+      // P3-73 阶段3 3e(2026-12-27): 客服消息 watch(信号式) — 缺键/非法一律 0=fail-closed
+      kefu_enabled: Number(cfgRaw.watch_kefu_enabled) === 1 ? 1 : 0
     },
     sub_msg: {
       demand_grab: demandGrab,
