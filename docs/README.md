@@ -47,6 +47,7 @@
 
 | 文档 | 内容 | 状态 |
 |---|---|---|
+| [HANDOFF-20261229-prompt.md](HANDOFF-20261229-prompt.md) | 健康簿设计阶段新任务投喂提示词：补丁式继承 20261227 全量资产，T-0 回执 40 项、37 技能索引、本阶段 H-7.1~H-7.8 | 待新任务投喂 |
 | [CHANGELOG.md](CHANGELOG.md) | 变更与回归结论（日期｜变更｜影响｜结论） | 持续追加 |
 | [FUNCTION-REGISTRY.md](FUNCTION-REGISTRY.md) | 已验证功能清单 + 人工验收步骤 | 持续追加 |
 | [tech-debt-inventory-20261123.md](tech-debt-inventory-20261123.md) | 技术债台账（现行唯一；20261105 已降为历史归档） | 持续追加 |
