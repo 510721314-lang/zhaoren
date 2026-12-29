@@ -178,7 +178,7 @@
 | `session-log/20261212-chengdu-pilot-plan.md` | `PRD/PRD.md`、`docs/product-overview-for-llm.md`、`cloudfunctions/admin-action/config_schema.js`、小程序备案与网络交易平台相关法规 |
 | `business-plan-chengdu-2m-20261212.md` | `PRD/PRD.md` §1/§3/§6/§7、`cloudfunctions/admin-action/config_schema.js`、`session-log/20261212-chengdu-pilot-plan.md`、成都统计公报与相关法规 |
 | `PRD.md` | `PRD/PRD.md`（指针） |
-| `specs/personal-health-archive-design.md` / `specs/personal-health-archive-tasks.md` | 设计稿·未实施；现状依据 `miniprogram/app.json`、`cloudfunctions/init-db/`、`cloudfunctions/_shared/`，拟实施对象（尚无代码）：`pkgHealth` 分包 + `health-*` 云函数与 `health_*` 集合 |
+| `specs/personal-health-archive-design.md` / `specs/personal-health-archive-tasks.md` / `specs/personal-health-archive-decisions.md` / `specs/personal-health-archive-frontend-ia.md` / `specs/personal-health-archive-data-model.md` | 健康时空设计稿·未实施；现状依据 `miniprogram/app.json`、`cloudfunctions/init-db/`、`cloudfunctions/_shared/`、`docs/CMS/健康及生活养生资讯CMS_技术开发设计运维手册_v6.4.md` §17/§22/§23，拟实施对象（尚无代码）：`pkgHealth` 分包 + `health-*` 云函数与 `health_*` 集合（11 个设计拟增） |
 
 ## 7. 差异报告（R7 填充）
 
