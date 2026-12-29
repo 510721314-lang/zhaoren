@@ -21,6 +21,8 @@
 | [PRD.md](PRD.md) | PRD 指针页（正文在 `PRD/PRD.md`，不复制） | 已就绪 |
 | [PRD/PRD.md](../PRD/PRD.md) | 需求正本 V2.0：21 章 + 附录 A–U，区分已实现／部分实现／未实现／已废弃 | 已就绪（唯一正本） |
 | [specs/personal-health-archive-design.md](specs/personal-health-archive-design.md) | 个人健康档案管理（健康簿）设计文档 v0.1：需求规范、原型页面规格、数据/接口/合规设计、12 项决策清单 | 评审稿（待决策） |
+| [specs/personal-health-archive-tasks.md](specs/personal-health-archive-tasks.md) | 健康簿设计任务拆解与审定计划 v0.2：T-0~T-11 任务、交付物、依赖、批次与决策方式 | 计划稿（待用户决策） |
+| [specs/personal-health-archive-review-v0.1.md](specs/personal-health-archive-review-v0.1.md) | 健康簿设计任务 v0.1 双专家审定记录（事实核验 + 完整性与偏离） | 已审定 |
 
 ### 2.2 技术层
 
