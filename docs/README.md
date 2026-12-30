@@ -29,6 +29,8 @@
 | [jiankang/personal-health-archive-api-contract.md](jiankang/personal-health-archive-api-contract.md) | 健康时空云函数接口与状态机契约：4 云函数/30 个 C 端 action、错误码/幂等/鉴权、任务·资料·工单·授权状态机唯一源、限流与预算熔断 | 设计稿·未实施 |
 | [jiankang/personal-health-archive-admin-rbac.md](jiankang/personal-health-archive-admin-rbac.md) | 健康时空运营后台与 RBAC：5 业务页+1 登录页规格、4 角色权限矩阵、脱敏白名单、审计事件字典、员工会话接入、导入导出取舍 | 设计稿·未实施 |
 | [jiankang/personal-health-archive-compliance.md](jiankang/personal-health-archive-compliance.md) | 健康时空合规/隐私/AI 安全：单独同意版本清单、18+ 校验、用户权利流程、风险分级与提示模板、供应商 DPA 要求、类目资质与待人工确认清单 | 设计稿·未实施 |
+| [jiankang/personal-health-archive-test-acceptance.md](jiankang/personal-health-archive-test-acceptance.md) | 健康时空测试与验收方案：14 条验收细化、契约/越权/隐私/异常降级用例、成本验算与复算条件、备份恢复演练、门禁要求 | 设计稿·未实施 |
+| [jiankang/personal-health-archive-roadmap.md](jiankang/personal-health-archive-roadmap.md) | 健康时空分期计划与风险台账：P0~P3 任务包、10 项上线门槛、回滚/观测/熔断、12 项风险与责任任务包 | 设计稿·未实施 |
 
 ### 2.2 技术层
 
