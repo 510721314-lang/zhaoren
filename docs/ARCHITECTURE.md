@@ -1,13 +1,13 @@
 # ARCHITECTURE · 系统架构与模块地图
 
-> 事实源：`miniprogram/app.json`、`miniprogram/app.js`、`miniprogram/utils/cloud.js`、`cloudfunctions/**`、`cloudfunctions/*/config.json`（实测 2026-11-08）。
+> 事实源：`miniprogram/app.json`、`miniprogram/app.js`、`miniprogram/utils/cloud.js`、`cloudfunctions/**`、`cloudfunctions/*/config.json`（实测 2026-11-08；2026-12-30 订正：共 39 页、tabBar 5 项、`admin-action` 35 个 `action_*.js`，其余机械数字仍为 2026-11-08 快照）。
 > 本章合并并取代 `docs/dev-manual/01-architecture.md` 与 `02-module-map.md`；与旧稿不一致处以本文为准（差异见附录 B）。
 
 ## 1. 总体形态：三端 + 一朵云
 
 | 组成 | 位置 | 形态 | 关键事实 |
 |---|---|---|---|
-| 小程序端 | `miniprogram/` | 原生小程序，无框架 | 主包 20 页 + 3 分包 19 页，共 39 页；自定义 tabBar（4 项） |
+| 小程序端 | `miniprogram/` | 原生小程序，无框架 | 主包 20 页 + 3 分包 19 页，共 39 页；自定义 tabBar（5 项：首页/广场/服务/消息/我的） |
 | 云函数层 | `cloudfunctions/` | 微信云开发 Node.js | 21 个部署目录（17 业务 + admin-web + 3 个 zz-*）+ `_shared` 规范源 |
 | 后台管理端 | `admin-web-frontend/` | SPA 源码 | 构建产物 copy 到 `cloudfunctions/admin-web/public` 后随函数部署 |
 | 云开发后端 | 微信云开发环境 | 云数据库 / 云存储 / 定时触发器 | **无自建服务器**，后台不是独立站点 |
@@ -55,7 +55,7 @@ admin-web-frontend (SPA)
 
 `admin-action` 的鉴权与分发（[admin-action/index.js](../cloudfunctions/admin-action/index.js)）：
 
-- 分发表：`HANDLERS = Object.assign({}, require('./action_*'), ...)`，共 **33 个 `action_*.js`**。
+- 分发表：`HANDLERS = Object.assign({}, require('./action_*'), ...)`，共 **35 个 `action_*.js`**。
 - 另有 `HANDLERS_PRE`（`action_config_public` + `action_auth_pre`）：**免鉴权前置动作**，在统一鉴权门之前执行。
 - 鉴权：`getWXContext().OPENID` 必须命中 `admin_config.admin_openids` 白名单，否则拒绝并写 `platform_event(P1, admin_probe)`；`claim_admin` 为一次性自助初始化例外。
 - 网关代理身份：`event.__admin_web_proxy` + `_admin_web_proxy_key` 与 `admin_config.admin_web_key` 比对，命中才采用网关声明的 openid（fail-closed）。
@@ -141,9 +141,9 @@ admin-web-frontend (SPA)
 分发形态两类：
 
 - **switch / if 链**：`blog-action`、`demand-match`、`evaluation-submit`、`im-conv`、`im-send`、`partner-apply`、`safety-report`、`admin-web`。
-- **`action_*.js` 拆分 + HANDLERS/SECTIONS**：`admin-action`（33 文件）、`order-action`（9）、`order-timer`（4）、`demand-publish`（5）、`home-action`（4）、`init-db`（4）、`partner-action`（5）、`payment-mock`（4）、`user-login`（4）、`order-create`（2）、`zz-seed-orders`（5）。
+- **`action_*.js` 拆分 + HANDLERS/SECTIONS**：`admin-action`（35 文件）、`order-action`（9）、`order-timer`（4）、`demand-publish`（5）、`home-action`（4）、`init-db`（4）、`partner-action`（5）、`payment-mock`（4）、`user-login`（4）、`order-create`（2）、`zz-seed-orders`（5）。
 
-## 8. 页面 → 云函数映射（实测 45 页）
+## 8. 页面 → 云函数映射（实测 39 页）
 
 | 页面 | 调用云函数 |
 |---|---|
@@ -229,7 +229,7 @@ admin-web-frontend (SPA)
 
 | 函数 | 分发形态 | 提取数 | action 名单 |
 |---|---|---|---|
-| `admin-action` | HANDLERS + HANDLERS_PRE（33 个 `action_*.js`） | 60 | admin_account_list, admin_list, audit_init, audit_verify, blog_list, claim_admin, config_get, config_public, config_restore, config_set, content_detail, content_list, credit_log_list, dashboard, demand_list, demand_offline, dispute_detail, dispute_handle, dispute_list, exam_bank_seed, exam_subject_create, exam_subject_delete, exam_subject_detail, exam_subject_list, exam_subject_meta_update, exam_subject_overview, exam_subject_update, export_admin_config, finance_stats, home_activity_list, im_degraded_list, kefu_conv_list, legal_doc_list, no_show_decide, no_show_report_list, notice_send, order_detail, order_list, order_query, partner_offline, partner_online, partner_profile_pending_list, partner_profile_review, penalty, question_bulk_status, question_delete, question_detail, question_import_markdown, question_list, question_upsert, report_list, review, upload_image, user_ban, user_credit_adjust, user_freeze, user_list, user_unban, user_unfreeze, withdraw_review |
+| `admin-action` | HANDLERS + HANDLERS_PRE（35 个 `action_*.js`） | 60 | admin_account_list, admin_list, audit_init, audit_verify, blog_list, claim_admin, config_get, config_public, config_restore, config_set, content_detail, content_list, credit_log_list, dashboard, demand_list, demand_offline, dispute_detail, dispute_handle, dispute_list, exam_bank_seed, exam_subject_create, exam_subject_delete, exam_subject_detail, exam_subject_list, exam_subject_meta_update, exam_subject_overview, exam_subject_update, export_admin_config, finance_stats, home_activity_list, im_degraded_list, kefu_conv_list, legal_doc_list, no_show_decide, no_show_report_list, notice_send, order_detail, order_list, order_query, partner_offline, partner_online, partner_profile_pending_list, partner_profile_review, penalty, question_bulk_status, question_delete, question_detail, question_import_markdown, question_list, question_upsert, report_list, review, upload_image, user_ban, user_credit_adjust, user_freeze, user_list, user_unban, user_unfreeze, withdraw_review |
 | `admin-web` | if 链（HTTP 入口，非 `callFunction` action） | 22 | admin_login, admin_logout, fn_migrate_tip_partner, fn_probe_tip_list, generate_admin_web_key, home_probe_modify_audit, home_probe_square, home_probe_system_notice, init_db, order_probe_tip, seed_backfill_matched, seed_cleanup, seed_cleanup_seed_orders, seed_cleanup_sim, seed_count, seed_count_sim, seed_fix_sdm_city, seed_night_orders, seed_run, seed_scene_demands, seed_service_orders, seed_simulate |
 | `blog-action` | switch | 11 | author_home, comment_add, comment_delete, comment_list, delete_my, detail, feed_list, like, my_list, publish, unlike |
 | `demand-match` | switch | 7 | apply, broadcast, confirm_apply, hall_list, invite, status, top5 |

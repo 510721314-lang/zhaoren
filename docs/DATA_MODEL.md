@@ -7,21 +7,22 @@
 
 | 指标 | 值 | 机械依据 |
 |---|---|---|
-| 页面合计 | **45** | [app.json](../miniprogram/app.json)：主包 19 + 分包 4 个 26 页 |
-| 云函数目录 / 业务函数 | **21 / 20** | `cloudfunctions/` 目录枚举（`_shared` 不计业务函数） |
-| 数据库集合 | **38 = 31 声明 + 7 运行时** | `init-db` 的 `COLLECTIONS` + PRD §16.1 运行时清单（逐项在代码命中） |
+| 页面合计 | **39** | [app.json](../miniprogram/app.json)：主包 20 + 分包 3 个 19 页（pkgAgreement 1 + pkgPrivacy 1 + pkgLow 17） |
+| 云函数目录 / 业务函数 | **22 / 20** | `cloudfunctions/` 目录枚举（21 云函数 + `_shared`，共 22 目录；业务函数口径见 ARCHITECTURE §7.3） |
+| 数据库集合 | **39 = 32 声明 + 7 运行时** | `init-db` 的 `COLLECTIONS` + PRD §16.1 运行时清单（逐项在代码命中） |
 | 订单状态码 | **16** | `order_state.js` 的 `OrderStatus` typedef |
 | 自定义组件 | **25** | `miniprogram/components/` 目录枚举 |
-| 后台视图 | **32** | `admin-web-frontend/src/views/` 递归 `.vue` |
+| 后台视图 | **34** | `admin-web-frontend/src/views/` 递归 `.vue`（含 Layout/Login/4 面板组件） |
 | 配置键（门禁口径） | **29** | PRD 附录 J 逐键对 `config_schema.js`；其中 `env` 为云端特殊键，不参与 schema 校验 |
 | 配置键（SSOT 全量） | **105** | `config_schema.js` 中 `{ f: '…' }` 条目数（与门禁同一正则） |
 | 索引台账 | **49 条 / 25 集合 / 9 唯一** | `init-db` 的 `INDEXES` 数组实测 |
 
 > 两个配置键数字不是冲突：**29 = 附录 J 列出的「核心可配置规则」**（PRD 声明 + 门禁断言）；**105 = schema 定义的全量键**（含分页、长度、展示开关等细粒度项）。写作与评审一律先看 §1 表，不再引用旧稿数字。
+> 2026-12-30 订正：页面合计/云函数目录/数据库集合/后台视图按仓库实测更新；其余机械数字仍为 2026-11-08 快照。
 
-## 2. 集合清单（38）
+## 2. 集合清单（39）
 
-### 2.1 `init-db` 声明（31，来源 `COLLECTIONS`）
+### 2.1 `init-db` 声明（32，来源 `COLLECTIONS`）
 
 | # | 集合 | 用途 | 主要写入方 |
 |---|---|---|---|
@@ -56,18 +57,19 @@
 | 29 | `certificates` | 考试证书 | partner-action |
 | 30 | `study_records` | 学习进度（`openid + subject + chapter_id` 唯一索引已建）；**【待确认】实测无写入方** | 无（`cloudfunctions/` 中无 `study_records` 写入点） |
 | 31 | `study_content` | 学习内容（`subject/module_id/chapter_id/sort`） | 唯一写路径 `scripts/seed-study-content.js`（Markdown → 集合）；admin-action / partner-action 只读 |
+| 32 | `service_sop` | 服务项目与 SOP 台账（`scene_code/sort` 索引）；2026-11-21 批1 补登记 | admin-action（[action_service_sop.js](../cloudfunctions/admin-action/action_service_sop.js)）；home-action 只读 |
 
 ### 2.2 运行时另建/使用（7，来源 PRD §16.1 + 代码检索命中）
 
 | # | 集合 | 用途 | 创建/写入点 |
 |---|---|---|---|
-| 32 | `admin_web_sessions` | 后台登录会话（12h，可被停用账号撤销） | [action_admin_account.js:47](../cloudfunctions/admin-action/action_admin_account.js) |
-| 33 | `exam_bank` | 旧题库（旧 `exam_subject_*` 写入已退役，只读兼容） | [action_exam.js](../cloudfunctions/admin-action/action_exam.js) |
-| 34 | `config_history` | 配置变更快照（后台历史列表数据源） | [action_config_read.js:83](../cloudfunctions/admin-action/action_config_read.js) |
-| 35 | `blog_post` | 服务动态主表（`status: normal/offline/deleted`） | [action_blog.js:9](../cloudfunctions/admin-action/action_blog.js) |
-| 36 | `blog_like` | 动态点赞 | blog-action |
-| 37 | `blog_comment` | 动态评论（软删 + 主表 `comment_count` 回写） | [action_blog.js:66](../cloudfunctions/admin-action/action_blog.js) |
-| 38 | `legal_doc` | 法律文档版本库（`doc_type + scope + version` 唯一） | [action_legal_doc.js](../cloudfunctions/admin-action/action_legal_doc.js) |
+| 33 | `admin_web_sessions` | 后台登录会话（12h，可被停用账号撤销） | [action_admin_account.js:47](../cloudfunctions/admin-action/action_admin_account.js) |
+| 34 | `exam_bank` | 旧题库（旧 `exam_subject_*` 写入已退役，只读兼容） | [action_exam.js](../cloudfunctions/admin-action/action_exam.js) |
+| 35 | `config_history` | 配置变更快照（后台历史列表数据源） | [action_config_read.js:83](../cloudfunctions/admin-action/action_config_read.js) |
+| 36 | `blog_post` | 服务动态主表（`status: normal/offline/deleted`） | [action_blog.js:9](../cloudfunctions/admin-action/action_blog.js) |
+| 37 | `blog_like` | 动态点赞 | blog-action |
+| 38 | `blog_comment` | 动态评论（软删 + 主表 `comment_count` 回写） | [action_blog.js:66](../cloudfunctions/admin-action/action_blog.js) |
+| 39 | `legal_doc` | 法律文档版本库（`doc_type + scope + version` 唯一） | [action_legal_doc.js](../cloudfunctions/admin-action/action_legal_doc.js) |
 
 ## 3. 核心集合主要字段
 
