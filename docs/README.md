@@ -25,7 +25,10 @@
 | [jiankang/personal-health-archive-review-v0.1.md](jiankang/personal-health-archive-review-v0.1.md) | 健康时空设计任务 v0.1 双专家审定记录（事实核验 + 完整性与偏离） | 已审定 |
 | [jiankang/personal-health-archive-review-report.md](jiankang/personal-health-archive-review-report.md) | 健康时空 T-9 终审与整改报告：双代理问题表（A/B 判定/2/2·1/1）、整改变更清单、验证者修正、登记与待外部输入 | 终审完成（2/2 已整改） |
 | [jiankang/personal-health-archive-decision-brief.md](jiankang/personal-health-archive-decision-brief.md) | 健康时空 T-10 决策包：D-01~D-12 选项/影响/推荐/风险/不决策后果、外部输入与推荐执行顺序 | 已拍板（按默认假设 2026-12-30） |
-| [jiankang/personal-health-archive-decisions.md](jiankang/personal-health-archive-decisions.md) | 健康时空决策台账 v0.5：A-01~A-09 已拍板 + D-01~D-12 拍板结果（按默认假设 2026-12-30）/可切换点/影响 | 台账（D-01~D-12 已拍板） |
+| [jiankang/personal-health-archive-decisions.md](jiankang/personal-health-archive-decisions.md) | 健康时空决策台账 v0.6：A-01~A-09 已拍板 + D-01~D-12 拍板结果（按默认假设 2026-12-30）/可切换点/影响 | 台账（D-01~D-12 已拍板） |
+| [jiankang/personal-health-archive-p0-compliance-pack.md](jiankang/personal-health-archive-p0-compliance-pack.md) | 健康时空 P0-2 法务/合规评审材料包：L-01~L-10 问题单、隐私指引一次性申报清单、同意文本版本、类目/资质/AI 备案清单 | P0 材料·待法务评审 |
+| [jiankang/personal-health-archive-p0-vendor-rfp.md](jiankang/personal-health-archive-p0-vendor-rfp.md) | 健康时空 P0-3 供应商 RFP/DPA 问卷：能力需求、准入红线、Q1~Q25 问卷、报价模板、评分矩阵、PoC 阈值 | P0 材料·待供应商回填 |
+| [jiankang/personal-health-archive-p0-field-confirmation.md](jiankang/personal-health-archive-p0-field-confirmation.md) | 健康时空 P0-4 字段模板与产品确认单：检验/病历/体检模板、血糖场景、U-01~U-13 与 IA-1~IA-5 确认栏 | P0 材料·待产品确认 |
 | [jiankang/personal-health-archive-frontend-ia.md](jiankang/personal-health-archive-frontend-ia.md) | 健康时空前端接入与信息架构：`pkgHealth` 10 页清单、入口/返回、内置底导、app.json 拟增、隐私补充、旧数字订正 | 设计稿·未实施 |
 | [jiankang/personal-health-archive-data-model.md](jiankang/personal-health-archive-data-model.md) | 健康时空数据模型：11 个拟增集合、字段/索引/加密/安全规则、保留期、v6.4 收敛映射 | 设计稿·未实施 |
 | [jiankang/personal-health-archive-api-contract.md](jiankang/personal-health-archive-api-contract.md) | 健康时空云函数接口与状态机契约：4 云函数/30 个 C 端 action、错误码/幂等/鉴权、任务·资料·工单·授权状态机唯一源、限流与预算熔断 | 设计稿·未实施 |

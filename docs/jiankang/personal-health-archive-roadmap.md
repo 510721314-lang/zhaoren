@@ -26,9 +26,9 @@
 | 包 | 内容 | 交付/证据 | 依赖 |
 |---|---|---|---|
 | P0-1 | 用户拍板 D-01~D-12（T-10 决策包）——**2026-12-30 已完成（按默认假设批准）** | `decision-brief.md` + `decisions.md` 拍板列 | T-9 终审 |
-| P0-2 | 法务/合规评审（类目、资质、AI 备案、隐私指引、同意文案、保留期限） | `compliance.md` L-01~L-10 逐项结论 | P0-1（D-08） |
-| P0-3 | 供应商选型与 DPA/报价（若 P1 不接真实模型则仅锁边界） | 选型记录、DPA 要点、报价单（不入库凭据） | P0-1（D-04） |
-| P0-4 | 字段模板补齐（病历/体检最小集、其余类型迭代）、数值范围/场景枚举产品确认 | 更新 T-3/T-4/T-10 | P0-1（D-11/U-01） |
+| P0-2 | 法务/合规评审（类目、资质、AI 备案、隐私指引、同意文案、保留期限）——材料包已产出（2026-12-30，待法务回填 L-01~L-10 结论） | [p0-compliance-pack.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-p0-compliance-pack.md) + `compliance.md` L-01~L-10 逐项结论 | P0-1（D-08） |
+| P0-3 | 供应商选型与 DPA/报价（若 P1 不接真实模型则仅锁边界）——RFP/问卷已产出（2026-12-30，待供应商回填与用户发函） | [p0-vendor-rfp.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-p0-vendor-rfp.md)：选型记录、DPA 要点、报价单（不入库凭据） | P0-1（D-04） |
+| P0-4 | 字段模板补齐（病历/体检最小集、其余类型迭代）、数值范围/场景枚举产品确认——字段确认单已产出（2026-12-30，待产品/用户勾选） | [p0-field-confirmation.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-p0-field-confirmation.md) → 更新 T-3/T-4/T-10 | P0-1（D-11/U-01） |
 | P0-5 | （2026-12-30 已执行）订正 `docs/ARCHITECTURE.md`/`DATA_MODEL.md` 旧数字（45→39 页、4→5 tabBar、38/31→39/32 集合、32→34 视图、33→35 action、21→22 云函数目录） | docs 提交 | 已另行立项 |
 
 ### P1 最小可用闭环（实施；须另行立项与审批）
