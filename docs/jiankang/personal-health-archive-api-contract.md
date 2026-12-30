@@ -6,7 +6,7 @@
 | 日期 | 2026-12-29 |
 | 依据 | [design.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-design.md) v0.2 §4/§6/§7/§9.2；[data-model.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-data-model.md) v0.1；[frontend-ia.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-frontend-ia.md) v0.1 §7；[decisions.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-decisions.md) v0.1（D-05 默认独立 `health-admin`、D-06 默认脱敏、D-04/D-07/D-12 待外部输入） |
 | 阶段边界 | 仅设计；**不新增/修改云函数代码、不改网关路由、不建集合/索引、不部署**；云函数名/action 数均标「设计拟增（未落地）」 |
-| 评审记录 | 待 T-9 双专家终审 |
+| 评审记录 | 已 T-9 双专家终审（整改记录见 [review-report.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-review-report.md)） |
 
 ## 1. 范围与硬约束
 
@@ -61,7 +61,8 @@
 ### 3.3 鉴权与授权
 
 - 本人校验：所有 C 端 action 以 `OPENID` 过滤 `openid` 字段，**不得由前端指定身份**；查不到或不属于本人统一返回 `NOT_FOUND`/`FORBIDDEN`（防枚举，默认 `NOT_FOUND`）。
-- 建档/资料写操作前校验：`health_profile.age_verified === true` 且 `health_consent(scope=record, granted=true, version=当前版本)`；否则 `AGE_RESTRICTED`/`CONSENT_REQUIRED`。
+- 建档/资料写操作前校验：`health_profile.age_verified === true` 且 `health_consent(scope=record, granted=true, version=当前版本)`；否则 `AGE_RESTRICTED`/`CONSENT_REQUIRED`。**首登年龄确认例外**：未建档时仅 `profile_save(age_confirm=true)` 可作为首登确认入口写入 `health_profile.age_verified=true`（唯一豁免入口），其余建档/资料写 action 一律先校验；`age_confirm` 缺失或 false 返回 `AGE_RESTRICTED`。
+- 冻结用户：`health_profile.status === 'frozen'` 时 C 端请求统一返回 `FORBIDDEN`（msg：账号已冻结），不落库；后台解冻（`user_unfreeze`，写审计）后恢复。
 - 照片解读：`photo_read_consent` 成功后才允许对应 `session_id` 的图片处理；未授权不得上传或调用模型。
 - 撤回授权：`consent_save(granted=false)` 追加撤回记录后，后续建档/资料写操作立即 `CONSENT_REQUIRED`（已归档资料保留但可查看/删除，符合 T-6 口径）。
 - 后台：`health-admin` 逐 action 校验 `admin-web` 会话 + 角色权限矩阵（T-5 §4）；敏感字段按 T-5 §5 脱敏白名单返回；写操作必写 `health_audit_log`。
@@ -79,12 +80,12 @@
 | # | action | 入参 | 出参 | 幂等/限制 | 页面/验收 |
 |---|---|---|---|---|---|
 | 1 | `profile_get` | — | `{age_verified, nickname, phone_mask, has_consent, current_consent_version, status}` | 读 | 首页/我的/登录；#1/#2 |
-| 2 | `profile_save` | `{nickname?, phone_code?, medical_history?, allergy?, client_request_id}` | `{profile 摘要（脱敏）}` | 幂等；手机号/病史加密存 `*_enc` | 登录/我的；#2 |
+| 2 | `profile_save` | `{nickname?, phone_code?, medical_history?, allergy?, age_confirm?, client_request_id}` | `{profile 摘要（脱敏）}` | 幂等；手机号/病史加密存 `*_enc`；**首登唯一年龄确认入口**（`age_confirm=true` 写 `age_verified=true`，否则 `AGE_RESTRICTED`） | 登录/我的；#2 |
 | 3 | `consent_get` | `{scope?}` | `{items:[{scope, version, granted, granted_at}]}` | 读 | 登录/我的；#2 |
 | 4 | `consent_save` | `{scope, version, granted, client_request_id}` | `{consent 摘要}` | 幂等；只追加不覆盖 | 登录/我的/照片解读；#2/#9 |
 | 5 | `upload_prepare` | `{file_count, total_size, ext[], client_request_id}` | `{allowed, max_files, max_bytes, upload_dir_hint?}` | 校验数量/大小/类型白名单；限流 | 上传；#4 |
 | 6 | `upload_confirm` | `{idempotency_key, files:[{fileID,page_no,mime,size}], client_request_id}` | `{document_id, task_id, task_no, status}` | `uk_idempotency` 归并；双端校验；去 EXIF/文件头校验 | 上传/识别任务；#4 |
-| 7 | `document_list` | `{keyword?, type?, date_from?, date_to?, cursor?, page_size≤20}` | `{items:[{_id,type,title,institution,doc_date,status,version,page_count,low_conf_count}], next_cursor}` | 只返回本人、非 deleted、非 pending_review（默认只列 archived + draft? 口径：时间线仅 `archived`；`pending_review` 仅在任务/待校对入口） | 首页；#6 |
+| 7 | `document_list` | `{keyword?, type?, date_from?, date_to?, cursor?, page_size≤20}` | `{items:[{_id,type,title,institution,doc_date,status,version,page_count,low_conf_count}], next_cursor}` | 只返回本人；**时间线仅 `archived`**；`pending_review`/`draft` 经 `task_list`/`review_get` 获取（不进时间线） | 首页；#6 |
 | 8 | `document_detail` | `{document_id}` | `{document 全量（本人）, original_urls 短时效（≤300s）, pending_task?}` | 本人校验；不发永久 URL | 详情/核对；#3/#6 |
 | 9 | `document_update` | `{document_id, patch（按 type 白名单字段）, client_request_id}` | `{version, source_version, updated_at}` | 幂等；version+1；不改原件 | 详情编辑；#7 |
 | 10 | `document_delete` | `{document_id, client_request_id}` | `{deleted_at, delete_expire_at}` | 幂等；逻辑删→保留期→物理删（D-07） | 详情删除；#7 |
@@ -94,7 +95,7 @@
 | 14 | `task_manual` | `{task_id, client_request_id}` | `{document_id, status}` | 仅 `failed`；创建/转 `draft`（`source=manual`），任务转 `cancelled` | 任务页；#5 |
 | 15 | `review_get` | `{document_id}` | `{document（含原件页 URL）, low_confidence_fields, task}` | 本人；仅 `pending_review`/`draft` 可核对 | 核对页；#6/#7 |
 | 16 | `review_save` | `{document_id, structured_data, type?, client_request_id}` | `{document 摘要, version}` | 幂等；类型切换存 `draft_by_type`；version+1 | 核对页；#7 |
-| 17 | `review_archive` | `{document_id, confirm_read, confirm_accurate, client_request_id}` | `{status:"archived", archived_at}` | 幂等；双勾选必选；仅 `pending_review`→`archived` | 核对页；#6/#7 |
+| 17 | `review_archive` | `{document_id, confirm_read, confirm_accurate, client_request_id}` | `{status:"archived", archived_at}` | 幂等；双勾选必选；`pending_review` 或 `draft` → `archived`（草稿经 `review_get`/`review_save` 校对后归档） | 核对页；#6/#7 |
 | 18 | `metric_list` | `{type, measured_from?, measured_to?}` | `{items:[...], trend（按 type 汇总）}` | 本人；按 `measured_at` 倒序 | 日常/监测；#10 |
 | 19 | `metric_create` | `{type, value?, systolic?, diastolic?, scene?, measured_at, note?, client_request_id}` | `{metric}` | 幂等；范围校验（见 §4.1）；同人同类型同时间唯一 | 监测；#10 |
 | 20 | `metric_update` | `{metric_id, patch, client_request_id}` | `{metric}` | 幂等；仅本人未删除；范围校验 | 监测；#10 |
@@ -106,8 +107,8 @@
 | 26 | `photo_read_save_result` | `{session_id, document_id?, save:boolean, client_request_id}` | `{saved, document_id?（save=true 时生成 draft）}` | 幂等；不保存则原图按短留存删（T-6/T-3） | 知安照片解读；#9 |
 | 27 | `ticket_create` | `{category, description, client_request_id}` | `{ticket_no, ticket_id, status}` | 幂等；限流；`kind=user_feedback` | 我的/反馈；#11 |
 | 28 | `ticket_list` | `{cursor?, page_size≤20}` | `{items:[{ticket_no,kind,category,status,replies,created_at}], next_cursor}` | 本人 | 我的/反馈；#11 |
-| 29 | `export_request` | `{client_request_id?}` | `{job_id, status}` | 幂等；**P2 默认不实施**（默认假设） | P2；§7.1 用户权利 |
-| 30 | `account_delete` | `{confirm_text, client_request_id}` | `{status, effective_at}` | 幂等；**P2 默认不实施**（D-12 待法务） | P2；§7.1 |
+| 29 | `export_request` | `{client_request_id?}` | `{job_id, status}` | 幂等；**P3 默认不实施**（默认假设） | P3；§7.1 用户权利 |
+| 30 | `account_delete` | `{confirm_text, client_request_id}` | `{status, effective_at}` | 幂等；**P3 默认不实施**（D-12 待法务） | P3；§7.1 |
 
 > `document_detail` 等返回的 `original_urls` 为云函数临时链接（默认 300s 过期）。
 
@@ -140,6 +141,8 @@
 | 11 | `config_get` / `config_update` | `health_config.global` 读取/修改（写审计） |
 
 > 后台写操作全部 POST/等价写方法，统一经 `admin-web` 网关鉴权；每个 action 须在 `health-admin` 内二次校验角色与白名单（不依赖前端隐藏按钮）。
+>
+> 页面/验收映射（→ T-5 §11）：`overview_get` #1/#11；`user_list`/`user_detail` #2；`user_freeze`/`user_unfreeze` #4；`task_list`/`task_detail` #5；`task_retry` #5；`ticket_*` #6/#7；`audit_list` #8；`admin_list` #9/#13；`admin_role_update`/`admin_disable` #9；`config_get`/`config_update` #12。
 
 ## 6. 状态机（唯一定义源）
 
@@ -162,7 +165,7 @@
 
 | 状态 | 含义 | 允许流转 |
 |---|---|---|
-| `draft` | 草稿（手动整理/知安保存/类型切换草稿不单独建状态） | 提交核对 → `pending_review`；删除 → `deleted` |
+| `draft` | 草稿（手动整理/知安保存/类型切换草稿不单独建状态） | 经 `review_get`/`review_save` 校对后 `review_archive` → `archived`（与 `pending_review` 同路径，双勾选必选）；删除 → `deleted` |
 | `pending_review` | 待核对（**不出现在档案时间线**） | `review_archive` → `archived`；取消任务 → `deleted`；删除 → `deleted` |
 | `archived` | 已归档（可在时间线/详情查看） | 编辑保留 `archived`（version+1）；删除 → `deleted` |
 | `deleted` | 逻辑删（保留期到期物理删，D-07 默认 30 天） | 无（不可恢复入口本期不做） |
@@ -205,7 +208,7 @@
 
 ## 8. 限流与预算熔断接口约束（默认假设 D-10）
 
-- 配置源：`health_config.global`：`upload_max_files=10`、`upload_max_bytes=20MB`、`retention_days=30`、`model_budget_daily`/`model_budget_monthly`、`daily_chat_limit`、`daily_photo_limit`、`risk_policy_version`。
+- 配置源：`health_config.global`：`upload_max_files=10`、`upload_max_bytes=20MB`、`retention_days=30`、`photo_retention_hours=24`、`ticket_retention_days=180`、`audit_retention_days=180`、`export_expire_days=7`、`model_budget_daily`/`model_budget_monthly`、`daily_chat_limit=50`、`daily_photo_limit=20`、`risk_policy_version`、`consent_current_version`（与 T-3 §3.7 一致）。
 - 超限返回：`RATE_LIMITED`（带 `retry_after` 秒）/ `BUDGET_EXCEEDED`（带降级说明）；前端展示友好提示，不阻断档案查看/日常记录。
 - 触发熔断时：`chat_send`/照片解读降级为提示稍后再试或走缓存/模板；`upload_confirm` 仍可执行（识别任务排队不调外部模型时不算预算）；预算消耗以 worker 实际调用为准，记入 `health_audit_log` 或统计表（P2 预聚合）。
 - 模型降级：`health-worker` 可切备用模型/模板；问答返回 `AI_UNAVAILABLE` 降级文案并保留反馈入口。
@@ -215,10 +218,10 @@
 | 类别 | 检查项 | 预期 |
 |---|---|---|
 | 入口契约 | 每个 action 的必填参数缺失/非法类型 | 返回 `INVALID_PARAM`，无副作用 |
-| 鉴权 | 未登录/后台无会话 | `UNAUTHENTICATED`；未授权角色 `FORBIDDEN` |
+| 鉴权 | 未登录/后台无会话/冻结用户（`status=frozen`） | `UNAUTHENTICATED`；未授权角色或冻结用户 `FORBIDDEN` |
 | 越权 | A 用户请求 B 的 `document_id/task_id/metric_id/ticket_id` | 统一 `NOT_FOUND`/`FORBIDDEN`，不泄露存在性 |
 | 同意门禁 | 未 `record` 同意调 `upload_confirm`/`document_update`；撤回后再次调用 | `CONSENT_REQUIRED`；撤回后写操作全部拒绝 |
-| 年龄门禁 | 未 `age_verified` 调 `profile_save`/建档 | `AGE_RESTRICTED` |
+| 年龄门禁 | 未 `age_verified` 调建档/资料写；`profile_save` 未带 `age_confirm=true` | `AGE_RESTRICTED`（首登 `profile_save(age_confirm=true)` 为唯一豁免） |
 | 幂等 | 同一 `client_request_id`/`idempotency_key` 并发重复 | 仅一次副作用，返回 `replayed:true` 或原结果 |
 | 非法流转 | 对 `archived`/`cancelled` 任务重试/取消；对已归档资料重复归档 | `INVALID_STATE` |
 | 校验 | 11 张图 / 21MB / 非白名单类型；越界指标；未来日期 | 对应错误码，不落库 |
@@ -252,7 +255,7 @@
 |---|---|---|---|
 | API-1 | 现有错误码命名对齐 | 实施时映射到项目 `_shared` 既有错误码表 | 实施评审 |
 | API-2 | 幂等键落地方式（业务表字段 vs 独立幂等表） | 默认写操作在业务文档/任务表留 `client_request_id`；通用写操作按需用幂等表 | 实施评审 |
-| API-3 | `export_request` / `account_delete` 是否 P0 实施 | 默认 P2（D-12 待法务）；接口先占位不实施 | T-8/T-10 |
+| API-3 | `export_request` / `account_delete` 实施期 | 默认 P3（D-12 待法务）；接口先占位不实施 | T-8/T-10 |
 | API-4 | 任务重试上限/限流阈值具体数值 | 默认重试 3 次、单用户日问答 50 次、照片解读 20 次（待 D-10 拍板与报价复算） | T-8/T-10 |
 | API-5 | 血糖/血压/体重数值范围 | 默认见表 §4.1，产品/医学顾问确认后写 `health_config` | T-10 |
 | API-6 | 照片解读不保存短留存时长 | 默认 24 小时（待法务 D-07/T-6） | T-6/T-10 |

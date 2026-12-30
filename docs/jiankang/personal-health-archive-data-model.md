@@ -6,12 +6,13 @@
 | 日期 | 2026-12-29 |
 | 依据 | [personal-health-archive-design.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-design.md) v0.2 §5（已收敛为指针）；[personal-health-archive-decisions.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-decisions.md) v0.1（D-02/D-07 默认假设）；`cloudfunctions/init-db/index.js` 实测（39 集合）；v6.4 手册 §17/§22/§23（`docs/CMS/健康及生活养生资讯CMS_技术开发设计运维手册_v6.4.md`） |
 | 阶段边界 | 仅设计；**不修改 `init-db`、不创建集合/索引、不改安全规则、不写数据库/云存储**；下文全部集合/索引均标「设计拟增（未落地）」 |
-| 评审记录 | 待 T-9 双专家终审 |
+| 评审记录 | 已 T-9 双专家终审（整改记录见 [review-report.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-review-report.md)） |
 
 ## 1. 范围与基线
 
 - 现有基线（实测）：`cloudfunctions/init-db/index.js` `COLLECTIONS` 声明 32 个 + 运行时 7 个 = **39 集合**；本设计**不改现有任何集合**。
-- 本设计**设计拟增 11 个集合（未落地）**：`health_profile`、`health_consent`、`health_document`、`health_recognition_task`、`health_metric`、`health_chat_session`、`health_chat_message`、`health_ticket`、`health_audit_log`、`health_export_job`（P2 可选）、`health_config`。
+- 命名/冲突核验（2026-12-30）：现有 39 集合与 `INDEXES` 均无 `health_*` 前缀；本设计 11 个拟增集合、索引名与现有集合/索引无重名冲突。
+- 本设计**设计拟增 11 个集合（未落地）**：`health_profile`、`health_consent`、`health_document`、`health_recognition_task`、`health_metric`、`health_chat_session`、`health_chat_message`、`health_ticket`、`health_audit_log`、`health_export_job`（P3 可选）、`health_config`。
 - 统一命名：正式模块名「健康时空」；集合统一 `health_*` 前缀；字段风格沿用项目既有 `openid` / `created_at` / `updated_at` / `_id`（字符串 ID）约定。
 - 安全总则：全部 `health_*` 集合对客户端**全私有**（`{"read": false, "write": false}`）；读写只经云函数（管理员权限）并做本人/角色校验；日志与审计不落健康原文/数值（T-6 细化）。
 - 与 v6.4 健康域关系按 D-02 默认假设「统一健康域」处理，收敛映射见 §8。
@@ -28,8 +29,8 @@
 | 6 | `health_chat_session` | 知安会话（通用问答 / 当次照片解读） | `health-action` / `health-worker` | 设计拟增（未落地） |
 | 7 | `health_chat_message` | 知安消息、参考来源、风险分级、反馈 | `health-action` / `health-worker` | 设计拟增（未落地） |
 | 8 | `health_ticket` | 用户反馈与安全告警工单 | `health-action` / `health-admin` | 设计拟增（未落地） |
-| 9 | `health_audit_log` | 后台操作审计（只追加、无健康原文） | `health-admin` | 设计拟增（未落地） |
-| 10 | `health_export_job` | 数据导出任务（P2 可选） | `health-action` / `health-timer` | 设计拟增（未落地，P2） |
+| 9 | `health_audit_log` | 操作审计（后台 + C 端/系统关键动作；只追加、无健康原文） | `health-admin` / `health-action` / `health-worker` | 设计拟增（未落地） |
+| 10 | `health_export_job` | 数据导出任务（P3 可选） | `health-action` / `health-timer` | 设计拟增（未落地，P3） |
 | 11 | `health_config` | 健康域运行参数单一源（`doc('global')`） | `health-admin` | 设计拟增（未落地） |
 
 ## 3. 字段字典（设计稿；实施时以代码与 `init-db` 台账为准）
@@ -47,7 +48,9 @@
 | `age_verified` | boolean | 是 | 是否已确认年满 18 周岁（服务端校验结果） |
 | `medical_history_enc` | string | 否 | 本人补充病史密文 |
 | `allergy_enc` | string | 否 | 过敏信息密文 |
-| `status` | string | 是 | `active` / `frozen` / `deleted` |
+| `status` | string | 是 | `active` / `frozen` / `deleted`（`frozen` 时 C 端请求返回 `FORBIDDEN`，见 T-4 §3.3） |
+| `last_active_at` | number | 否 | 最近活跃时间（后台脱敏列表「最近活跃」数据源） |
+| `client_request_id` | string | 否 | 首登/更新幂等键（T-4 §3.4） |
 | `created_at` / `updated_at` | number | 是 | 服务端时间戳（毫秒） |
 
 ### 3.2 `health_consent`（追加式，不可覆盖）
@@ -62,6 +65,7 @@
 | `granted_at` / `revoked_at` | number | 否 | 授权/撤回时间 |
 | `session_id` | string | 否 | `photo_session` 关联的会话 ID |
 | `source` / `device` / `ip_hash` / `evidence_note` | string | 否 | 最小化留证（不存明文 IP/凭据） |
+| `client_request_id` | string | 否 | 幂等键（T-4 §3.4） |
 
 ### 3.3 `health_document`
 
@@ -79,6 +83,8 @@
 | `original_files` | array | 是 | `[{fileID, page_no, mime, size, sha256?}]`（按页只读原件，私有存储） |
 | `structured_data` | object | 否 | 按类型的结构化内容（见 §3.1 模板） |
 | `draft_by_type` | object | 否 | 类型切换时的多类型草稿（key=type） |
+| `versions` | array | 否 | 历史版本快照（`[{version, source_version, structured_data, saved_at}]`；U-06：P0 仅展示当前版本与来源版本号，历史列表 P1 只读开放） |
+| `client_request_id` | string | 否 | 最近一次写操作幂等键（T-4 §3.4） |
 | `low_confidence_fields` | array | 否 | 低置信字段路径/页码提示 |
 | `task_id` | string | 否 | 来源识别任务 ID |
 | `source` | string | 是 | `manual`（手动整理）/ `recognition`（识别）/ `photo_save`（知安保存） |
@@ -122,6 +128,7 @@
 | `measured_at` | number | 是 | 测量时间 |
 | `source` | string | 是 | `manual`（本期仅 manual；`device` 预留） |
 | `note` | string | 否 | 备注 |
+| `client_request_id` | string | 否 | 写操作幂等键（T-4 §3.4） |
 | `created_at` / `updated_at` / `deleted_at` | number | 否 | 时间戳 |
 
 ### 3.6 `health_chat_session` / `health_chat_message`
@@ -135,10 +142,10 @@
 
 | 集合 | 字段 |
 |---|---|
-| `health_ticket` | `_id`、`ticket_no`（展示号 F/Q，唯一）、`openid`、`kind`（`user_feedback`/`safety_alert`）、`category`、`description`、`priority`、`status`（`pending`/`processing`/`replied`/`closed`，以 T-4 为准）、`assignee`、`replies[]`、`timeline[]`、`created_at`、`updated_at`、`closed_at` |
-| `health_audit_log` | `_id`、`event_no`（展示号 A，唯一）、`operator_id`、`operator_name`、`operator_role`、`action`、`target_type`、`target_id`、`result`、`detail_redacted`（脱敏摘要，**不存健康原文/数值**）、`created_at` |
-| `health_export_job` | `_id`、`openid`、`status`、`file_id`、`expire_at`、`created_at`（P2，默认不实施） |
-| `health_config` | `_id: 'global'`；`upload_max_files`（默认 10）、`upload_max_bytes`（默认 20MB）、`retention_days`（默认 30，待法务 D-07）、`export_expire_days`（默认 7）、`model_budget_daily`/`model_budget_monthly`、`risk_policy_version`、`updated_by`/`updated_at`；改配置须审计（T-6） |
+| `health_ticket` | `_id`、`ticket_no`（展示号 F/Q，唯一）、`openid`、`kind`（`user_feedback`/`safety_alert`）、`category`、`description`、`priority`、`status`（`pending`/`processing`/`replied`/`closed`，以 T-4 为准）、`assignee`、`replies[]`、`timeline[]`、`replied_at`、`client_request_id`、`created_at`、`updated_at`、`closed_at` |
+| `health_audit_log` | `_id`、`event_no`（展示号 A，唯一）、`actor_type`（`admin`/`user`/`system`）、`operator_id`、`operator_name`、`operator_role`、`openid`（C 端/系统事件主体，可空）、`action`、`target_type`、`target_id`、`result`、`detail_redacted`（脱敏摘要，**不存健康原文/数值**）、`created_at` |
+| `health_export_job` | `_id`、`openid`、`status`、`file_id`、`expire_at`、`created_at`（P3，默认不实施） |
+| `health_config` | `_id: 'global'`；`upload_max_files`（默认 10）、`upload_max_bytes`（默认 20MB）、`retention_days`（默认 30，待法务 D-07）、`photo_retention_hours`（默认 24）、`ticket_retention_days`（默认 180）、`audit_retention_days`（默认 180）、`export_expire_days`（默认 7）、`model_budget_daily`/`model_budget_monthly`、`daily_chat_limit`（默认 50）、`daily_photo_limit`（默认 20）、`risk_policy_version`、`consent_current_version`（同意当前版本源）、`updated_by`/`updated_at`；改配置须审计（T-6） |
 
 ## 4. 索引设计（设计稿；实施时登记 `init-db` 的 `INDEXES` 并 listIndexes 实证）
 
@@ -187,6 +194,7 @@
 - 集合访问：全部经 `health-action` / `health-admin` / `health-worker` / `health-timer` 云函数（管理员 SDK 绕过规则），云函数内 `getWXContext().OPENID` 为身份源，禁止信任前端传 `openid`。
 - 后台：默认不返回原件 URL、结构化健康值；仅 `phone_mask`、计数、状态、脱敏工单摘要；所有敏感操作写 `health_audit_log`。
 - **本阶段不修改控制台/CLI 任何规则**；实施时须单独获批并按项目既有安全规则变更纪律执行。
+- 验收映射（逐条落 T-7）：全私有/直连拒绝 → design §9.2 #3、T-7 §2 #3；后台默认脱敏 → #12；原件私有+临时链接 → #3/#7。
 
 ## 7. 保留期与级联删除（默认假设，D-07 待法务）
 
@@ -199,7 +207,7 @@
 | `health_ticket` | 结单后保留 | 180 天（待法务） | 工单原文脱敏；审计日志更长 |
 | `health_audit_log` | 只追加，不删 | ≥180 天（待法务） | 不含健康原文 |
 | `health_export_job` / 导出文件 | 到期物理删 | 7 天（默认） | 仅本人下载 |
-| 账号注销 | 级联清理全部 `health_*`（逻辑删→保留期→物理删） | D-12 待法务 | 注销入口 P2 实施 |
+| 账号注销 | 级联清理全部 `health_*`（逻辑删→保留期→物理删） | D-12 待法务 | 注销入口 P3 实施 |
 
 > 全部期限数字为默认假设，法务确认后改 `health_config.retention_days` 等配置并回写 T-6/T-10。
 

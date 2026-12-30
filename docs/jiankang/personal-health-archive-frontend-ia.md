@@ -6,7 +6,7 @@
 | 日期 | 2026-12-29 |
 | 依据 | [personal-health-archive-design.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-design.md) v0.2 §3/§7.2；[personal-health-archive-tasks.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-tasks.md) v0.2 T-2；[personal-health-archive-decisions.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-decisions.md) v0.1（D-01/D-03/D-11 默认假设）；`miniprogram/app.json` 实测 |
 | 阶段边界 | 仅设计；**不改 `miniprogram/app.json`、不改 tabBar、不新增/修改任何页面代码**；所有拟增路径/页面数字均标「设计拟增（未落地）」 |
-| 评审记录 | 待 T-9 双专家终审 |
+| 评审记录 | 已 T-9 双专家终审（[review-report.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-review-report.md)） |
 
 ## 1. 接入原则与实测基线
 
@@ -117,7 +117,7 @@
 | 云函数目录 | 21 个 | **22 个目录**（21 云函数 + `_shared`） |
 | 健康档案域设计出处 | 误引 `docs/specs/health-cms/spec.md` | v6.4 手册 **§17 / §22 / §23**（`docs/specs/health-cms/spec.md` 为 CMS 归档，非健康档案域） |
 
-> 注：`docs/ARCHITECTURE.md`、`docs/DATA_MODEL.md` 部分数字为 2026-11-08 快照（如 45 页/4 tabBar/33 action），本次不改业务文档，仅在本表登记；以 app.json/目录实测为准。
+> 注：`docs/ARCHITECTURE.md`、`docs/DATA_MODEL.md` 的上述旧数字已于 2026-12-30 按本表实测口径订正（docs 提交）；其余机械数字仍为 2026-11-08 快照，以 app.json/目录实测为准。
 
 ## 9. 待确认项
 

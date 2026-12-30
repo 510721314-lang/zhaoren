@@ -6,7 +6,7 @@
 | 日期 | 2026-12-29 |
 | 依据 | [design.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-design.md) v0.2 §3.3/§6/§7/§9.2；[api-contract.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-api-contract.md) v0.1；[data-model.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-data-model.md) v0.1；[decisions.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-decisions.md) v0.1（D-05 默认独立 `health-admin` + 网关路由；D-06 默认脱敏）；admin-web 现状实测（34 个 `.vue`、`admin-action` 35 个 action 文件） |
 | 阶段边界 | 仅设计；**不改 `admin-web-frontend/**`、不改 `admin-web`/`admin-action`、不改网关路由/后台账号/权限配置、不部署**；拟增菜单/页面/角色/action 均标「设计拟增（未落地）」 |
-| 评审记录 | 待 T-9 双专家终审 |
+| 评审记录 | 已 T-9 双专家终审（[review-report.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-review-report.md)） |
 
 ## 1. 接入方式与现状基线（D-05 默认假设）
 
@@ -90,13 +90,22 @@
 | 5 | `TICKET_REPLY` | 回复工单 | `health_ticket` | `ticket_no`、回复长度（不存原文） | A703 |
 | 6 | `TICKET_CLOSE` | 结单 | `health_ticket` | `ticket_no`、结果（resolved/closed） | A703 |
 | 7 | `TICKET_DETAIL_VIEW` | 查看工单详情 | `health_ticket` | `ticket_no`、是否含打码原文 | A703 |
-| 8 | `ROLE_UPDATE` | 变更员工角色 | `admin_account` | 员工 ID、旧角色→新角色、原因 | A704 |
-| 9 | `ADMIN_DISABLE` / `ADMIN_ENABLE` | 停用/启用员工 | `admin_account` | 员工 ID、原因 | A704 |
+| 8 | `ROLE_UPDATE` | 变更员工角色 | `admin_accounts` | 员工 ID、旧角色→新角色、原因 | A704 |
+| 9 | `ADMIN_DISABLE` / `ADMIN_ENABLE` | 停用/启用员工 | `admin_accounts` | 员工 ID、原因 | A704 |
 | 10 | `CONFIG_UPDATE` | 修改 `health_config` | `health_config.global` | 改动字段名与旧/新值（脱敏摘要） | A705 |
-| 11 | `LOGIN` / `LOGIN_FAIL` | 后台登录/失败（复用现有） | `admin_account` | 结果、失败原因（不存口令） | 复用既有 |
+| 11 | `LOGIN` / `LOGIN_FAIL` | 后台登录/失败（复用现有） | `admin_accounts` | 结果、失败原因（不存口令） | 复用既有 |
 | 12 | `ORIGINAL_VIEW`（默认关闭） | 授权查看脱敏工单原文 | `health_ticket` | `ticket_no`、授权人、原因 | A703 |
 
-- 审计字段：`event_no`、`operator_id`、`operator_name`、`operator_role`、`action`、`target_type`、`target_id`、`result`、`detail_redacted`、`created_at`。
+**C 端/系统同表事件**（`health_audit_log`，`actor_type=user/system`，由 `health-action`/`health-worker` 写入；只追加、无健康原文）：
+
+| # | 事件（action） | 触发 | 目标 | detail_redacted |
+|---|---|---|---|---|
+| 13 | `CONSENT_GRANT` / `CONSENT_REVOKE` | 授权/撤回 | `health_consent` | `scope`、`version`、结果 |
+| 14 | `DOCUMENT_ARCHIVE` / `DOCUMENT_UPDATE` / `DOCUMENT_DELETE` | 归档/编辑/删除 | `health_document` | `document_id`、`version`（不存健康值） |
+| 15 | `PHOTO_CONSENT` | 当次照片授权 | `health_consent` | `session_id`、`version`、结果 |
+| 16 | `SAFETY_ALERT_CREATE` | 高风险/紧急风险转工单 | `health_ticket` | `ticket_no`、`risk_level`（不存问答原文） |
+
+- 审计字段：`event_no`、`actor_type`、`operator_id`、`operator_name`、`operator_role`、`openid`（C 端/系统主体，可空）、`action`、`target_type`、`target_id`、`result`、`detail_redacted`、`created_at`（T-3 §3.7 已对齐）。
 - 审计不可被后台 UI 修改/删除；查询支持按操作人/对象/时间/事件类型筛选（`audit_list`）。
 
 ## 7. 导入/导出/批量操作取舍（默认假设 U-08）
@@ -148,6 +157,8 @@
 | 9 | 权限变更 | 系统管理员修改某员工角色/停用（非本人） | 生效并写 `ROLE_UPDATE`/`ADMIN_DISABLE`；被停用会话失效；不可停用自己/最后管理员 | 后台（人工） |
 | 10 | 无导出/批量 | 检查页面与接口 | 无个人健康数据导出入口与接口；无批量导出 | 后台（人工） |
 | 11 | 3s 网关 | 调用概览/列表/重试等 | 全部 <3s 返回；模型类操作不在网关同步执行 | 后台 + 日志 |
+| 12 | 健康配置读取/修改 | 技术运营只读 `config_get`；系统管理员改 `health_config`（如阈值） | 技术运营可读不可写；修改成功写 `CONFIG_UPDATE`（含字段名/脱敏变更摘要）；非系统管理员 `FORBIDDEN` | 后台 + 契约测试 |
+| 13 | 员工权限列表 | 系统管理员打开 `audit` 页员工列表（`admin_list`） | 展示员工编号/角色/状态；非管理员 `FORBIDDEN` | 后台 + 契约测试 |
 
 ## 12. 待确认项
 

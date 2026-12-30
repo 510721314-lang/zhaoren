@@ -20,10 +20,12 @@
 |---|---|---|
 | [PRD.md](PRD.md) | PRD 指针页（正文在 `PRD/PRD.md`，不复制） | 已就绪 |
 | [PRD/PRD.md](../PRD/PRD.md) | 需求正本 V2.0：21 章 + 附录 A–U，区分已实现／部分实现／未实现／已废弃 | 已就绪（唯一正本） |
-| [jiankang/personal-health-archive-design.md](jiankang/personal-health-archive-design.md) | 健康时空（个人健康档案管理）设计文档 v0.2：需求规范、原型逐页规格、§5/§6 收敛指针、待确认台账与统计口径 | 设计稿·未实施（待 T-10 决策） |
+| [jiankang/personal-health-archive-design.md](jiankang/personal-health-archive-design.md) | 健康时空（个人健康档案管理）设计文档 v0.2：需求规范、原型逐页规格、§5/§6 收敛指针、待确认台账与统计口径 | 设计稿·未实施（T-10 决策包已产出，待用户拍板） |
 | [jiankang/personal-health-archive-tasks.md](jiankang/personal-health-archive-tasks.md) | 健康时空设计任务拆解与审定计划 v0.2：T-0~T-11 任务、交付物、依赖、批次与决策方式 | 计划稿（已批准执行方式 B） |
 | [jiankang/personal-health-archive-review-v0.1.md](jiankang/personal-health-archive-review-v0.1.md) | 健康时空设计任务 v0.1 双专家审定记录（事实核验 + 完整性与偏离） | 已审定 |
-| [jiankang/personal-health-archive-decisions.md](jiankang/personal-health-archive-decisions.md) | 健康时空决策台账 v0.1：A-01~A-07 已拍板 + D-01~D-12 默认假设/可切换点/影响 | 台账（默认假设待 T-10 拍板） |
+| [jiankang/personal-health-archive-review-report.md](jiankang/personal-health-archive-review-report.md) | 健康时空 T-9 终审与整改报告：双代理问题表（A/B 判定/2/2·1/1）、整改变更清单、验证者修正、登记与待外部输入 | 终审完成（2/2 已整改） |
+| [jiankang/personal-health-archive-decision-brief.md](jiankang/personal-health-archive-decision-brief.md) | 健康时空 T-10 决策包：D-01~D-12 选项/影响/推荐/风险/不决策后果、外部输入与推荐执行顺序 | 待用户拍板 |
+| [jiankang/personal-health-archive-decisions.md](jiankang/personal-health-archive-decisions.md) | 健康时空决策台账 v0.4：A-01~A-08 已拍板 + D-01~D-12 默认假设/可切换点/影响 | 台账（默认假设待用户拍板） |
 | [jiankang/personal-health-archive-frontend-ia.md](jiankang/personal-health-archive-frontend-ia.md) | 健康时空前端接入与信息架构：`pkgHealth` 10 页清单、入口/返回、内置底导、app.json 拟增、隐私补充、旧数字订正 | 设计稿·未实施 |
 | [jiankang/personal-health-archive-data-model.md](jiankang/personal-health-archive-data-model.md) | 健康时空数据模型：11 个拟增集合、字段/索引/加密/安全规则、保留期、v6.4 收敛映射 | 设计稿·未实施 |
 | [jiankang/personal-health-archive-api-contract.md](jiankang/personal-health-archive-api-contract.md) | 健康时空云函数接口与状态机契约：4 云函数/30 个 C 端 action、错误码/幂等/鉴权、任务·资料·工单·授权状态机唯一源、限流与预算熔断 | 设计稿·未实施 |

@@ -6,14 +6,14 @@
 | 日期 | 2026-12-29 |
 | 依据 | [design.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-design.md) v0.2 §9/§10；[api-contract.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-api-contract.md) v0.1；[admin-rbac.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-admin-rbac.md) v0.1；[compliance.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-compliance.md) v0.1；[test-acceptance.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-test-acceptance.md) v0.1；[decisions.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-decisions.md) v0.1（D-09 默认分期 P0~P3、D-10/D-12 待拍板） |
 | 阶段边界 | 仅设计；**不实施代码/配置/集合/部署/上传/提审**；本文件为实施立项后的排期框架，所有工作量以任务包计，不做无据工期承诺 |
-| 评审记录 | 待 T-9 双专家终审 |
+| 评审记录 | 已 T-9 双专家终审（整改记录见 [review-report.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-review-report.md)） |
 
 ## 1. 分期基线（D-09 默认假设）
 
 | 期 | 目标 | 范围（摘要） | 出口门槛 |
 |---|---|---|---|
 | **P0 方案与合规** | 决策与合规前置闭环 | ① T-10 拍板 D-01~D-12；② 法务/合规评审（类目/资质/AI 备案口径/隐私指引/同意文案/保留期限）；③ 供应商选型与 DPA（若 P0 不接真实模型则明确「模板/受控接入」边界）；④ 字段模板补齐（病历/体检最小集产品确认） | 决策文件签署；隐私指引与同意书定稿；合规评审通过（未过审不进 P1） |
-| **P1 最小可用闭环**（MVP） | 建档-上传-识别(模拟或受控)-校对-归档 + 日常监测 + 反馈工单 + 后台闭环 | C 端 `pkgHealth` 10 页；`health-action` 核心 action；`health-worker`（模板/受控接入，不上真实外部模型）；`health-admin` 5 业务页；`health-timer`（保留期清理可选）；`health_*` 集合/索引/安全规则/加密；数据模型与接口契约实现 | 端到端真机（iOS/Android）跑通上传→识别→校对→归档→查看；越权/直连拒绝/同意门禁/18+ 通过；后台脱敏与审计通过；`verify:offline` 全绿；备份/恢复演练完成 |
+| **P1 最小可用闭环**（MVP） | 建档-上传-识别(模拟或受控)-校对-归档 + 日常监测 + 反馈工单 + 后台闭环 | C 端 `pkgHealth` 10 页（知安页在 P1 仅模板/受控入口；真实模型/风险工单见 P2）；`health-action` 核心 action；`health-worker`（模板/受控接入，不上真实外部模型）；`health-admin` 5 业务页；`health-timer`（保留期清理可选）；`health_*` 集合/索引/安全规则/加密；数据模型与接口契约实现 | 端到端真机（iOS/Android）跑通上传→识别→校对→归档→查看；越权/直连拒绝/同意门禁/18+ 通过；后台脱敏与审计通过；`verify:offline` 全绿；备份/恢复演练完成（知安真实链路 #8/#9 验收归 P2，不阻断 P1 出口） |
 | **P2 知安与增强** | 知安问答/当次照片解读接真实模型 + 引用来源 + 风险转工单 + 趋势图/历史会话 + 后台口径校准 + 配置/预算熔断落地 | `health-worker` 真实供应商适配层（DPA/不训练/境内/留存满足后）；风险分级与 `safety_alert` 工单；引用来源结构；费用统计与日/月预算熔断；知安历史会话；趋势双线（U-07）；运营概览口径校准 | 高风险场景实测转工单；引用覆盖率/费用口径落地并复算；限流/熔断实测有效；真机回归通过 |
 | **P3 用户权利与运营完善** | 导出/注销/删除清理 + 员工权限细化 + 合规专项验收 | `export_request`/`account_delete`（视 D-12/D-07 拍板）；`health-timer` 级联清理与巡检；RBAC 角色细化；隐私/合规专项验收；安全运维演练 | 删除/导出/撤回实测；法务与提审审计（`zhaoren-audit`/`mp-pre-release-audit`）通过；真机回归与包体检查通过 |
 
@@ -29,7 +29,7 @@
 | P0-2 | 法务/合规评审（类目、资质、AI 备案、隐私指引、同意文案、保留期限） | `compliance.md` L-01~L-10 逐项结论 | P0-1（D-08） |
 | P0-3 | 供应商选型与 DPA/报价（若 P1 不接真实模型则仅锁边界） | 选型记录、DPA 要点、报价单（不入库凭据） | P0-1（D-04） |
 | P0-4 | 字段模板补齐（病历/体检最小集、其余类型迭代）、数值范围/场景枚举产品确认 | 更新 T-3/T-4/T-10 | P0-1（D-11/U-01） |
-| P0-5 | （可选，待用户批准）订正 `docs/ARCHITECTURE.md`/`DATA_MODEL.md` 旧数字 | docs 提交 | 另行立项 |
+| P0-5 | （2026-12-30 已执行）订正 `docs/ARCHITECTURE.md`/`DATA_MODEL.md` 旧数字（45→39 页、4→5 tabBar、38/31→39/32 集合、32→34 视图、33→35 action、21→22 云函数目录） | docs 提交 | 已另行立项 |
 
 ### P1 最小可用闭环（实施；须另行立项与审批）
 
@@ -95,6 +95,7 @@
 - 成本：日/月估算费用、单用户调用量、模型降级次数、预算使用率（80%/100% 告警与熔断）。
 - 安全：越权/直连拒绝计数、解密失败率（>0.1% 告警）、后台敏感查看（默认关闭）、临时链接过期访问拒绝。
 - 告警通道沿用项目现有运维通道；阈值写入 `health_config.global`（改动审计）。
+- 默认假设数值（D-10，详见 T-7 §5）：识别重试 ≤3 次、问答 50 次/日、照片解读 20 次/日、删除保留 30 天、照片未保存短留存 24h；供应商报价到位后复算并回写 `health_config` 与本表。
 
 ## 6. 风险台账
 
@@ -128,4 +129,4 @@
 | RM-2 | 各期预算上限与限次阈值 | 默认见 T-7 §5；报价后复算 | D-10/T-10 |
 | RM-3 | P2 真实供应商接入时点 | 取决于 D-04 选型与 DPA；未满足前 P1 用模板/受控接入 | P0-3/P2-1 |
 | RM-4 | P3 导出/注销是否提前到 P2 | 取决于法务确认的 D-07/D-12 期限 | T-6/T-10 |
-| RM-5 | 是否订正 ARCHITECTURE/DATA_MODEL 旧数字（另行立项） | 默认另行 docs 任务 | P0-5 |
+| RM-5 | 是否订正 ARCHITECTURE/DATA_MODEL 旧数字（另行立项） | 2026-12-30 已订正（docs 提交） | P0-5 |

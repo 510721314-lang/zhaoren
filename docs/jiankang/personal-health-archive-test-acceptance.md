@@ -6,7 +6,7 @@
 | 日期 | 2026-12-29 |
 | 依据 | [design.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-design.md) v0.2 §9.2；[api-contract.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-api-contract.md) v0.1；[admin-rbac.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-admin-rbac.md) v0.1；[compliance.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-compliance.md) v0.1；[frontend-ia.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-frontend-ia.md) v0.1；[data-model.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-data-model.md) v0.1；[decisions.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-decisions.md) v0.1（D-04/D-10 默认假设） |
 | 阶段边界 | 仅设计；**不写测试代码、不跑真实云环境写操作、不部署、不上传体验版**；用例为实施阶段执行清单 |
-| 评审记录 | 待 T-9 双专家终审 |
+| 评审记录 | 已 T-9 双专家终审（[review-report.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-review-report.md)） |
 
 ## 1. 测试策略与验证通道
 
@@ -36,7 +36,7 @@
 | 2 | 单独同意版本/撤回 | 勾选 `record` 同意（独立于协议）→ 查看 `health_consent` 记录 → 我的-隐私撤回 → 再上传/编辑 | 有版本/时间/scope 记录且独立勾选；撤回追加记录（不覆盖历史）；撤回后写操作 `CONSENT_REQUIRED`，已归档资料只读可看 | 契约 + 开发者工具 + 后台/CLI 回读 | AI + 人工 |
 | 3 | 直连/公开被拒 | 小程序端直接 `wx.cloud.database().collection('health_document').get()`；取原件直链访问 | 数据库权限拒绝；云存储非授权访问拒绝；仅云函数短时效 URL 可看 | 开发者工具 Console + CLI 只读 | AI + 人工 |
 | 4 | 双校验/幂等 | 11 张图/单张 21MB/非图片格式提交；同 `client_request_id` 连点两次上传确认 | 前端/服务端均拒绝并给对应错误码；重复提交归并为同一任务（`replayed:true`），仅 1 条任务/资料 | 契约 + 开发者工具 + Network | AI |
-| 5 | 失败重试/重拍/手动/取消 | 模拟识别失败 → `task_retry`（最多 3 次）→ 超限再重试 → `task_manual`/`task_cancel`；取消后再触发 worker 回写 | `failed→queued`（retry_count 累加、attempts 记录）；第 4 次 `INVALID_STATE`；手动生成 draft、取消终态不可操作；迟到回写被幂等忽略 | 契约 + 开发者工具 | AI + 人工 |
+| 5 | 失败重试/重拍/手动/取消 | 模拟识别失败 → `task_retry`（最多 3 次）→ 超限再重试 → `task_manual`/`task_cancel`；取消后再触发 worker 回写 | `failed→queued`（retry_count 累加、attempts 记录）；第 4 次 `INVALID_STATE`；手动生成 draft、取消终态不可操作；迟到回写被幂等忽略；**draft 经 `review_get`/`review_save` 后 `review_archive` 可归档** | 契约 + 开发者工具 | AI + 人工 |
 | 6 | 待校对不进时间线 | 上传→识别完成进入 `pending_review` → 查看档案首页 → 双勾选 `review_archive` → 回看首页/详情/原件 | 待校对不出现在档案时间线；归档后出现且与原件/结构化正确关联；未勾选不能归档 | 开发者工具 + 真机 | AI + 真机人工 |
 | 7 | 低置信/未知/类型切换/版本 | 识别结果含低置信 → 标未知保存 → 切换类型 → 切换回 → 编辑保存 → 查看原件 | 低置信有提示；未知保留 `unknown=true`；`draft_by_type` 保留草稿；版本+1、`source_version` 保留、原件未变 | 开发者工具 + 真机 | AI + 真机人工 |
 | 8 | 知安问答风险/引用/反馈 | 分别构造 low/medium/high/emergency 问题；构造资料不足问题；点击反馈 | 各等级按 T-6 §6.1 输出模板；emergency 出紧急就医提示并生成 `safety_alert` 工单；资料不足不编造；回答含 AI 标识/参考来源/反馈入口 | 契约 + 开发者工具 + 后台 | AI + 人工 |
@@ -51,7 +51,7 @@
 
 | 类别 | 用例要点 | 预期 |
 |---|---|---|
-| 鉴权 | 无 OPENID 调所有 C 端 action；后台无会话/无角色调 health-admin | `UNAUTHENTICATED`/`FORBIDDEN` |
+| 鉴权 | 无 OPENID 调所有 C 端 action；冻结用户（`health_profile.status=frozen`）调 C 端 action；后台无会话/无角色调 health-admin | `UNAUTHENTICATED`/`FORBIDDEN`（冻结用户一律拒绝） |
 | 本人隔离 | A 用户访问 B 的 document/task/metric/chat/ticket ID | `NOT_FOUND`/`FORBIDDEN`，不泄露存在性 |
 | 年龄门禁 | `age_verified=false` 调建档/上传/归档 | `AGE_RESTRICTED` |
 | 同意门禁 | 未授权/撤回后调写操作；照片解读未授权 | `CONSENT_REQUIRED`/`PHOTO_CONSENT_REQUIRED` |
