@@ -6,9 +6,9 @@
 | 日期 | 2026-12-29 |
 | 正式命名 | **健康时空**（历史文档中的「健康簿」均指同一模块；原 v0.1 命名保留于历史记录） |
 | 适用项目 | `c:\zhaoren`（微信原生小程序 + 微信云开发 + admin-web 运营后台） |
-| 依据 | v0.1 设计稿；[tasks.md](file:///c:/zhaoren/docs/specs/personal-health-archive-tasks.md) v0.2；[decisions.md](file:///c:/zhaoren/docs/specs/personal-health-archive-decisions.md) v0.1（D-01~D-12 决策台账）；`miniprogram/app.json`、`cloudfunctions/init-db/index.js`、`admin-web-frontend/src/views`、`cloudfunctions/admin-action/action_*.js` 实测；v6.4 手册 §17/§22/§23 |
+| 依据 | v0.1 设计稿；[tasks.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-tasks.md) v0.2；[decisions.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-decisions.md) v0.1（D-01~D-12 决策台账）；`miniprogram/app.json`、`cloudfunctions/init-db/index.js`、`admin-web-frontend/src/views`、`cloudfunctions/admin-action/action_*.js` 实测；v6.4 手册 §17/§22/§23 |
 | 阶段边界 | 仅设计文档、契约与任务拆解；**零代码/零配置/零数据库/零部署**（C-3.13） |
-| 评审记录 | v0.1 任务拆解审定见 [review-v0.1.md](file:///c:/zhaoren/docs/specs/personal-health-archive-review-v0.1.md)；本稿终审待 T-9 产出 `personal-health-archive-review-report.md` |
+| 评审记录 | v0.1 任务拆解审定见 [review-v0.1.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-review-v0.1.md)；本稿终审待 T-9 产出 `personal-health-archive-review-report.md` |
 | 需求来源 | 用户提出在现有平台增加「个人健康档案管理」模块；原型地址：https://demo.dataones.cn/helth-manage/prototypes/personal-health/index.html |
 | 原型读取范围 | 2026-12-29 在已解锁浏览器中逐屏读取：总览、App（健康档案/上传资料/识别任务/核对归档/资料详情/知安/日常管理/监测记录/我的/登录与授权及弹层）、运营后台（运营概览/用户管理/识别任务/运营工单/权限与审计/登录页）；证据索引 §11 |
 | 文档性质 | 需求规范、原型对照、落地设计、风险与决策清单；**不包含本次代码实施、不改动线上** |
@@ -138,7 +138,7 @@
 | 业务规则 | 各类资料按对应字段核对；更正资料类型时，**原件保持不变，各类字段草稿分别保存**；低置信结果需对照原件核对；无法辨认的检验结果可标为未知；本人确认后才入档 |
 
 > 待补充：病历/体检报告/检查报告/处方和医嘱/其他资料的字段模板原型未展示。
-> **默认假设（D-11，待 T-10 拍板）**：本期先锁定 **检验报告 / 病历 / 体检报告** 三类模板（检验报告模板以原型 §3.2.4 为准；病历、体检报告给出最小字段集草案并标【待产品确认】）；检查报告 / 处方和医嘱 / 其他资料三类字段模板列待确认台账，不阻塞 P0 设计。统一字段/校验明细见 [data-model.md](file:///c:/zhaoren/docs/specs/personal-health-archive-data-model.md) §3。
+> **默认假设（D-11，待 T-10 拍板）**：本期先锁定 **检验报告 / 病历 / 体检报告** 三类模板（检验报告模板以原型 §3.2.4 为准；病历、体检报告给出最小字段集草案并标【待产品确认】）；检查报告 / 处方和医嘱 / 其他资料三类字段模板列待确认台账，不阻塞 P0 设计。统一字段/校验明细见 [data-model.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-data-model.md) §3。
 
 #### 3.2.5 资料详情（`#report`）
 
@@ -378,13 +378,13 @@
 | 工单 | 待处理 / 处理中 / 已回复 / 已完成（以原型「已完成」「待处理」为准，枚举待确认） |
 | 审计结果 | 已记录 / 失败/拒绝（原型样例为「已记录」，失败须另行记录） |
 
-> **单一权威源声明**：识别任务/健康资料/授权/工单的状态全集与合法流转**以 [api-contract.md](file:///c:/zhaoren/docs/specs/personal-health-archive-api-contract.md)（T-4）为唯一定义源**；本表为 v0.1 汇总草案，仅作设计过程留档，冲突时以 T-4 为准。
+> **单一权威源声明**：识别任务/健康资料/授权/工单的状态全集与合法流转**以 [api-contract.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-api-contract.md)（T-4）为唯一定义源**；本表为 v0.1 汇总草案，仅作设计过程留档，冲突时以 T-4 为准。
 
 ---
 
 ## 5. 数据模型设计（指针 → data-model.md）
 
-> **本章自 v0.2 起收敛为指针**（C-3.16）：集合字段字典、索引、加密与密钥轮换、数据库/存储安全规则、保留期与级联删除、v6.4 健康域收敛映射，**以 [personal-health-archive-data-model.md](file:///c:/zhaoren/docs/specs/personal-health-archive-data-model.md)（T-3）为唯一权威源**。
+> **本章自 v0.2 起收敛为指针**（C-3.16）：集合字段字典、索引、加密与密钥轮换、数据库/存储安全规则、保留期与级联删除、v6.4 健康域收敛映射，**以 [personal-health-archive-data-model.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-data-model.md)（T-3）为唯一权威源**。
 > 下列 §5 旧表为 v0.1 设计过程留档，与 T-3 冲突时以 T-3 为准；拟增集合数量一律标「设计拟增（未落地）」，不与现有 **39 集合**混算。
 > 若决策改变与 v6.4 健康档案域的关系（D-02），以 decisions.md 拍板结果同步更新 T-3 收敛映射。
 
@@ -411,7 +411,7 @@
 
 ## 6. 接口与云函数设计（指针 → api-contract.md）
 
-> **本章自 v0.2 起收敛为指针**（C-3.16）：云函数/action 清单、入参出参、错误码、幂等键、识别任务/工单/授权状态机（唯一定义源）、限流与预算熔断接口约束，**以 [personal-health-archive-api-contract.md](file:///c:/zhaoren/docs/specs/personal-health-archive-api-contract.md)（T-4）为唯一权威源**。
+> **本章自 v0.2 起收敛为指针**（C-3.16）：云函数/action 清单、入参出参、错误码、幂等键、识别任务/工单/授权状态机（唯一定义源）、限流与预算熔断接口约束，**以 [personal-health-archive-api-contract.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-api-contract.md)（T-4）为唯一权威源**。
 > 下列 §6 旧表为 v0.1 设计过程留档，与 T-4 冲突时以 T-4 为准；拟增云函数/action 数量一律标「设计拟增（未落地）」。
 
 ### 6.1 现状与接入方式
@@ -464,7 +464,7 @@
 
 | 约束 | 适配方案 |
 |---|---|
-| 主包 2MB、现有 39 页（主包 20 + 3 分包） | 新增分包 `pkgHealth` 承载健康时空页面；不改主包页面；上线前评估包体（页面与入口详见 [frontend-ia.md](file:///c:/zhaoren/docs/specs/personal-health-archive-frontend-ia.md)） |
+| 主包 2MB、现有 39 页（主包 20 + 3 分包） | 新增分包 `pkgHealth` 承载健康时空页面；不改主包页面；上线前评估包体（页面与入口详见 [frontend-ia.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-frontend-ia.md)） |
 | 现有 5 项自定义 tabBar | **不新增/不改 tabBar**（高危且影响现有用户）；健康时空在分包内使用页内底部导航，入口由「我的」进入（默认假设 D-01；是否增加首页入口待 T-10 拍板） |
 | `app.json` 高危 | 实施时仅追加新增页面路径与 preload 规则（需按项目纪律先审后改、同步注册）；本次设计不改 app.json |
 | 现有隐私声明 | 项目已开启 `__usePrivacyCheck__: true`；新增拍照/相册/相册写入等隐私能力需在小程序后台隐私指引与代码中同步声明；未声明会导致接口静默失败 |
@@ -487,7 +487,7 @@
 
 ## 8. 决策清单（指针 → decisions.md）
 
-> **决策台账唯一源**：[personal-health-archive-decisions.md](file:///c:/zhaoren/docs/specs/personal-health-archive-decisions.md) v0.1（含 D-01~D-12 选项/默认假设/状态/可切换点/影响与 A-01~A-07 已拍板事项）；本章表格为 v0.1 原始汇总，冲突时以 decisions.md 为准。D-01~D-12 均**未拍板**，T-10 决策包一次性拍板。
+> **决策台账唯一源**：[personal-health-archive-decisions.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-decisions.md) v0.1（含 D-01~D-12 选项/默认假设/状态/可切换点/影响与 A-01~A-07 已拍板事项）；本章表格为 v0.1 原始汇总，冲突时以 decisions.md 为准。D-01~D-12 均**未拍板**，T-10 决策包一次性拍板。
 
 | 编号 | 决策事项 | 选项/要点 | 建议 |
 |---|---|---|---|

@@ -5,9 +5,9 @@
 | 版本/状态 | v0.1 / 设计稿·未实施（决策台账，非决策定稿） |
 | 日期 | 2026-12-29 |
 | 正式命名 | **健康时空**（个人健康档案管理）；历史文档中的「健康簿」均指同一模块 |
-| 依据 | [personal-health-archive-design.md](file:///c:/zhaoren/docs/specs/personal-health-archive-design.md) v0.1 §8；[personal-health-archive-tasks.md](file:///c:/zhaoren/docs/specs/personal-health-archive-tasks.md) v0.2 §2 T-0；用户 2026-12-29 批准（批次 0、命名口径、D-04/D-07/D-12 默认假设、连续推进 T-0~T-3） |
+| 依据 | [personal-health-archive-design.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-design.md) v0.1 §8；[personal-health-archive-tasks.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-tasks.md) v0.2 §2 T-0；用户 2026-12-29 批准（批次 0、命名口径、D-04/D-07/D-12 默认假设、连续推进 T-0~T-3） |
 | 阶段边界 | 本阶段仅产出设计文档、契约与任务拆解；**零代码/零配置/零数据库/零部署**（C-3.13） |
-| 评审记录 | 待 T-9 双专家终审（[personal-health-archive-review-v0.1.md](file:///c:/zhaoren/docs/specs/personal-health-archive-review-v0.1.md) 为 v0.1 任务拆解审定记录，未含本台账） |
+| 评审记录 | 待 T-9 双专家终审（[personal-health-archive-review-v0.1.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-review-v0.1.md) 为 v0.1 任务拆解审定记录，未含本台账） |
 | 台账维护 | 状态取值：`已拍板` / `默认假设（待 T-10 拍板）` / `默认假设・待外部输入（待 T-10 拍板）` / `暂缓`；默认假设**不代表用户已拍板**，T-10 决策包由用户一次性拍板 |
 
 ## 1. 已拍板事项（用户明确批准，可作为设计输入）

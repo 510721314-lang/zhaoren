@@ -4,7 +4,7 @@
 |---|---|
 | 版本/状态 | v0.1 / **设计稿·未实施** |
 | 日期 | 2026-12-29 |
-| 依据 | [personal-health-archive-design.md](file:///c:/zhaoren/docs/specs/personal-health-archive-design.md) v0.2 §3/§7.2；[personal-health-archive-tasks.md](file:///c:/zhaoren/docs/specs/personal-health-archive-tasks.md) v0.2 T-2；[personal-health-archive-decisions.md](file:///c:/zhaoren/docs/specs/personal-health-archive-decisions.md) v0.1（D-01/D-03/D-11 默认假设）；`miniprogram/app.json` 实测 |
+| 依据 | [personal-health-archive-design.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-design.md) v0.2 §3/§7.2；[personal-health-archive-tasks.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-tasks.md) v0.2 T-2；[personal-health-archive-decisions.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-decisions.md) v0.1（D-01/D-03/D-11 默认假设）；`miniprogram/app.json` 实测 |
 | 阶段边界 | 仅设计；**不改 `miniprogram/app.json`、不改 tabBar、不新增/修改任何页面代码**；所有拟增路径/页面数字均标「设计拟增（未落地）」 |
 | 评审记录 | 待 T-9 双专家终审 |
 

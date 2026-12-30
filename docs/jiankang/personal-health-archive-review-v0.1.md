@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |---|---|
 | 审定日期 | 2026-12-29 |
-| 审定对象 | [personal-health-archive-tasks.md](file:///c:/zhaoren/docs/specs/personal-health-archive-tasks.md) v0.1（任务拆解）+ [personal-health-archive-design.md](file:///c:/zhaoren/docs/specs/personal-health-archive-design.md) v0.1（对照基线） |
+| 审定对象 | [personal-health-archive-tasks.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-tasks.md) v0.1（任务拆解）+ [personal-health-archive-design.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-design.md) v0.1（对照基线） |
 | 审定方式 | 按 `zhaoren-tech-review` 双代理并行：代理 A 事实核验（30 条）、代理 B 完整性与偏离审查（23 条）；只读，不改文件 |
 | 处置口径 | 2/2 双确认 → 立项整改；1/1 且可由主对话核验/低成本修正 → 主对话裁决纳入；无法核验 → 登记并注明证据缺口 |
 | 输出 | 任务拆解修订为 v0.2；本记录与最终 T-9 终审报告 `personal-health-archive-review-report.md` 分文件 |

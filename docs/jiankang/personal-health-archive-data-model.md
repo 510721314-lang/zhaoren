@@ -4,7 +4,7 @@
 |---|---|
 | 版本/状态 | v0.1 / **设计稿·未实施** |
 | 日期 | 2026-12-29 |
-| 依据 | [personal-health-archive-design.md](file:///c:/zhaoren/docs/specs/personal-health-archive-design.md) v0.2 §5（已收敛为指针）；[personal-health-archive-decisions.md](file:///c:/zhaoren/docs/specs/personal-health-archive-decisions.md) v0.1（D-02/D-07 默认假设）；`cloudfunctions/init-db/index.js` 实测（39 集合）；v6.4 手册 §17/§22/§23（`docs/CMS/健康及生活养生资讯CMS_技术开发设计运维手册_v6.4.md`） |
+| 依据 | [personal-health-archive-design.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-design.md) v0.2 §5（已收敛为指针）；[personal-health-archive-decisions.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-decisions.md) v0.1（D-02/D-07 默认假设）；`cloudfunctions/init-db/index.js` 实测（39 集合）；v6.4 手册 §17/§22/§23（`docs/CMS/健康及生活养生资讯CMS_技术开发设计运维手册_v6.4.md`） |
 | 阶段边界 | 仅设计；**不修改 `init-db`、不创建集合/索引、不改安全规则、不写数据库/云存储**；下文全部集合/索引均标「设计拟增（未落地）」 |
 | 评审记录 | 待 T-9 双专家终审 |
 
@@ -214,7 +214,7 @@
 | `health_config` | **复用** | 统一为健康域运行参数单一源；预算、保留期、阈值、风险策略版本统一收口 |
 | 加密/同意/删除/导出口径（§17.1/§22） | **复用** | AES-256-GCM + 环境变量密钥 + 双版本轮换；单独同意/可撤回/可删除/可导出；安全规则全 `{read:false,write:false}`；日志无明文 |
 | 未成年人口径 | **按 D-12 默认假设统一** | 原型与 D-12 默认 18 岁以下硬拒绝建档（v6.4 原为 <14 拒绝、14–18 监护人文案）；如 T-10 改 D-12 则回写 T-6 |
-| 读者端分包 `pages-v2/pkg-health-profile` | **废弃名称**，统一为 `pkgHealth` | 页面与入口以 [frontend-ia.md](file:///c:/zhaoren/docs/specs/personal-health-archive-frontend-ia.md) 为准 |
+| 读者端分包 `pages-v2/pkg-health-profile` | **废弃名称**，统一为 `pkgHealth` | 页面与入口以 [frontend-ia.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-frontend-ia.md) 为准 |
 | 内容域联动（体质标签→资讯推荐） | **不纳入 P0** | P2 若启用须满足「非广告定向 + 可关闭」硬约束（v6.4 §17.5） |
 
 ## 9. 实施时须同步的台账/门禁（本阶段不做）

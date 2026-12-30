@@ -17,7 +17,7 @@
 | **T-0.4** | 工作区**允许**清单（用 `git -c core.quotepath=false status --short` 比对）：①4 个 `D`（`docs/CMS/CMS 全量 UI 设计…/20261218/health-cms-v64-*.html`）②8 个未跟踪 `docs/CMS/*.docx` ③未跟踪目录 `docs/CMS/…/20261222/`、`docs/CMS/用户为中心的CMS/`、`docs/jiankang/` ④`M project.private.config.json` ⑤本提示词文件自身（`??` 或已提交）。**以上全为用户自有资产：禁止提交、删除、改动**；其余任意 `M/??/D` 须先报告 | 逐条比对并列出实际项 |
 | **T-0.5** | **本阶段边界（覆盖常规开发授权）**：①只产出设计文档、契约与任务拆解，**禁止修改业务代码/配置/数据库/云存储规则/云函数/部署/体验版/提审**；②4 个现有配置文件禁改：`miniprogram/app.json`、`miniprogram/sitemap.json`、根 `project.config.json`、根 `project.private.config.json`；禁新建 `ext.json`；③`app.js`/`app.wxss`/公共组件/`utils/`/登录态/接口字段/集合/缓存 key 属高危，即使后续获准开发也须停问；④若设计任务需要改动代码或配置，先停下报告，不得自行实施 | 回执声明已知悉并复述边界 |
 | **T-0.6** | 固定环境事实（**公开标识，非凭据**）：云环境 `cloud1-d9gkefwcp5c777088`；AppID `wxbc4a4afacdf234f5`；CLI `C:\Program Files (x86)\Tencent\微信web开发者工具\cli.bat`；GitHub `510721314-lang/zhaoren`。**凭据红线**：`admin_web_key`、订阅模板 id、腾讯位置 key、token、云函数密钥、原型演示口令均禁止写入仓库/提示词/注释；原型演示口令由用户提供，需复核时向用户申请 | 回执复述 |
-| **T-0.7** | **必读文件（开工前全文读，非抽查）**：①`.trae/rules/project-rules-core.md`（§0–§9 + 附录A）②`.trae/rules/project_rules-20261013.md` ③`.trae/rules/zhaoren-release-freeze.md` ④`.trae/documents/project-rules-full-20261029.md`（按 §N 检索）⑤`docs/README.md`、`docs/AGENTS.md` ⑥`docs/FUNCTION-REGISTRY.md`、`docs/CHANGELOG.md`（近 15 行）、`docs/tech-debt-inventory-20261123.md`（头部关键计数表）、`docs/deploy-log.md`（尾部 8 行）⑦上一版投喂稿 `docs/HANDOFF-20261227-prompt.md`（195 行）与 `docs/HANDOFF-20261227.md`（80 行）⑧**六段交接链正文**：`docs/HANDOFF-20261213.md` + `docs/HANDOFF-20261213-b.md` + `docs/HANDOFF-20261214.md` + `docs/HANDOFF-20261220.md` + `docs/HANDOFF-20261222.md` + `docs/HANDOFF-20261227.md` ⑨**健康簿三件套（本轮核心）**：`docs/specs/personal-health-archive-design.md`（v0.1，550 行）、`docs/specs/personal-health-archive-tasks.md`（v0.2，105 行）、`docs/specs/personal-health-archive-review-v0.1.md`（74 行）⑩`docs/ARCHITECTURE.md`、`docs/DATA_MODEL.md`（注意部分数字过期，以实测为准）、`docs/PRD/PRD.md` 相关章节 ⑪v6.4 手册 `docs/CMS/健康及生活养生资讯CMS_技术开发设计运维手册_v6.4.md` §17/§22/§23 与 `docs/specs/health-cms/spec.md`（该 spec 是 CMS 归档，不是健康档案域，勿混为依据） | 回执列出已读文件 |
+| **T-0.7** | **必读文件（开工前全文读，非抽查）**：①`.trae/rules/project-rules-core.md`（§0–§9 + 附录A）②`.trae/rules/project_rules-20261013.md` ③`.trae/rules/zhaoren-release-freeze.md` ④`.trae/documents/project-rules-full-20261029.md`（按 §N 检索）⑤`docs/README.md`、`docs/AGENTS.md` ⑥`docs/FUNCTION-REGISTRY.md`、`docs/CHANGELOG.md`（近 15 行）、`docs/tech-debt-inventory-20261123.md`（头部关键计数表）、`docs/deploy-log.md`（尾部 8 行）⑦上一版投喂稿 `docs/HANDOFF-20261227-prompt.md`（195 行）与 `docs/HANDOFF-20261227.md`（80 行）⑧**六段交接链正文**：`docs/HANDOFF-20261213.md` + `docs/HANDOFF-20261213-b.md` + `docs/HANDOFF-20261214.md` + `docs/HANDOFF-20261220.md` + `docs/HANDOFF-20261222.md` + `docs/HANDOFF-20261227.md` ⑨**健康簿三件套（本轮核心）**：`docs/jiankang/personal-health-archive-design.md`（v0.1，550 行）、`docs/jiankang/personal-health-archive-tasks.md`（v0.2，105 行）、`docs/jiankang/personal-health-archive-review-v0.1.md`（74 行）⑩`docs/ARCHITECTURE.md`、`docs/DATA_MODEL.md`（注意部分数字过期，以实测为准）、`docs/PRD/PRD.md` 相关章节 ⑪v6.4 手册 `docs/CMS/健康及生活养生资讯CMS_技术开发设计运维手册_v6.4.md` §17/§22/§23 与 `docs/specs/health-cms/spec.md`（该 spec 是 CMS 归档，不是健康档案域，勿混为依据） | 回执列出已读文件 |
 | **T-0.8** | **项目记忆必须读（本机实际路径）**：`c:\Users\DC\.trae-cn\memory\projects\-c-zhaoren--p2-f953b3c8ed7b028eaf39\project_memory.md`（347 行）+ 跨项目画像 `c:\Users\DC\.trae-cn\memory\user_profile.md`（37 行）。上一版提示词写的 `C:\Users\Administrator\...` 是另一机器/历史笔误，本机以 `C:\Users\DC\...` 为准。平台记忆只作旁证，冲突以 docs + git 为准 | 回执引用至少 3 条相关记忆 |
 | **T-0.9** | **激活全部技能**：本项目 **37 个**技能全部在 `.trae/skills/`（已入 git），以项目内 `SKILL.md` 为准，插件同名技能不替代。开工前至少直读与设计/评审/沉淀/门禁相关技能：`zhaoren-tech-review`、`zhaoren-handoff-prompt`、`zhaoren-experience-sedimentation`、`zhaoren-frequent-flows`、`zhaoren-audit`、`zhaoren-config-sync`、`powershell-windows-traps`；其余技能清单见 §5，凡涉及对应场景先加载再执行 | 回执声明「已加载 X 个技能」并点名 |
 | **T-0.10** | **回执格式固定**：输出清点表 `| 编号 | 原文要点(≤20字) | 我的理解/落点 | 状态(接收/存疑/不符/缺失) |`。**清点范围 = 本稿新增可执行项：T-0.1~T-0.11（11）+ C-3.13~C-3.18（6）+ C-4.14~C-4.20（7）+ E-6.13~E-6.20（8）+ H-7.1~H-7.8（8）= 40 条**；上一版 20261227 prompt 的 T-0.1~T-0.11 / C-3.1~C-3.12 / C-4.1~C-4.12 / E-6.1~E-6.12 / T-7.1~T-7.11 已声明继承、不重复清点（但必须读全文）。§1、§2、§5 为参考索引段，不作清点项。清点完成后**停下等我派活** | 表内编号数 = 40 |
@@ -54,14 +54,14 @@
 
 | 文档 | 版本/行数 | 状态 |
 |---|---|---|
-| `docs/specs/personal-health-archive-design.md` | v0.1 / 550 行 | 评审稿（待决策）；**含旧口径数字，待 v0.2 订正**；原型全部页面/弹层已实测取证（证据索引 §11） |
-| `docs/specs/personal-health-archive-tasks.md` | v0.2 / 105 行 | 已按双专家 v0.1 审定修订；待用户决策（现用户已批准执行） |
-| `docs/specs/personal-health-archive-review-v0.1.md` | v0.1 审定记录 / 74 行 | 已完成；最终终审报告另见 T-9 产出 `review-report.md` |
+| `docs/jiankang/personal-health-archive-design.md` | v0.1 / 550 行 | 评审稿（待决策）；**含旧口径数字，待 v0.2 订正**；原型全部页面/弹层已实测取证（证据索引 §11） |
+| `docs/jiankang/personal-health-archive-tasks.md` | v0.2 / 105 行 | 已按双专家 v0.1 审定修订；待用户决策（现用户已批准执行） |
+| `docs/jiankang/personal-health-archive-review-v0.1.md` | v0.1 审定记录 / 74 行 | 已完成；最终终审报告另见 T-9 产出 `review-report.md` |
 
 ### 2.3 用户已批准事项（本轮决策）
 
 1. **执行方式 B 已批准**：先按「默认假设」推进 T-1~T-8 设计文档，在 `personal-health-archive-decisions.md` 标注假设与可切换点；最终在 T-10 决策包一次性拍板 D-01~D-12。
-2. **最终终审报告与 v0.1 审定记录分文件已同意**：v0.1 记录保留，最终为 `docs/specs/personal-health-archive-review-report.md`。
+2. **最终终审报告与 v0.1 审定记录分文件已同意**：v0.1 记录保留，最终为 `docs/jiankang/personal-health-archive-review-report.md`。
 3. **T-11 文档治理纳入本阶段已同意**：README 文档地图、CODE_DOC_MAPPING、CHANGELOG 同步 + `check-doc-links.js`/`verify:offline` 结果登记。
 4. **本阶段只产出设计文档和任务拆解，不直接开发代码**（用户原话确认）。
 
@@ -77,7 +77,7 @@
 
 | 编号 | 约束 | 依据 |
 |---|---|---|
-| **C-3.13** | **本阶段零代码/零配置/零数据库/零部署**：只允许新增或修改 `docs/specs/personal-health-archive-*.md`、`docs/HANDOFF-20261229-prompt.md`（如需）、`docs/README.md`、`docs/CODE_DOC_MAPPING.md`、`docs/CHANGELOG.md`、`docs/session-log/` 等文档；禁止修改 `miniprogram/**`、`cloudfunctions/**`、`admin-web-frontend/**`、任何 config、集合、云存储规则、admin_config | 用户确认 + tasks §4 |
+| **C-3.13** | **本阶段零代码/零配置/零数据库/零部署**：只允许新增或修改 `docs/jiankang/personal-health-archive-*.md`、`docs/HANDOFF-20261229-prompt.md`（如需）、`docs/README.md`、`docs/CODE_DOC_MAPPING.md`、`docs/CHANGELOG.md`、`docs/session-log/` 等文档；禁止修改 `miniprogram/**`、`cloudfunctions/**`、`admin-web-frontend/**`、任何 config、集合、云存储规则、admin_config | 用户确认 + tasks §4 |
 | **C-3.14** | **执行方式 B**：D-01~D-12 先按默认假设设计，必须在 `decisions.md` 逐项记录「状态（默认假设/已拍板/暂缓）、选项、默认假设、可切换点、影响」；**不得把默认假设写成用户已拍板**；T-10 由用户一次性拍板 | 2026-12-29 用户决策 B |
 | **C-3.15** | **审定与分文件**：v0.1 审定记录与 T-9 最终终审报告分文件；所有设计文档头部标「设计稿·未实施」及版本/日期/依据；未完成 T-9 双专家审定不得宣称设计定稿 | 用户 2026-12-29 同意 + tasks §1/§6 |
 | **C-3.16** | **单一权威源**：识别/工单/授权状态机由 `personal-health-archive-api-contract.md`（T-4）唯一定义；`design.md` v0.2 §5/§6 收敛为指针（数据模型以 T-3 为准、接口以 T-4 为准）；所有「待定义/待确认」统一台账；拟增集合/云函数/action/页面数字一律标「设计拟增（未落地）」，不与现有 39 集合/21 云函数/39 页混算 | tasks v0.2 §1/§2/§4 |
@@ -107,9 +107,9 @@
 **项目记忆（本机）**：`c:\Users\DC\.trae-cn\memory\projects\-c-zhaoren--p2-f953b3c8ed7b028eaf39\project_memory.md`（347 行）；跨项目 `c:\Users\DC\.trae-cn\memory\user_profile.md`（37 行）。
 
 **健康簿设计文档（6 个 specs 文件中的 3 个）**：
-- `docs/specs/personal-health-archive-design.md`（v0.1，550 行）
-- `docs/specs/personal-health-archive-tasks.md`（v0.2，105 行）
-- `docs/specs/personal-health-archive-review-v0.1.md`（74 行）
+- `docs/jiankang/personal-health-archive-design.md`（v0.1，550 行）
+- `docs/jiankang/personal-health-archive-tasks.md`（v0.2，105 行）
+- `docs/jiankang/personal-health-archive-review-v0.1.md`（74 行）
 - 其他 specs：`realtime-watch-design.md`、`real-pay-extend-funding-spec.md`、`env-isolation-spec.md`；CMS 归档 `docs/specs/health-cms/spec.md`（非档案域）。
 
 **技能 37 个（`.trae/skills/`，全是项目内版本）**：`admin-web-cdp-automation`、`admin-web-remote-access`、`admin-web-write-ui-pattern`、`cloud-backup-restore`、`cloud-console-test-driver`、`cloud-entry-contract-test`、`cloud-function-split`、`error-message-tracing`、`mini-a11y-perf-check`、`mini-interaction-motion`、`mini-ui-beautify`、`miniprogram-audit`、`miniprogram-automation-test`、`miniprogram-entry-reachability`、`mp-pre-release-audit`、`mp-privacy-release`、`mp-reason-input-fullchain`、`powershell-windows-traps`、`reference-ui-redesign`、`tcb-readback-verify`、`wechat-cloudfunction-deploy`、`wx-cloud-deploy`、`wxapp-ui-polish`、`zhaoren-audit`、`zhaoren-auto-accept-test`、`zhaoren-config-sync`、`zhaoren-desktop-control`、`zhaoren-experience-sedimentation`、`zhaoren-frequent-flows`、`zhaoren-handoff-prompt`、`zhaoren-notice-latency`、`zhaoren-ops`、`zhaoren-perf-baseline`、`zhaoren-realdevice-adb-test`、`zhaoren-report-evidence-review`、`zhaoren-tech-review`、`zhaoren-watch-realtime`。
@@ -145,7 +145,7 @@
 
 | 编号 | 事项 | 谁做 | 现状/口径 |
 |---|---|---|---|
-| **H-7.1** | **T-0 决策台账初始化**：新增 `docs/specs/personal-health-archive-decisions.md`，录 D-01~D-12 的选项/推荐/默认假设/状态/可切换点；明确记录用户已批准「方式 B、分文件、T-11 纳入」；未拍板项标「默认假设（待 T-10 用户拍板）」 | AI → 用户最终拍板 | 依赖 tasks §2 T-0；不得把默认假设写成已拍板 |
+| **H-7.1** | **T-0 决策台账初始化**：新增 `docs/jiankang/personal-health-archive-decisions.md`，录 D-01~D-12 的选项/推荐/默认假设/状态/可切换点；明确记录用户已批准「方式 B、分文件、T-11 纳入」；未拍板项标「默认假设（待 T-10 用户拍板）」 | AI → 用户最终拍板 | 依赖 tasks §2 T-0；不得把默认假设写成已拍板 |
 | **H-7.2** | **批次 1 设计**：T-1 → `design.md` v0.2（补模板/状态全集/统计口径/待确认台账，旧数字订正）；T-2 → `frontend-ia.md`；T-3 → `data-model.md`（含 v6.4 收敛映射与安全规则设计稿）；完成后自检 + docs commit + push | AI | 完成标准按 tasks v0.2 T-1/T-2/T-3 的 DoD；依赖 D-02/D-11 按默认假设记录 |
 | **H-7.3** | **批次 2 设计**：T-4 → `api-contract.md`（状态机唯一定义源）；T-5 → `admin-rbac.md`（5 业务页+登录页、RBAC、审计、脱敏）；T-6 → `compliance.md`（同意版本/用户权利/AI 风控/DPA/资质）；完成后自检 + docs commit + push | AI | T-4 先于 T-5；T-6 可与 T-4 并行；依赖 D-04/D-05/D-06/D-07/D-08/D-12 按默认假设 |
 | **H-7.4** | **批次 3 设计**：T-7 → `test-acceptance.md`（14 条验收清单细化为可执行步骤、成本假设与复算条件）；T-8 → `roadmap.md`（P0~P3、依赖、上线门槛、风险与熔断）；自检 + docs commit + push | AI | 等批次 2 完成；成本按原型样例假设并标注待报价复算 |

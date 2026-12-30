@@ -4,10 +4,10 @@
 |---|---|
 | 版本/状态 | v0.2 / 已按双专家审定修订，待用户决策 |
 | 日期 | 2026-12-29 |
-| 依据 | 设计文档 [personal-health-archive-design.md](file:///c:/zhaoren/docs/specs/personal-health-archive-design.md) v0.1；原型全部页面实测读取结果（证据索引见设计文档 §11）；项目现状以 `docs/ARCHITECTURE.md`、`docs/DATA_MODEL.md`、`miniprogram/app.json`、`cloudfunctions/init-db/index.js`、`admin-web-frontend` 实测为准；v6.4 手册 §17/§22/§23（`docs/CMS/健康及生活养生资讯CMS_技术开发设计运维手册_v6.4.md`） |
+| 依据 | 设计文档 [personal-health-archive-design.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-design.md) v0.1；原型全部页面实测读取结果（证据索引见设计文档 §11）；项目现状以 `docs/ARCHITECTURE.md`、`docs/DATA_MODEL.md`、`miniprogram/app.json`、`cloudfunctions/init-db/index.js`、`admin-web-frontend` 实测为准；v6.4 手册 §17/§22/§23（`docs/CMS/健康及生活养生资讯CMS_技术开发设计运维手册_v6.4.md`） |
 | 阶段边界 | **仅产出设计文档、契约、方案与任务拆解；不修改任何业务代码、配置、数据库、云函数与部署** |
 | 后续门 | 用户决策通过本计划后，才进入设计任务执行；代码实施须另行立项与审批 |
-| 评审记录 | v0.1 双代理审定记录见 [personal-health-archive-review-v0.1.md](file:///c:/zhaoren/docs/specs/personal-health-archive-review-v0.1.md) |
+| 评审记录 | v0.1 双代理审定记录见 [personal-health-archive-review-v0.1.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-review-v0.1.md) |
 
 ## 1. 目标与交付物
 
@@ -91,7 +91,7 @@ T-1（需求定稿）
 ## 6. 审定机制与本轮结果
 
 - 机制：按 `zhaoren-tech-review` 双代理评审；代理 A 事实核验、代理 B 完整性与偏离审查；2/2 确认才立项整改，1/1 由主对话裁决或登记。
-- 本轮审定对象：任务拆解 v0.1 + 设计文档 v0.1；记录见 [personal-health-archive-review-v0.1.md](file:///c:/zhaoren/docs/specs/personal-health-archive-review-v0.1.md)。
+- 本轮审定对象：任务拆解 v0.1 + 设计文档 v0.1；记录见 [personal-health-archive-review-v0.1.md](file:///c:/zhaoren/docs/jiankang/personal-health-archive-review-v0.1.md)。
 - 本轮已修订：T-0/T-10 决策台账与决策包拆分、T-2 独立交付物、依赖表与图示统一、D-02/D-11 等决策映射、后台登录页/会话覆盖、安全运维承接、文档治理任务 T-11、写作约定与门禁 DoD、待定义/待确认统一口径、v0.1 审定与终审报告分文件。
 
 ## 7. 待用户决策事项
