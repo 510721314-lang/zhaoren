@@ -13,7 +13,7 @@
 
 **目标**：把已读取的「健康簿」原型与初始设计文档，推进为可评审、可拆解实施、可验收的设计基线；所有关键决策项在用户拍板后闭环。本阶段**不实施代码**。
 
-**交付物（均在 `docs/specs/`，均为「设计稿·未实施」）**：
+**交付物（均在 `docs/jiankang/`，均为「设计稿·未实施」）**：
 1. `personal-health-archive-design.md` v0.2：需求规格、原型逐页规格定稿；§5/§6 收敛为指针（数据模型以 T-3 为准、接口以 T-4 为准）
 2. `personal-health-archive-frontend-ia.md`：前端接入与信息架构设计（T-2 产出）
 3. `personal-health-archive-data-model.md`：数据模型/索引/安全规则/加密/保留期设计稿（T-3 产出）

@@ -26,6 +26,9 @@
 | [jiankang/personal-health-archive-decisions.md](jiankang/personal-health-archive-decisions.md) | 健康时空决策台账 v0.1：A-01~A-07 已拍板 + D-01~D-12 默认假设/可切换点/影响 | 台账（默认假设待 T-10 拍板） |
 | [jiankang/personal-health-archive-frontend-ia.md](jiankang/personal-health-archive-frontend-ia.md) | 健康时空前端接入与信息架构：`pkgHealth` 10 页清单、入口/返回、内置底导、app.json 拟增、隐私补充、旧数字订正 | 设计稿·未实施 |
 | [jiankang/personal-health-archive-data-model.md](jiankang/personal-health-archive-data-model.md) | 健康时空数据模型：11 个拟增集合、字段/索引/加密/安全规则、保留期、v6.4 收敛映射 | 设计稿·未实施 |
+| [jiankang/personal-health-archive-api-contract.md](jiankang/personal-health-archive-api-contract.md) | 健康时空云函数接口与状态机契约：4 云函数/30 个 C 端 action、错误码/幂等/鉴权、任务·资料·工单·授权状态机唯一源、限流与预算熔断 | 设计稿·未实施 |
+| [jiankang/personal-health-archive-admin-rbac.md](jiankang/personal-health-archive-admin-rbac.md) | 健康时空运营后台与 RBAC：5 业务页+1 登录页规格、4 角色权限矩阵、脱敏白名单、审计事件字典、员工会话接入、导入导出取舍 | 设计稿·未实施 |
+| [jiankang/personal-health-archive-compliance.md](jiankang/personal-health-archive-compliance.md) | 健康时空合规/隐私/AI 安全：单独同意版本清单、18+ 校验、用户权利流程、风险分级与提示模板、供应商 DPA 要求、类目资质与待人工确认清单 | 设计稿·未实施 |
 
 ### 2.2 技术层
 
