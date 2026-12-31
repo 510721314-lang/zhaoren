@@ -48,6 +48,7 @@
 | [COMPONENTS.md](COMPONENTS.md) | 25 个自定义组件：props / events / 使用页面 / 拆分边界 / 已知偏差 | 已就绪 |
 | [PAGE_SPEC.md](PAGE_SPEC.md) | 45 个页面规格：路径 / 职责 / 生命周期 / 依赖组件 / 关键 data / 接口 / 异常分支 / 埋点；主包按业务域、分包按 pkgAdmin/pkgAgreement/pkgPrivacy/pkgLow 分组 | 已就绪 |
 | [specs/region-joint-operation-enhancement-spec.md](specs/region-joint-operation-enhancement-spec.md) | 区域联营支撑能力增强技术方案 v1.0：区域/合作方数据模型、RBAC 数据范围、区域配置快照、结算台账与对账、入驻资质、区域工作台、接口草案、测试与 P0~P2 分期 | 设计稿·未实施 |
+| [specs/region-joint-operation-enhancement-spec-review-v1.0.md](specs/region-joint-operation-enhancement-spec-review-v1.0.md) | 区域联营技术方案 v1.0 双专家审核：2/2 问题（新旧结算双轨、环境隔离裁定冲突、P0 mock 验收表述）、1/1 核验采纳项与处置选项 | 审核完成·待选择修订范围 |
 
 ### 2.3 交付运维层
 

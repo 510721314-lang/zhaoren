@@ -5,6 +5,7 @@
 
 | 日期 | 变更内容 | 可能影响的功能 | 回归结论 |
 |---|---|---|---|
+| 2026-12-31（四） | **docs(review)：区域联营技术方案 v1.0 双专家审核**——新增 [region-joint-operation-enhancement-spec-review-v1.0.md](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec-review-v1.0.md)（专家 A 事实/技术可行性 + 专家 B 完整性/合规审查；2/2 问题 3 项、1/1 主对话核验采纳 17 项、已验证属实声明、处置选项） | 仅文档（零代码/云函数/数据库/配置/部署） | 链接校验与 `verify:offline` 见提交前复跑 |
 | 2026-12-31（三） | **docs(spec)：区域联营支撑能力增强技术方案 v1.0**——新增 [region-joint-operation-enhancement-spec.md](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec.md)：现状差距（全局配置/全局 RBAC/无区域结算域）、R-01~R-09 待拍板假设、区域主数据与快照、RBAC 数据范围、区域配置版本化、交易归属与供给调度、虚拟台账与持牌分账对账、合作方入驻资质、区域工作台/工单/营销、接口草案、测试验收、P0~P2 分期与风险台账 | 仅文档（零代码/云函数/数据库/配置/部署） | 链接校验与 `verify:offline` 见提交前复跑 |
 | 2026-12-31（一） | **docs(handoff)：新增跨任务衔接投喂提示词 [HANDOFF-20261231.md](file:///c:/zhaoren/docs/HANDOFF-20261231.md)**——含开场回执校验 T-0.1~T-0.12、全量继承清单（规则/台账/健康时空 8+ 文档/项目记忆/37 个技能）、实测基线（HEAD=9fa107f7、39 页/5 tabBar/22 云函数目录/35 action/34 vue/39 集合/37 技能）、健康时空当前状态（D-01~D-12 已拍板、P0-2/3/4 待外部回填）、约束红线 C-4.1~C-4.14、工具链 C-5.1~C-5.8、37 技能清单与资产索引 | 仅文档（交接提示词；零代码/配置/部署） | `check-doc-links.js` 与 `verify:offline` 见提交前复跑 |
 | 2026-12-31（二） | **规则指针更新**：用户授权写入 `.trae/rules/zhaoren-release-freeze.md` §1/§4 两处「最新 HANDOFF」指针新增 `docs/HANDOFF-20261231.md`（冲突以最新为准）；`docs/HANDOFF-20261231.md` 对应说明同步 | 仅规则台账/文档（零代码/配置/部署） | 链接与门禁复跑通过 |
