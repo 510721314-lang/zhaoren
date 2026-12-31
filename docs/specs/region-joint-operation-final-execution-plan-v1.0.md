@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 状态 | **供决策参考；未批准、不实施代码**（先设计文档立项 → 批准 → P0 实施） |
+| 状态 | **用户 2026-12-31「接受上述建议」：批准 Gate 0→P0a→P0b→P1→P2 路线与 D-1~D-10 建议；当前处于 Gate 0（合规/决策/详细设计），不改代码** |
 | 日期 | 2026-12-31 |
 | 依据 | [区域联营技术方案 v1.2](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec.md)、[首轮审核](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec-review-v1.0.md)、[复审报告](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec-review-v2.md)、用户 2026-12-31 拍板（R-01/R-02/R-03/R-04/R-05/R-07/R-12） |
 | 结论 | **有条件进入**：双专家复审确认整改主体到位（A 侧 16/22 已修、B 侧 10/13 已修、无未修），但需先关闭 6 项 2/2 阻塞与 10 项核验项；建议以 **Gate 0 → P0a → P0b → P1 → P2** 推进，每阶段独立验收与回滚 |

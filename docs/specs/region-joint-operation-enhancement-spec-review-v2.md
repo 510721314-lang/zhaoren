@@ -6,7 +6,7 @@
 | 复审对象 | [region-joint-operation-enhancement-spec.md](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec.md) v1.2（设计稿·待立项批准） |
 | 对照基线 | [review-v1.0.md](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec-review-v1.0.md)；HEAD `ab19cff1` |
 | 评审方式 | `zhaoren-tech-review` 并行两位只读专家（general-purpose）：A 整改闭环/事实/技术可行性；B 完整性/合规/执行落地 |
-| 结论 | **有条件进入最终执行方案**：上轮 2/2+1/1 整改主体已落地（A 侧 16/22 已修、B 侧 10/13 已修，无未修），但仍有 5 项 P0 关键阻塞（见 §2）须在 P0 详细设计前闭合；v1.2 暂不直接进入实施 |
+| 结论 | **有条件进入最终执行方案**（用户 2026-12-31 已接受建议；方案已修正为 v1.3，见决策台账与 P0 详细设计）；仍有附条件门禁（法务/财税/PAY/环境隔离/业务模板/技术实核）待关闭，未关闭前不进入代码实施 |
 
 ## 1. 整改闭环统计
 
