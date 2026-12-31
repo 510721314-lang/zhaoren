@@ -1,91 +1,103 @@
-# 区域联营支撑能力增强技术方案 v1.0
+# 区域联营支撑能力增强技术方案 v1.1
 
 | 项 | 内容 |
 |---|---|
-| 版本/状态 | v1.0 / **设计稿·未实施**（技术方案，不含代码实施） |
+| 版本/状态 | v1.1 / **设计稿·待立项批准**（技术方案，不含代码实施；已按双专家审核 v1.0 修订并回写用户拍板） |
 | 日期 | 2026-12-31 |
 | 适用项目 | `c:\zhaoren`（微信原生小程序 + 微信云开发 + admin-web 运营后台） |
-| 依据 | [init-db/index.js](file:///c:/zhaoren/cloudfunctions/init-db/index.js#L115-L116)、[authz.js](file:///c:/zhaoren/cloudfunctions/admin-action/authz.js#L5-L9)、[action_publish.js](file:///c:/zhaoren/cloudfunctions/demand-publish/action_publish.js#L306-L316)、[DATA_MODEL.md](file:///c:/zhaoren/docs/DATA_MODEL.md)、[ARCHITECTURE.md](file:///c:/zhaoren/docs/ARCHITECTURE.md)、[release-zero-checklist.md](file:///c:/zhaoren/docs/runbooks/release-zero-checklist.md)、[tech-debt-inventory-20261123.md](file:///c:/zhaoren/docs/tech-debt-inventory-20261123.md)、[HANDOFF-20261231.md](file:///c:/zhaoren/docs/HANDOFF-20261231.md) |
-| 阶段边界 | **仅产出设计文档；零代码、零配置、零集合/索引变更、零云函数部署、零提审** |
+| 依据 | [init-db/index.js](file:///c:/zhaoren/cloudfunctions/init-db/index.js#L115-L116)、[authz.js](file:///c:/zhaoren/cloudfunctions/admin-action/authz.js#L5-L9)、[action_publish.js](file:///c:/zhaoren/cloudfunctions/demand-publish/action_publish.js#L306-L316)、[DATA_MODEL.md](file:///c:/zhaoren/docs/DATA_MODEL.md)、[ARCHITECTURE.md](file:///c:/zhaoren/docs/ARCHITECTURE.md)、[API.md](file:///c:/zhaoren/docs/API.md)、[release-zero-checklist.md](file:///c:/zhaoren/docs/runbooks/release-zero-checklist.md)、[tech-debt-inventory-20261123.md](file:///c:/zhaoren/docs/tech-debt-inventory-20261123.md)、[env-isolation-spec.md](file:///c:/zhaoren/docs/specs/env-isolation-spec.md)、[real-pay-extend-funding-spec.md](file:///c:/zhaoren/docs/specs/real-pay-extend-funding-spec.md)、[region-joint-operation-enhancement-spec-review-v1.0.md](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec-review-v1.0.md)、[HANDOFF-20261231.md](file:///c:/zhaoren/docs/HANDOFF-20261231.md) |
+| 阶段边界 | **仅设计文档；零代码、零配置、零集合/索引变更、零云函数部署、零提审**；按用户 2026-12-31 拍板“先设计立项（不改代码）→ 批准 → P0 实施”推进 |
+| 版本记录 | v1.0 2026-12-31 初稿；v1.1 2026-12-31 按双专家审核（RR-01~RR-03、RA-01~RA-06、RB-01~RB-13）与用户拍板（R-01~R-07、R-12）修订 |
 
 ## 1. 目标与边界
 
 ### 1.1 目标
-在**不破坏现有「找人帮忙」单区域（成都）业务**的前提下，把系统从「全平台单一经营域」升级为可支撑多城市/区域合作方联营的经营底座，能力覆盖：
-1. 区域经营域：区域/合作方主数据、订单归属快照、服务端区域路由。
-2. 权限隔离：区域/组织级 RBAC 数据范围，防止跨区域越权与误操作。
+在**不破坏现有「找人帮忙」单区域（成都）业务**的前提下，把系统从「全平台单一经营域」升级为可支撑**按城市内分区、一城多合作方**的区域联营经营底座：
+1. 区域经营域：城市内分区 `region`、合作方主体 `partner_org`、一城多合作方绑定与路由、订单归属快照。
+2. 权限隔离：区域/组织级 RBAC 数据范围 + 可后台配置的数据可见/导出策略。
 3. 区域配置：平台默认 + 区域覆盖 + 版本化 + 订单快照 + 灰度回滚。
-4. 结算对账：分润规则版本、结算台账、对账单、差异处理；真实支付阶段的持牌分账与日终对账（避免二清）。
-5. 合作方治理：入驻资质、保证金、保险/行业资质、区域认证、暂停/终止开关。
+4. 结算对账：后台可配置的分润/结算周期/冲减/税费发票规则；与既有 `settlement`/`withdraw_record` 明确衔接；虚拟台账 → 真实支付阶段持牌分账与日终对账。
+5. 合作方治理：后台独立管理模块配置营业执照/保险/保证金/培训认证/合同签约主体/售后赔付责任等参数与状态。
 6. 区域运营：区域工作台、导出审批、工单/争议分派、渠道归因与补贴预算。
-7. 平台底座：环境隔离、区域可观测、限流配额与灰度回退。
+7. 平台底座：环境隔离（待拍板恢复/豁免）、异步任务、区域可观测、限流配额与灰度回退。
 
 ### 1.2 非目标
-- 本阶段不改订单 13 态状态机、金额单位（整数分）、四确认等既有核心规则。
+- 本阶段不改订单 13 态状态机、金额单位（整数分）、四确认等既有核心规则；不改 `@VERIFIED` 关键逻辑。
 - P0 不接真实支付/真实分账；真实资金前必须另行通过法务、财税、支付合规评审。
 - 不做多级分销/加盟返佣、跨区域自动调拨、跨平台账户打通。
 - 不触及健康时空模块（其独立设计见 `docs/jiankang/`）。
 - 不做区域级独立数据库/独立云环境（先用数据范围隔离；物理隔离另行评估）。
 
-### 1.3 成功标准（P0）
+### 1.3 成功标准（P0，演练口径）
 - 成都区域存量业务行为零变化；旧订单默认归属默认区域。
-- 区域角色无法读取/写入其他区域数据（接口级拒绝，非前端隐藏）。
-- 同单在「订单—支付流水—台账—对账单」四方核对差异为 0；差异进入异常队列可追溯。
-- 区域配置可版本化发布、回滚；在途订单按快照结算。
-- 所有区域写操作/导出/调账有审计记录。
+- 区域角色无法读取/写入其他区域或未授权合作方数据（接口级拒绝，非前端隐藏）；区域账号无第二合作方时用夹具测试组织验证隔离。
+- 同一订单在「订单—支付流水—`settlement`—`settlement_ledger`—`withdraw_record`—对账单」之间核对平衡；**P0 为 mock/演练口径，差异为 0 不代表可对外真实结算**。
+- 区域配置与结算规则版本化发布、可回滚；在途订单按快照结算。
+- 区域写操作/导出/调账/资质/状态变更全部留审计。
 
 ## 2. 现状与差距（实测证据）
 
 | 差距 | 实测依据 | 影响 |
 |---|---|---|
-| 配置为全平台全局 | [init-db/index.js](file:///c:/zhaoren/cloudfunctions/init-db/index.js#L115-L116)：仅 `platform_fee_rate_fen:1000`、`city_enabled:['成都']`，无区域实体/费率/场景/补贴覆盖 | 区域费率、场景、价格区间、考核无法差异化；一改全平台生效 |
-| 城市仅为开通判断 | [action_publish.js](file:///c:/zhaoren/cloudfunctions/demand-publish/action_publish.js#L306-L316)：发布时按 `city_enabled` 校验 `location.city`；`city` 存于 location（L429） | 无区域归属、合作方归属、区域快照；不能按区域统计/分润/隔离 |
-| 后台角色为全局三类 | [authz.js](file:///c:/zhaoren/cloudfunctions/admin-action/authz.js#L5-L9)：`R1 超管 / R2 审核 / R3 运营`，无区域/组织数据范围 | 区域人员开号即看全平台；无法做区域财务/区域客服/区域审核 |
-| 无区域/合作方/结算集合 | `init-db` 集合声明未见 `region / partner_org / settlement_*`；39 集合口径见 [DATA_MODEL.md](file:///c:/zhaoren/docs/DATA_MODEL.md) | 无合作方主体、资质、保证金、分润规则、台账、对账单 |
-| 资金仍为模拟 | [release-zero-checklist.md](file:///c:/zhaoren/docs/runbooks/release-zero-checklist.md) 4.5/4.6 保持 mock；PRD 二清/真实分账未实现 | 区域联营真实收费与分润无法闭环；虚拟台账不等于可对外结算 |
-| 单云环境共用 | [tech-debt-inventory-20261123.md](file:///c:/zhaoren/docs/tech-debt-inventory-20261123.md) P3-60：开发/生产共用云环境（阶段 2 暂缓） | 多租户/多区域上线前必须先隔离测试/生产，防止跨区域污染物 |
-| 无区域运营支撑 | admin-web 无区域看板/区域工单/区域营销归因/区域级开关 | 区域合作方缺少自助或半自助运营与稽核能力 |
+| 配置为全平台全局 | [init-db/index.js](file:///c:/zhaoren/cloudfunctions/init-db/index.js#L115-L116)：仅 `platform_fee_rate_fen:1000`、`city_enabled:['成都']`；无区域实体/分区/费率/场景/补贴覆盖 | 无法按分区/合作方差异化配置；一改全平台生效 |
+| 城市仅为开通判断 | [action_publish.js](file:///c:/zhaoren/cloudfunctions/demand-publish/action_publish.js#L306-L316)：发布按 `city_enabled` 校验 `location.city`；`city` 存于 location（L429） | 无城市内分区、无合作方归属/区域快照；不能按区域/合作方统计与分润 |
+| 后台角色为全局三类 | [authz.js](file:///c:/zhaoren/cloudfunctions/admin-action/authz.js#L5-L9)：`R1 超管 / R2 审核 / R3 运营`，无区域/组织数据范围 | 区域人员开号即看全平台；无区域财务/客服/审核角色 |
+| 已有按单结算与提现链，但无区域/合作方维度 | `settlement` 集合（`order_id/partner_openid/base_fen/fee_fen/net_fen/state`，[DATA_MODEL.md](file:///c:/zhaoren/docs/DATA_MODEL.md#L100)）、`withdraw_record`（提现记录）、`withdraw_lock`（并发锁）已在 [init-db/index.js](file:///c:/zhaoren/cloudfunctions/init-db/index.js#L14-L15)、索引 [L65-L66](file:///c:/zhaoren/cloudfunctions/init-db/index.js#L65-L66) 声明 | **不能再说“无结算集合”**：现有 `settlement` 是服务者按单结算事实，新方案必须定义与其映射/去留，避免重复记账；区域分润、平台台账、对账单、提现对账需在此之上扩展 |
+| 资金仍为模拟 | [release-zero-checklist.md](file:///c:/zhaoren/docs/runbooks/release-zero-checklist.md) 4.5/4.6 保持 mock；[real-pay-extend-funding-spec.md](file:///c:/zhaoren/docs/specs/real-pay-extend-funding-spec.md) 为真实支付前置设计 | 区域联营真实收费与分润无法闭环；P0 虚拟台账不等于可对外结算 |
+| 单云环境共用（阶段 2 暂缓） | [tech-debt-inventory-20261123.md](file:///c:/zhaoren/docs/tech-debt-inventory-20261123.md#L29) P3-60；[env-isolation-spec.md](file:///c:/zhaoren/docs/specs/env-isolation-spec.md#L3)：阶段 2 因计费/商务决策于 **2026-12-13 暂缓**，恢复条件=商务确认后创建 dev 环境并给 `DEV_ENV_ID` | 多区域/多租户代码实施前需先拍板是否恢复环境隔离或书面豁免（见 R-11），不能默认把它当成已定前置 |
+| 无区域运营支撑 | admin-web 无区域看板/区域工单/区域营销归因/区域级开关；导出无统一异步任务模型 | 合作方缺少运营、对账与稽核支撑；直接同步导出/对账可能触碰网关 3s 限制 |
 
-## 3. 业务模式与默认假设（待拍板）
+## 3. 业务模式与决策台账（R-01~R-12）
 
-建议采用 **A. 平台直收 + 合作方分润**：用户仍面对平台下单，由平台通过持牌支付机构/分账方案结算给服务者及合作方，资金不经平台归集（避免二清）。**P0 仅虚拟台账（mock 试点）；P1 接入真实资金前须法务/财税/支付合规评审通过。**
+### 3.1 已拍板（用户 2026-12-31）
 
-| 编号 | 决策项 | 默认假设（待用户拍板） | 可切换点/影响 |
+| 编号 | 决策项 | 拍板结果 | 影响/Obligation |
 |---|---|---|---|
-| R-01 | 区域经营与结算模式 | A：平台统一收款/签约，按规则给合作方分润（P0 虚拟） | 改 B（合作方独立主体收款）需多商户、多主体结算与责任重构；改 C 混合需分账矩阵 |
-| R-02 | 区域粒度 | 按城市（如成都）；P0/P1 一城一合作方 | 改一城多合作方需多 org 同区路由/分单与结算拆分 |
-| R-03 | 分润规则 | 不预设比例；按合作合同配置并版本化（平台佣金/合作方分润/服务者应得/税费） | 具体比例由商务/财务拍板后写入结算规则，不改代码 |
-| R-04 | 数据可见范围 | 区域角色仅本区域；用户敏感字段脱敏；财务看对账单不见用户 PII（除非审批导出） | 放宽需法务/DPA 确认并留审计 |
-| R-05 | 结算周期 | 自然周对账、次周结算（可配置）；订单完成后进入可结算 | 改月结/按单结算只改配置与结算任务，影响合作方现金流 |
-| R-06 | 真实支付与分账 | P1 必须使用持牌支付机构直收/分账，平台不归集资金 | 未通过合规评审不开放真实收费；P0 不对合作方做真实结算承诺 |
-| R-07 | 合作方入驻资质 | 营业执照、法人、结算账户、合同、保证金、必要保险与行业资质；审核通过才 ACTIVE | 准入放宽增加合规/纠纷风险，需法务确认 |
-| R-08 | 区域供给策略 | 耍伴必须属于目标区域且完成区域认证；跨区域默认关闭 | 开放跨区域需调度与结算归属规则 |
-| R-09 | 营销与补贴 | 支持平台/合作方各自预算池，补贴计入对账；设预算上限与熔断 | 无预算隔离易超支/刷单 |
+| R-01 | 区域经营与结算模式 | **A：平台直收后给区域服务商分润**（用户拍板；P0 仅虚拟台账） | 历史/合规表述统一为「平台作为经营/收款主体，按合同向区域服务商分润」；**P1 前须法务/财税/支付机构确认合规路径**（可采用持牌机构直收+分账或平台经营主体采购/服务费结算，避免无真实服务背景的资金归集形成二清）；P0 不涉真实资金 |
+| R-02 | 区域粒度与多合作方 | **按城市内分区；允许一城多合作方** | `region` 为城市内分区（city_code + 分区/商圈/行政片区），同一城市多个 region、同一 region 可绑定多个 org；需定义同城多合作方路由策略（见 R-10） |
+| R-03 | 分润规则 | **平台/区域/服务者比例、结算周期、退款/取消/违约金冲抵、税费与发票主体**均通过后台管理配置 | 设计独立「结算规则配置中心」+ 规则版本 + 订单/支付快照；不写死比例；配置须校验平衡、留审计、可回滚 |
+| R-04 | 数据权限 | **区域合作方可见范围（订单明细/用户脱敏信息/投诉）与导出及审批层级，均通过后台管理设置** | 设计「数据可见策略 + 导出审批」配置模块；但**合规红线不可配置放宽**（原始 PII、支付敏感、其他区域、未成年人/健康敏感数据禁导出或仅按法务白名单） |
+| R-05 | 结算周期 | 并入 R-03，后台可配置 | 结算周期类型（周结/月结/按单等）、账期起算、确认与付款流程由后台配置；默认示例仅作占位不写死 |
+| R-07 | 合作方主体与资质 | **要求营业执照、保险、保证金、人员培训认证；由谁签约、谁承担售后与赔付均需后台独立管理模块设置参数** | 设计独立「合作方管理」后台模块：资质清单/保险/保证金/培训认证/合同签约主体/售后与赔付责任/合同模板版本；参数化配置 + 审核 + 到期提醒 + 证据留档；合同/责任条款须法务确认 |
+| R-12 | 推进方式 | **先设计文档立项（不改代码）→ 批准 → P0 实施；先产出《区域联合运营技术方案》（数据模型/权限矩阵/结算对账/接口契约/合规前置）** | 本文件为交付物；批准并完成 P0 详细设计、环境/合规前置拍板后才进入代码实施 |
+
+### 3.2 待拍板/待外部确认
+
+| 编号 | 事项 | 当前默认假设 | 不决策后果/可切换点 |
+|---|---|---|---|
+| R-06 | 真实支付与分账合规路径（P1 硬门禁） | 由法务/财税/支付机构确定「持牌机构直收+分账」或「平台作为经营主体收款后按服务合同分润」的合规方案；平台不无真实交易背景归集资金 | 未确认前不开放真实资金与对外结算承诺；P0 虚拟台账仅演练 |
+| R-08 | 区域供给策略 | 耍伴必须属于目标分区/城市并完成区域认证；跨区域默认关闭 | 开放跨区需重定调度、分润、保险与责任归属 |
+| R-09 | 营销补贴承担与上限 | 平台/合作方各自预算池、预算上限+熔断、补贴入对账并可回冲 | 无预算隔离易超支/刷单；具体由后台配置 |
+| R-10 | 同城多合作方路由策略 | 后台可配置：分区+场景匹配 → 合作方优先级/权重轮转 → 无可用合作方时平台自营池兜底或拒绝（按区域配置）；默认平台自动分配，用户端不选合作方；运营可人工改派并留审计 | 若改为用户自选/竞价/按历史评分，需调整订单归属与前端交互 |
+| R-11 | 环境隔离是否恢复/豁免 | 既有裁定：阶段 2 暂缓（2026-12-13，因计费/商务决策） | P0 代码实施前需用户拍板：①恢复隔离（建 dev 环境、设 `DEV_ENV_ID`、承担计费）；②书面豁免并采用只读优先+写库四件套（confirm/范围白名单/单次上限/dry-run 预览）+回读缓解。设计可继续，未拍板不得开始写库型开发 |
 
 ## 4. 总体架构与设计原则
 
 ```
-C 端定位/城市
-  → regionResolver（服务端：city→region_id，查区域状态）
-  → regionConfig（全局默认 + 区域覆盖，返回 version）
-  → demand/order 写入 region_id、org_id、config_version 快照
-  → payment/ledger（分润规则版本快照，生成台账分录）
-  → statement 对账（区域/合作方维度）
-  → admin-web（区域角色 scope 过滤、看板、导出、工单）
+C 端定位（city/district）
+  → regionResolver（服务端：city+district→region_id；校验 region active）
+  → regionOrgRouting（分区+场景+状态→候选 org；优先级/权重；平台兜底）
+  → regionConfig（平台默认 + 区域覆盖，返回 version）
+  → demand/order 写入 region_id、city_code、org_id、config_version 快照
+  → payment / settlement（规则版本快照；复用 settlement 服务者结算；
+     新台账记录平台/区域分润与调整）
+  → statement 对账（合作方/区域维度；提现/退款纳入核对）
+  → admin-web（区域数据策略/导出审批/看板/工单/合作方管理）
 
-后台 admin-action / region-admin
-  → withAdminScope（role + org_id + region_ids）
-  → 统一作用域过滤 + 写操作审计
+后台 region-admin（+ 复用 admin-action 既有后台底座）
+  → withAdminScope（scope_role + org_id + region_ids）
+  → 统一作用域 + 数据策略 + 写操作审计 + 异步任务（export/statement）
 ```
 
 设计原则：
-1. **服务端定归属**：`region_id/org_id` 只能由服务端按城市/区域映射解析，禁止信任客户端传参。
-2. **快照不可变**：需求发布/订单创建/支付完成时固化区域、配置版本、分润规则版本；后续调价/改费率不倒改历史。
-3. **默认区域兼容**：存量数据视为默认区域（成都）；`city_enabled` 保留兼容并由区域注册表派生，避免硬编码城市继续蔓延。
-4. **最小权限 + fail-closed**：后台所有查询/写操作必须带 scope；缺 scope、越界、区域未开通一律拒绝。
-5. **资金双账**：订单/支付/退款事实与结算台账分离，台账只追加不修改，冲正用反向分录；对账差异专门队列 + 双人复核。
-6. **渐进发布**：先加字段/读双轨 → 回填 → 开启区域强制过滤 → 单区域试点 → 多区域；每步可回滚。
-7. **核心状态机不动**：区域能力以扩展字段、旁路台账与作用域包装实现，禁止改既有 `@VERIFIED` 关键逻辑。
+1. **服务端定归属**：`region_id/city_code/org_id` 只能由服务端按定位/分区/路由规则解析，禁止信任客户端传参。
+2. **快照不可变**：需求发布/订单创建/支付完成时固化区域、合作方、配置版本、分润规则版本；后续调价/改规则不倒改历史。
+3. **默认区域兼容**：存量数据视为默认区域（成都）；`city_enabled` 保留兼容并明确派生规则（见 §7.2），不再作为新建区域依据。
+4. **单一真源**：分润费率以 `region_settlement_rule` 生效版本为真源；全局 `platform_fee_rate_fen` 仅作无区域规则时的历史兼容默认。`settlement` 为服务者按单结算真源，新台账记录平台/区域分润与调整，不重复记服务者应得。
+5. **最小权限 + fail-closed**：后台所有查询/写操作必须带 scope 与数据策略；缺 scope、越界、区域未开通一律拒绝。
+6. **资金双账**：订单/支付/退款/提现事实与区域台账分离，台账只追加不修改，冲正用反向分录；对账差异专门队列 + 双人复核。
+7. **渐进发布**：先加字段/读双轨 → 回填 → 开启区域强制过滤 → 单区域/夹具试点 → 多分区多合作方；每步可回滚。
+8. **核心状态机不动**：区域能力以扩展字段、旁路台账与作用域包装实现，禁止改既有 `@VERIFIED` 关键逻辑。
 
 ## 5. 数据模型设计（拟增/扩展，未实施）
 
@@ -93,55 +105,71 @@ C 端定位/城市
 
 | 集合（拟） | 关键字段 | 说明/索引建议 |
 |---|---|---|
-| `region` | region_id, name, city_codes[], status(draft/active/suspended/closed), org_id（主合作方，可空）, service_area, opened_at, created_by/at, updated_at | 区域主数据；`city_codes` 建索引支持解析；`status` 校验开通 |
-| `partner_org` | org_id, name, region_ids[], contract_no, unified_social_credit_code（加密）, legal_rep（加密）, contact（加密）, settlement_account（加密）, invoice_profile, deposit_fen, qualification_status, status(applied/reviewing/active/suspended/terminated), started_at, ended_at | 合作方主体；`region_ids + status` 索引；敏感字段加密存储 |
-| `partner_qualification` | qual_id, org_id, region_id, type(license/insurance/industry), cert_no（加密）, issuing_authority, valid_from, valid_to, file_ids[], status(pending/approved/rejected/expired), reviewed_by/at | 资质到期提醒；`org_id+type+valid_to` 索引 |
-| `region_config` | region_id, version, overrides(object), status(active/archived), effective_from, change_reason, created_by/at | 区域配置版本；`region_id+version` 唯一；禁止改历史版本 |
-| `region_settlement_rule` | rule_id, region_id, org_id, version, platform_fee_rate_bp, partner_share_rate_bp, provider_payable_mode, fee_base, rounding_mode, effective_from, effective_to, status(draft/active/archived), contract_ref | 分润规则版本；订单/支付时固化 `rule_version`；`region_id+org_id+status` 索引 |
-| `settlement_ledger` | ledger_id, order_id, demand_id, region_id, org_id, rule_version, biz_type(commission/partner_share/provider_payable/refund/reverse/penalty/subsidy/tax), direction, amount_fen(>0 整数), currency, status(pending/settled/reversed), idempotency_key, ref_id, created_at | 台账追加写；`idempotency_key` 唯一；`order_id+biz_type` 索引；金额单位分 |
-| `settlement_statement` | statement_id, org_id, region_id, period_type/week, period_start, period_end, rule_versions[], gmv_fen, refund_fen, platform_fee_fen, partner_share_fen, adjustment_fen, payable_fen, status(draft/confirmed/paid/disputed), generated_at, confirmed_by/at, paid_ref | 对账单；`org_id+period_start+period_end` 唯一；关闭后不可重算（新版本更正） |
-| `settlement_adjustment` | adj_id, statement_id, org_id, region_id, amount_fen, reason, evidence_file_ids[], maker, checker, status(pending/approved/rejected), created_at | 差异/人工调整，双人复核 |
+| `region` | region_id, name, city_code, district_codes[]/area_codes[]（城市内分区）, parent_region_id(可空), geo_policy(可空), status(draft/active/suspended/closed), created_by/at, updated_at | **城市内分区**；一城多 region；`city_code+status`、`district_codes` 索引 |
+| `partner_org` | org_id, name, region_city_codes[]/service_city_codes[]（服务范围可经绑定表细化）, contract_no, contract_party（签约主体）, after_sales_party, compensation_party, unified_social_credit_code（加密）, legal_rep（加密）, contact（加密）, settlement_account（加密）, invoice_profile, deposit_required/deposit_fen, insurance_required, training_cert_required, qualification_status, status(applied/reviewing/approved/active/pending_renewal/suspended/rejected/terminated), started_at, ended_at | 统一状态枚举；敏感字段加密；`status`+城市索引；合同/责任主体由后台配置参数并留证 |
+| `partner_qualification` | qual_id, org_id, region_id(可空), type(license/insurance/industry/training), cert_no（加密）, issuing_authority, valid_from, valid_to, file_ids[], status(pending/approved/rejected/expired), reviewed_by/at | 资质/保险/培训认证到期提醒；`org_id+type+valid_to` 索引 |
+| `region_org_binding` | binding_id, region_id, org_id, status(active/suspended/terminated), priority, weight, scene_whitelist[], capacity_quota, routing_mode, effective_from, effective_to, created_by/at | **一城多合作方/一区多合作方**绑定与路由参数；`region_id+status`、`org_id` 索引；变更审计 |
+| `region_config` | region_id, version, overrides(object), status(active/archived), effective_from, change_reason, created_by/at | 区域配置版本；`region_id+version` 唯一；禁止改历史 |
+| `region_settlement_rule` | rule_id, region_id, org_id, version, rule_name, platform_fee_rate_bp, partner_share_rate_bp, provider_share_mode/provider_rate_bp, share_base(platform_fee/gmv 等), settlement_cycle_type/week/month/per_order, cycle_day, fee_base, rounding_mode, tax_rate_bp, tax_bearer, invoice_issuer(platform/partner/provider), invoice_type, refund_offset_policy(见 §9), cancel_penalty_policy, penalty_allocation, effective_from, effective_to, status(draft/active/archived), contract_ref, created_by/at | **分润/周期/冲抵/税费发票主体唯一配置真源**；后台配置中心；`region_id+org_id+status` 索引；订单/支付固化 `rule_version` |
+| `settlement_ledger` | ledger_id, order_id, demand_id, region_id, city_code, org_id, rule_version, biz_type(platform_fee/partner_share/subsidy/refund_reverse/penalty/subsidy_clawback/tax_withholding), direction, amount_fen(>0 整数), currency, status(pending/settled_mock/settled/reversed), idempotency_key, ref_type/ref_id(可指向 settlement), created_at | 区域/平台侧重台账；`idempotency_key` 唯一；`order_id+biz_type` 索引；金额分 |
+| `settlement_statement` | statement_id, statement_type(partner/platform), org_id, region_id, period_type/week/month/custom, period_start, period_end, rule_versions[], gmv_fen, refund_fen, platform_fee_fen, partner_share_fen, adjustment_fen, payable_fen, status(draft/confirmed/disputed/paid_simulated/paid/closed), generated_at, confirmed_by/at, paid_ref, simulate_flag | 对账单；合作方/平台分列；P0 只用 `paid_simulated`；`org_id+period_start+period_end+type` 唯一；关闭后不可重算 |
+| `settlement_adjustment` | adj_id, statement_id, org_id, region_id, amount_fen, reason, evidence_file_ids[], maker, checker, status(pending/approved/rejected), created_at | 差异/人工调整，双人复核；审计 |
+| `settlement_export_task`（或 `export_task`） | task_id, type(statement/dashboard/ledger/qualification), requester, scope_role, org_id, region_id, filters, fields[], status(pending/running/success/failed/expired), file_ref, expires_at, approve_status(pending/approved/rejected), approver, created_at | **导出与异步生成任务**（3s 网关限制）；`requester`、`status`、`expires_at` 索引 |
+| `supply_partner_region` | openid, city_code, region_ids[], scene_whitelist[], certification_status, training_records[], background_check_status, cert_valid_to, status, updated_at | 耍伴区域/分区认证与供给；`region_id+status+scene` 索引 |
+| `region_data_policy` | policy_id, org_id(可空=区域), role_scope, version, order_detail_level(full/summary/masked), user_info_level(masked_only/no_contact/deny), complaint_visibility(own_region_masked/deny/read), export_allowed(bool), export_fields[], export_approval_chain[], retention_days, status(active/archived), created_by/at | R-04 后台可配置数据可见与导出审批；合规红线字段不可配置放开；版本化+审计 |
 | `region_promo_attribution`（P1） | attr_id, channel_code, region_id, org_id, user_openid, demand_id/order_id, scene, created_at | 渠道归因；`order_id` 索引；与补贴预算联动 |
 
 ### 5.2 既有集合扩展（设计拟增字段）
-- 需求/订单/支付/退款/评价/提现/工单/审计等：增加 `region_id`、`org_id`、`region_config_version`；订单与支付增加 `settlement_rule_version`。字段均为**新增可选**，旧记录缺省走默认区域解析（默认区域成都），保证向后兼容。
-- `admin_config`：仍保留全局默认；区域覆盖迁移到 `region_config`，通过版本解析合并；不把区域配置写入全局 `admin_config`。
-- `admin_accounts`（后台账号集合，具体以 [DATA_MODEL.md](file:///c:/zhaoren/docs/DATA_MODEL.md) 为准）：增加 `org_id`、`region_ids[]`、`scope_role`、`status`；既有 `R1/R2/R3` 账号默认平台级，向后兼容。
-- 审计集合（现有 `audit_log` 口径）：增加 `region_id`、`org_id`、`scope_role`、`target_region_id`、`change_before/after`（敏感字段脱敏）。
+- 需求/订单/支付/退款/评价/工单/审计等增加：`region_id`、`city_code`、`org_id`（归属快照）、`region_config_version`；订单与支付增加 `settlement_rule_version`。新增字段均可空，旧记录缺省走默认区域解析（默认区域成都）。
+- **`settlement`（既有服务者按单结算）**：保留其 `partner_openid/base_fen/fee_fen/net_fen/state` 语义；新增可选 `region_id/org_id/rule_version`；服务者应得仍以 `settlement` 为真源，不重复记入 `settlement_ledger`；台账以 `ref_type='settlement', ref_id=settlement._id` 关联并只记平台/区域分润与调整。
+- **`withdraw_record`（既有提现）**：保留不动；新增可选 `region_id/org_id`；对账时提现记录按服务者/订单汇总纳入「服务者应得 vs 已结算 vs 已提现」核对，不从零重建提现。
+- `admin_accounts`（后台账号集合）：增加 `org_id`、`region_ids[]`、`scope_role`、`status`；**鉴权优先级**：有 `scope_role` 按新作用域，旧账号无 `scope_role` 时按旧 `role` 映射平台级兼容（R1→P_SUPER、R2→P_AUDIT、R3→P_OPS）；两者皆无/非法 → fail-closed。
+- 审计集合 `audit_log`：增加 `region_id`、`org_id`、`scope_role`、`target_region_id`、`change_before/after`（敏感字段脱敏）。
 
 ### 5.3 迁移与兼容
-1. 建默认区域 `region_default`（name=成都，city_codes=["成都"]，status=active）；存量需求/订单等按 city/默认规则回填 `region_id`（分批、dry-run、可回滚；回填前备份）。
-2. 新增字段全部可空；读取时 `resolveRegion(record) = record.region_id || defaultRegionByCity(record.location.city) || 默认区域`。
-3. 开启强制作用域前先在 `region_config` 建默认区域配置版本；旧配置经 `city_enabled` 映射，不改旧键值。
-4. 索引必须经云端回读验证（代码声明不等于已建）。
+1. 建默认 city=成都 的默认分区 region（`region_default`，city_code=成都，默认覆盖全市未细分地址），存量需求/订单等回填 `region_id/org_id=默认/平台自营`；分批、dry-run、可回滚；回填前备份。
+2. 迁移异常清单：无法解析城市/分区的记录输出 dry-run 异常清单并人工确认映射；禁止静默全部塞默认区域；对已确认白名单外记录走人工补录；回填失败可依据备份与迁移批次回滚（记录批次号、回填前后字段）。
+3. 新增字段全部可空；读取兼容 `resolveRegion(record) = record.region_id || legacyCityToRegion(record.location.city) || defaultRegion`。
+4. 开启强制作用域前先把默认区域配置版本与默认结算规则建好；旧 `city_enabled` 映射见 §7.2。
+5. 索引必须经云端回读验证（代码声明不等于已建）。
 
-## 6. 权限与数据范围（RBAC 扩展）
+## 6. 权限、数据范围与数据策略
 
 ### 6.1 角色建议
-- **平台级**：`P_SUPER`（全平台超管）、`P_OPS`（平台运营）、`P_AUDIT`（平台审核）、`P_FINANCE`（平台财务只读/对账）。
+- **平台级**：`P_SUPER`（全平台超管）、`P_OPS`（平台运营）、`P_AUDIT`（平台审核）、`P_FINANCE`（平台财务）。
 - **区域/合作方级**（必须绑定 `org_id + region_ids`）：`R_ADMIN`（区域管理员）、`R_OPS`（区域运营）、`R_REVIEW`（区域审核）、`R_FINANCE`（区域财务，只读/申领导出）、`R_CS`（区域客服）。
-- 兼容：现有 `R1/R2/R3` 映射为平台级角色，默认 `region_ids=null`（平台范围）；新建区域账号必须带范围，不能为 null。
+- 兼容：旧 `R1/R2/R3` 映射为平台级角色，默认平台范围；新建区域账号必须带范围，不能为 null；`scope_role` 与旧 `role` 的读取优先级见 §5.2。
 
 ### 6.2 权限矩阵（设计，核心项）
 
 | 能力 | P_SUPER | P_OPS | P_AUDIT | P_FINANCE | R_ADMIN | R_OPS | R_REVIEW | R_FINANCE | R_CS |
 |---|---|---|---|---|---|---|---|---|---|
-| 区域创建/状态/终止 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| 城市/分区/区域状态管理 | ✅ | ✅（按授权） | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| 合作方入驻/资质/保证金/保险/培训认证审核 | ✅ | ✅ | ✅(审核) | ❌ | 提交/查看本区 | ❌ | ✅ 本区审核 | ❌ | ❌ |
+| 合作方签约主体/售后赔付参数配置 | ✅ | ✅ | ❌ | ❌ | 查看本区 | ❌ | ❌ | ❌ | ❌ |
 | 区域配置读取 | 全量 | 全量 | 全量 | 全量 | 本区 | 本区 | 本区 | 本区 | 本区 |
-| 区域配置修改/发布 | ✅ | ✅ | ❌ | ❌ | 申请/本区（按平台授权） | ❌ | ❌ | ❌ | ❌ |
-| 合作方入驻/资质审核 | ✅ | ✅ | ✅(审核) | ❌ | 提交/查看本区 | ❌ | ✅ 本区审核 | ❌ | ❌ |
-| 订单/用户查询 | 全量 | 全量 | 全量 | 仅结算所需 | 本区（脱敏） | 本区（脱敏） | 本区（审核域） | 仅对账/脱敏 | 本区（工单关联） |
+| 区域配置/结算规则修改与发布 | ✅ | 需授权 | ❌ | 仅结算规则（与财务会签） | 不可改 | ❌ | ❌ | 结算规则配置（按授权） | ❌ |
+| 订单/用户查询 | 全量 | 全量 | 全量 | 仅结算所需 | 本区（按数据策略） | 本区（按数据策略） | 本区（审核域） | 仅对账/脱敏 | 本区（工单关联） |
 | 退款/争议/扣罚 | ✅ | ✅ | 按审核权限 | ❌ | 申请（按平台授权） | ❌ | ✅ 本区 | ❌ | ❌ |
 | 台账/对账单查看 | ✅ | 只读 | ❌ | ✅ | 本区只读 | ❌ | ❌ | ✅ 本区 | ❌ |
 | 对账差异调整 | 审批 | ❌ | ❌ | 发起/复核（双人） | 仅查看 | ❌ | ❌ | 发起/复核 | ❌ |
-| 数据导出 | 审批/全量 | 脱敏导出 | 审计导出 | 财务导出 | 本区脱敏（审批） | ❌ | ❌ | 财务导出（审批） | ❌ |
-| 区域暂停开关 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| 数据导出 | 审批/全量 | 脱敏导出 | 审计导出 | 财务导出 | 依数据策略 + 审批链 | 依策略 | ❌ | 依策略+审批 | ❌ |
+| 区域暂停/合作方暂停开关 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-（实施时按 `admin-action` 现有 `ROLE_GRANTS` 模式扩展并补单测；所有权限判断在云函数内完成。）
+### 6.3 数据可见策略与导出审批（R-04，后台可配置但有合规红线）
+- **配置维度**：按 `org_id`（或区域默认模板）+ `scope_role` 配置 `region_data_policy`（字段级）：
+  - 订单明细：`full` / `summary`（仅金额/状态/时间）/ `masked`（默认，隐藏用户联系方式与地址细节）；
+  - 用户信息：`masked_only`（昵称脱敏+手机号掩码）/ `no_contact`（无联系方式）/ `deny`；默认 `masked_only`；
+  - 投诉/工单：`own_region_masked`（默认）/`deny`/`read`；
+  - 导出：`export_allowed`（默认 false/需审批）、`export_fields[]`（字段白名单）、`export_approval_chain[]`（如区域管理员申请→平台运营→平台财务/超管；支持单级或双级审批配置）、导出文件有效期、水印/脱敏规则。
+- **不可配置放宽的合规红线**：原始身份证号/证件照片、原始手机号（只能脱敏或平台客服代联系）、支付密钥/凭证、其他区域/合作方数据、未成年人（18–22 青少年保护）敏感明细、健康/医疗/生物特征等敏感信息、原始附件下载；任何导出均不得包含上述字段；违者接口拒绝对应字段。
+- **默认安全预设**：P0 默认 `summary/masked_only/own_region_masked/export_allowed=false`；开放导出需平台超管审批并留审计；每次导出记录申请人、角色、字段/筛选、行数、审批人、下载时间。
+- **配置执行**：配置写入 `region_data_policy` 后由云函数在查询投影/导出生成时强制裁剪；前端仅展示裁剪后的字段；配置变更审计+版本化+可回滚。
 
-### 6.3 执行机制
-- 新增 `_shared/admin_scope.js`（拟）：`resolveScope(token)` 返回 `{admin_id, scope_role, org_id, region_ids, is_platform}`；`assertScope(scope, resource_region_id, permission)`；`scopeFilter(scope)` 注入数据库查询条件。
+### 6.4 执行机制
+- 新增 `_shared/admin_scope.js`（拟）：`resolveScope(token)` 返回 `{admin_id, scope_role, org_id, region_ids, is_platform}`；`assertScope(scope, resource_region_id, org_id, permission)`；`scopeFilter(scope)` 注入查询条件；`applyDataPolicy(scope, rows, policy)` 做字段裁剪（与 `region_data_policy` 联动）。
 - 所有后台读/写/导出入口强制包一层 `withAdminScope`；无 scope/类型异常 fail-closed。
+- **`_shared` 交付纪律**：`admin_scope.js`、`region.js`、`region_timeout` 等规范源按现有 `_shared` 机制同步至各云函数本地副本，并执行现有 `sync-*.ps1`/`check-shared-sync` 与 SHA 清单校验；不得只改单函数副本。
 - 写操作审计统一字段：操作者、角色、org/region、目标类型/ID、变更前后摘要（敏感字段脱敏）、原因、请求 ID。
 - 账号生命周期：平台超管创建/停用/改角色；停用立即失效会话；导出另需审批单与审计。
 
@@ -149,171 +177,225 @@ C 端定位/城市
 
 ### 7.1 分层与解析
 - 解析函数：`getEffectiveRegionConfig(region_id, at)` = 平台默认（全局 `admin_config`）⊕ `region_config.active` 最新版本；返回 `{config, version}`。
-- 允许覆盖键白名单：平台费率（若由区域规则覆盖需与结算规则一致）、场景子集、`rate_min/max`、`scene_default_rate`、`publish/take_distance_max_km`、超时与取消相关策略、服务区域、区域公告/客服路由。禁止覆盖安全/鉴权/全局合规开关。
-- 发布流程：校验 schema → 版本号递增 → 置 active（旧版本 archived）→ 写审计（原因）→ 可回滚到指定历史版本（生成新版本而非改历史）。
-- 快照规则：需求/订单保存 `region_config_version`；结算按订单/支付时固化的规则版本计算，不因后续改配置而变。
+- **后台可配置白名单（键名为实际口径）**：`scene_list`（区域启用场景子集）、`rate_min_fen`、`rate_max_fen`、`scene_default_rate_fen`、`publish_distance_max_km`、`take_distance_max_km`、超时/取消策略、服务分区、区域公告/客服路由。禁止覆盖安全/鉴权/全局合规开关。**分润/结算周期/冲抵/税费发票主体不放入通用覆盖，而由 `region_settlement_rule` 专用配置中心管理（见 §9）。**
+- 发布流程：校验 schema → 版本号递增 → 置 active（旧版本 archived）→ 写审计（原因）→ 支持回滚到指定历史版本（生成新版本而非改历史）。
+- 快照规则：需求/订单保存 `region_config_version` 与 `settlement_rule_version`；结算按订单/支付时固化的规则版本计算，不因后续改配置而变。
 
 ### 7.2 与现有 `city_enabled` 关系
-- 兼容期：`city_enabled` 保留作为旧客户端的兜底校验；新逻辑以 `region.city_codes + status=active` 为准，并把 `city_enabled` 由区域注册表同步生成（只读派生），禁止再手改全局城市数组。
-- 发布失败/未知城市统一错误码：`REGION_NOT_FOUND` / `REGION_DISABLED`；保留旧 `publish_city_disabled` 兼容映射与文案。
+- 单一真源改为 `region` 表（city_code + district/area + status=active）；`city_enabled` 仅保留旧客户端/旧代码兜底，值由区域启停变更时**派生写回**（由区域状态变更 action 调用现有配置写入口+审计，同步失效配置缓存 `config_cache`/`invalidateConfigCache` 口径）；禁止运营再手改全局 `city_enabled` 来开新城，后台入口提示改由区域管理操作。
+- 兼容：旧客户端只识 `city_enabled` 时提示不变；新逻辑解析失败用 `REGION_NOT_FOUND`/`REGION_DISABLED`，并映射旧 `publish_city_disabled` 文案。
 
-## 8. 交易归属与供给调度
+## 8. 交易归属、同城多合作方路由与供给调度
 
-1. **发布需求**：服务端由 location.city/区域映射确定 `region_id`，校验区域 active + 城市开通；写 `region_id/org_id/config_version` 快照。禁止前端传 region 覆盖。
-2. **创建订单**：继承需求快照；订单不可变更 region；支付/退款/评价/提现全链路继承。
-3. **接单/匹配**：`take-order` 校验耍伴属于订单 region 且在 `supply_partner_region` 为 active；跨区域默认拒绝；平台客服/运营代操作只允许平台角色并留审计。
-4. **区域暂停/关闭语义**：`suspended` 阻止新发布/接单/新单，但允许履约中完成、取消、退款、争议与结算；`closed` 只读、禁止新交易；暂停需填写原因并通知区域角色。
-5. **C 端体验**：区域未开通/暂停时在发布/首页明确提示（复用/扩展现有城市未开通文案）；不新增 tabBar，不破坏现有入口。
+1. **发布需求**：服务端由 location（city/district/坐标）→ 候选 `region` → 校验 region active + 城市开通；写 `region_id/city_code/config_version` 快照；禁止前端传 region/org 覆盖。
+2. **同城多合作方路由（R-10）**：`region_org_binding` 配置分区+场景+优先级/权重/配额/状态；发布或下单时服务端确定 `org_id`（默认平台自动分配；用户端不选合作方）；无可用合作方时按区域配置走平台自营池或返回 `REGION_NO_PARTNER`；运营可人工改派（平台权限+原因+审计），改派不得修改已支付/已结算订单归属（需售后改派单并审计）。
+3. **创建订单**：继承需求 `region_id/city_code/org_id` 快照；订单不可变更归属；后续支付/退款/评价/提现全链路继承。
+4. **接单/匹配**：接单校验耍伴属于订单区域/分区且在 `supply_partner_region` active + 培训认证有效；跨区域默认拒绝；平台代操作留审计。
+5. **区域暂停/关闭语义**：`suspended` 阻止新发布/接单/新单，允许履约中完成、取消、退款、争议与结算；`closed` 只读、禁止新交易；暂停填原因并通知区域角色；合作方暂停/终止同步影响其 `region_org_binding` 状态（在途单走完，见 §10）。
+6. **C 端体验**：区域未开通/暂停/无合作方碍用当前入口文案明确提示；不新增 tabBar，不破坏现有入口。
 
 ## 9. 结算、分账与对账（核心）
 
-### 9.1 P0 虚拟台账（mock/试点）
-适用：当前支付仍为 mock、尚未接入真实资金；**只用于内部试点与对账演练，不对外承诺真实结算**。
-- 订单完成后按 `settlement_rule_version` 生成台账分录：平台佣金、合作方分润、服务者应得、优惠/补贴、税费预提（如需）。
-- 退款/取消/违约金/补付：生成反向或调整分录，不修改原分录；幂等键为 `order_id + biz_type + ref_id`。
-- 对账：日终/周期任务比对 `order_main`、支付流水、台账、对账单汇总；差异写 `settlement_adjustment`/异常队列，人工双人复核调整。
-- 对账单：按 `org_id + region_id + 周期` 生成；状态 `draft→confirmed→paid`（P0 `paid` 仅登记模拟支付/零元）；确认后不可改，需更正走新版本或调整单。
+### 9.1 与既有 `settlement` / `withdraw_record` 的关系（必须对齐）
+- **服务者侧**：既有 `settlement`（按单：`partner_openid/base_fen/fee_fen/net_fen/state`）仍为服务者按单应得/结算真源；`withdraw_record`/`withdraw_lock` 仍为服务者提现真源。P0 不重建、不双记；仅新增可选 `region_id/org_id/rule_version` 便于区域统计。
+- **平台/区域侧**：新增 `settlement_ledger` 记录区域/平台分润、补贴、税费预提、退款冲回、违约金分摊、人工调整；服务者应得不在台账重复入账，以 `ref_type='settlement', ref_id` 关联。
+- **对账口径**（每次对账脚本输出四项）：
+  1. 订单金额 = 用户实付 + 优惠/补贴（按出资方拆分）；
+  2. 用户实付 = 支付流水（P1 实付时）；
+  3. 服务者应得（`settlement`）= 订单规则计算的 provider 应得；已结算/已提现（`withdraw_record`）核对差额；
+  4. 平台/区域分润台账（`settlement_ledger`）汇总与对应 `settlement_statement` 一致；
+  差异均进入 `settlement_adjustment`/异常队列，禁止直接改历史分录/对账单。
 
-### 9.2 P1 真实支付与持牌分账
-- 接入前必须完成：商户/主体资料、持牌支付机构方案（直收/分账）、法务/财税评审、隐私与 DPA；**平台不得先归集资金再转付（二清红线）**。
-- 接入后保留同一台账模型：支付流水号/分账单号与台账关联；T+1/日终对账；退款按原路/分账冲正；结算周期、提现/付款、发票与税务由平台财务+合作方合同约定。
-- 对账指标：订单金额=用户实付+优惠；用户实付=支付流水；支付流水=平台应得+合作方应得+服务者应得+税费（按规则）；对账单=台账按期间汇总；差异必须可解释、可追溯、可复核。
-- 精度与舍入：金额全部整数分；分成比例用基点；舍入规则在 `settlement_rule` 配置（余数归属明确写清），单测覆盖边界。
+### 9.2 规则配置中心（R-03，后台可配置）
+- `region_settlement_rule` 由后台“结算规则配置”管理，按区域/合作方/合同版本配置：
+  - 比例：`platform_fee_rate_bp`、`partner_share_rate_bp`、`provider_share_mode/provider_rate_bp`；必须校验合计与基数（`share_base`：订单 GMV / 平台佣金等），异常拒绝发布；
+  - 结算周期：周/月/按单、结算日、订单完成/确认起算、冻结期（如售后期）；
+  - 退款/取消/违约金冲抵：`refund_offset_policy`（冲减顺序：平台费用→区域分润→服务者应得，或按配置；全额/比例）、`cancel_penalty_policy`、`penalty_allocation`（各主体承担比例）、已结算后的反向冲正规则；
+  - 税费与发票主体：`tax_rate_bp`、`tax_bearer`、`invoice_issuer`（平台/合作方/服务者）、`invoice_type`；开票与税务需法务/财税确认（R-06 前置）；
+  - 生效期与版本：`effective_from/to`、`status`、`contract_ref`；发布需校验 + 审计 + 可回滚（生成新版本）；**平台全局 `platform_fee_rate_fen` 仅作无区域规则时的缺省，不覆盖已生效的区域规则**。
+- 订单/支付创建时取生效版本并固化 `rule_version`；后续修改只影响新单；已生成台账采用原版本。
 
-### 9.3 状态机与并发
-- 台账分录：`pending → settled`（付款/确认）或 `reversed`（冲正）；对账单：`draft → confirmed → paid`，可 `disputed`；调整单：`pending → approved/rejected`。
-- 所有状态变更幂等 + CAS（version 字段）；生成/确认对账单需分布式锁或唯一约束，禁止重复入账；写操作记录请求 ID 与审计。
+### 9.3 P0 虚拟台账（演练口径，非真实结算）
+- 明确标注：**P0 支付仍为 mock，所有台账/对账单为演练/内部验证，不得对外作为结算凭据或收益承诺**；对账单 P0 终态为 `paid_simulated`，UI 和接口字段带 `simulate_flag=true`。
+- 订单完成生成台账分录（平台佣金/区域合作方分润/补贴/税费预提）；退款/取消/违约金/补付生成反向或调整分录，不改原分录；幂等键 `order_id + biz_type + ref_id`。
+- 对账单状态：`draft → confirmed → disputed? → paid_simulated`（P0）；`disputed` 可由确认前/确认后发起，进入调整单双人复核；关闭后不可重算，更正以新版本/调整单处理；P1 真实资金时增加 `paid`（由持牌支付回执/流水确认）。
+- 对账任务：日终/周期任务按 §9.1 口径输出差异；P0 演练数据用夹具订单覆盖完成/取消/退款/部分退款/违约金/补贴场景。
 
-## 10. 合作方入驻与供给治理
+### 9.4 P1 真实支付与分账（硬门禁）
+- 接入前必须完成：R-06 法务/财税/支付机构方案确认；商户/主体资料；持牌支付机构直收/分账或平台经营主体收款后按服务合同分润的合规方案；隐私与 DPA；税务/发票流程。**严禁无真实服务交易背景的资金归集/转付形成二清**。
+- 接入后同一台账模型：支付流水/分账单号关联台账；日终对账；退款原路/分账冲正；对账单 `paid` 以支付回执为准；结算付款与提现依赖既有提现/打款合规流程，不从零自建未审计打款通道。
 
-- 入驻状态机：`applied(提交资料) → reviewing(平台审核) → approved(合同/保证金确认) → active → suspended/terminated`；任一资质过期自动转 `pending_renewal` 并限制新单（不追溯已履约单）。
-- 必备资料：营业执照/主体信息（加密）、法人/联系人（加密）、结算账户（加密）、合作合同编号与期限、保证金金额/流水、保险（如适用）、行业资质（如医疗陪诊需另行合规确认）。
-- 供给治理：耍伴区域认证（培训/考试/背景核验/健康或资质证明如适用）、区域服务 SOP、黑名单/违规记录；区域暂停时隐藏区域入口与供给。
-- 数据保护：合作方只能访问其区域内的脱敏经营数据；导出涉个人信息须审批 + 脱敏 + 水印；签署 DPA 后方可共享必要数据。
+### 9.5 平衡式与场景分录对照（示意，具体以后台配置为准）
+- 完成单：`可分配总额 = 用户实付 + 平台补贴 + 合作方补贴`；`可分配总额 = 服务者应得(settlement.net/gross 口径匹配) + 平台佣金 + 区域分润 + 代扣税费 − 冲减项`（按 `share_base` 与税费主体配置校验，合法且无负值）。
+- 场景表（必须在单元测试固化）：
+
+| 场景 | 处理要点 | 台账动作 |
+|---|---|---|
+| 完成结算 | 按快照规则分平台/区域/服务者/税费 | 新增 platform_fee、partner_share、tax、关联 settlement |
+| 取消（未接单/未支付） | 无服务费，无台账 | 无或只记平台事件 |
+| 取消（已接单已支付） | 按取消策略扣违约金与退比例 | 原分录反向/冲减 + penalty 按 `penalty_allocation` |
+| 全额退款 | 原路退回，已结算则追回 | 台账反向，服务者 settlement 冲正/发起追回 |
+| 部分退款/售后 | 按配置退还比例与冲抵顺序 | 反向分录金额 = 退款×规则；保留原分录 |
+| 补贴/优惠券 | 区分平台出资/合作方出资；退单回冲预算 | subsidy 入账/反向；预算池回冲 |
+| 爽约/扣罚 | 按责任与配置分摊 | penalty 分录；信用分/申诉按既有规则 |
+
+- 精度：金额全部整数分；比例基点；舍入模式 `rounding_mode`（余数归属明确配置，单测覆盖边界）。
+
+## 10. 合作方管理独立后台模块（R-07）
+
+> 用户要求：合作方主体与资质要求营业执照、保险、保证金、人员培训认证；签约主体、售后与赔付责任由后台独立管理模块设置参数。本方案在 admin-web 新增「合作方管理」模块（区域联营配置与审核中心）。
+
+- **模块功能**：
+  1. 合作方主体列表/详情：基本信息、服务城市/分区（`region_org_binding`）、状态；
+  2. 资质管理：营业执照、法人/联系人（加密）、行业资质、保险单（到期提醒）、培训认证记录、背景核验、保证金（金额/流水/退还/扣罚）、结算账户（加密）、发票信息；
+  3. 参数配置中心（按平台模板 + 合作方/区域覆盖，版本化）：`qualification_required[]`（执照/保险/行业资质/培训认证/背景核验）、`deposit_required/deposit_fen`、`insurance_required/min_coverage`、`training_cert_required`、`contract_party`（签约主体）、`after_sales_party`、`compensation_party`、`after_sales_sla`、`penalty_cap`、`insurance_claim_process`、合同模板版本与电子签记录；参数变更审计、发布需平台超管/授权法务/Ops 会签（按后台配置审批链）；
+  4. 状态机与开关：统一枚举 `applied → reviewing → approved → active → suspended/terminated`；资质到期/未续保 → `pending_renewal`（限制新单，不追溯已履约单）；`rejected` 终止申请；区域/合作方暂停触发 binding 停用；所有迁移 CAS+原因+审计。
+  5. 终止处置 SOP（系统化待办）：停新单 → 在途单按合约完成/改派 → 结算冻结期（默认可配置，覆盖售后期）→ 已确认应付→保证金按合同退还或扣罚（双人复核）→ 发票/结算结清 → 数据交还/删除依 DPA 与法务时限；全程留审计与导出清单。
+  6. 合同/责任模板：签约主体（由哪个主体与用户/服务者签约）、售后/赔付责任方与上限、争议仲裁与保险理赔流程；模板条款须法务确认，系统只管理版本与签署证据，不替代法务审核。
+- **与既有规则关系**：合作方管理不替代平台现有审核/风控/信用分；涉及线下安全/保险/行业资质要求法务与合规确认；医疗陪诊/健康等场景另按健康合规方案与法务意见执行。
 
 ## 11. 区域运营工作台、工单与营销
 
-### 11.1 区域看板与导出
-- 指标：有效需求数、成单率、完成率、GMV、取消/退款、投诉率、SLA（首次响应/完成时效）、供给饱和度、分润/补贴支出、合作方考核分。
-- 维度固定为 `region_id + org_id + 时间`；平台看全局汇总，区域只看本区；敏感字段默认脱敏。
-- 导出：申请→审批→异步生成（防超时）→ 下载链接短时有效→审计（申请人/角色/字段范围/行数/水印）。
+### 11.1 区域看板与导出（统一异步）
+- 指标：有效需求、成单率、完成率、GMV、取消/退款、投诉率、SLA、供给饱和度、分润/补贴支出、合作方考核分（含按城市内分区/合作方维度）。
+- 维度 `region_id/city_code + org_id + 时间`；平台看全局，区域按 scope+数据策略脱敏；默认不展示原始 PII。
+- **异步任务**：所有导出/看板重查询（大时间范围聚合）/对账单生成走 `export_task`/任务集合；接口返回 `task_id`，轮询获取状态与短期签名下载链接；网关 HTTP 响应控制在 3s 内、单函数执行遵守云函数超时上限（12s）；超大数据分页/分片，禁止同步一把梭。
+- P0 即加导出频控/配额（每账号/每小时次数上限、并发上限、文件过期时间）防滥用。
 
-### 11.2 工单/客服/争议路由
-- 现有工单/客服/争议事件增加 `region_id`、`assigned_org_id`、`routing_level`（区域客服→区域管理员→平台运维）；升级规则按 SLA 超时与严重度；跨区域不可见。
-- 区域公告/活动位：仅在区域内投放；区域紧急公告与停服提示走统一发布审计。
+### 11.2 工单/客服/争议路由与 SLA（可配置）
+- 现有工单/客服/争议事件增加 `region_id/city_code/assigned_org_id/routing_level`；路由：区域客服 → 区域管理员 → 平台运营/客服，按区域/合作方配置；跨区域不可见（平台角色除外）。
+- **SLA 默认模板（后台可配置，需运营拍板最终值）**：首次响应 ≤2 小时（工作时间）、争议受理 ≤24 小时、平台升级 ≤48 小时、结单/答复 ≤72 小时；超时提醒/升级/考核扣分规则可配置并审计。
 
-### 11.3 营销归因与补贴（P1）
-- 渠道码/二维码/邀请链接绑定 `region_id/org_id`，下单归因写入 `region_promo_attribution`；补贴/优惠按预算池扣减并设上限熔断；退单自动回冲预算；反刷单校验（同设备/同支付/高频/异常地址）并留审计。
+### 11.3 营销归因与补贴（P1，后台可配置）
+- 渠道码/二维码/邀请链接绑定 `region_id/org_id`；下单归因写入 `region_promo_attribution`；补贴/优惠按平台/合作方预算池扣减并设上限熔断；退单自动回冲；反刷单校验（同设备/同支付/高频/异常地址）并留审计；频控与预算消耗看板。
 
 ## 12. 接口契约草案（拟增，实施前另出正式 API 契约）
 
 ### 12.1 云函数与 action 归属
-- **拟增 `region-admin`**（后台）：区域、合作方、资质、区域配置、结算规则、台账/对账单/调整、区域看板/导出、区域暂停开关；复用后台会话与 `_shared/admin_scope.js`；如并入 `admin-action` 需评估体积与网关 3s 限制（备选）。
-- **扩展现有云函数**：`demand-publish`、`order-create`、`order-action`、`payment-mock`（或未来 `payment`）、`refund`/`order-timer`、`admin-action` 等接入 `_shared/region.js`（解析/快照/作用域）；**不改既有 action 语义与状态机**。
-- **C 端**：区域解析在服务端完成；C 端不暴露区域切换越权能力；仅按服务端返回的可用城市提示。
+- **拟增 `region-admin`**（后台）：城市/分区/区域、合作方与资质、数据策略、区域配置、结算规则、台账/对账单/调整、区域看板/导出、合作方管理参数；复用后台会话与 `_shared/admin_scope.js`；**所有导出/对账生成/大聚合走异步任务**（§11.1），不在同步请求内完成。
+- **拟增 `region-timer`**（可选，或复用现有定时器但需评估拆分）：结算周期生成对账单、对账任务、资质/保险到期提醒、迁移回填批次；若复用现有 `order-timer` 必须评估文件体积与 3s/12s 限制，优先独立轻量定时器。
+- **扩展现有云函数**：`demand-publish`、`order-create`、`order-action`、`payment-mock`（或未来 `payment`）、`order-timer`、`admin-action` 接入 `_shared/region.js`（解析/快照/作用域）与 `_shared/admin_scope.js`；**不改既有 action 语义与状态机**。
+- **C 端**：区域/合作方解析在服务端完成；C 端不暴露可越权的 region/org 传参；仅按服务端返回的可用区域提示。
+- **`_shared` 变更**：规范源统一放 `cloudfunctions/_shared`，经现有 `sync-*.ps1` 同步至各函数副本并过 `check-shared-sync`/SHA 校验；交付步骤列入 P0 任务与 DoD。
 
 ### 12.2 核心 action 清单（草案）
 
 | 域 | action（草案） | 鉴权/作用域 | 幂等/并发 | 说明 |
 |---|---|---|---|---|
-| 区域 | region_list / region_get / region_create / region_update / region_set_status | 平台角色（P_SUPER/P_OPS） | status 变更 CAS + 原因 | 创建/暂停/关闭；写审计 |
-| 合作方 | partner_org_apply / partner_org_review / partner_org_set_status / partner_qualification_submit / partner_qualification_review | 平台审核/区域提交 | 审核 CAS；资质到期任务 | 入驻与资质状态机 |
+| 区域 | region_list / region_get / region_create / region_update / region_set_status | 平台角色（P_SUPER/P_OPS） | status 变更 CAS+原因 | 创建/暂停/关闭；写审计；触发 `city_enabled` 派生与缓存失效 |
+| 合作方绑定 | region_org_bind / region_org_unbind / region_org_set_status / routing_config_set | 平台/区域按矩阵 | CAS+审计 | 一区多合作方绑定、优先级/权重/配额/路由策略 |
+| 合作方管理 | partner_org_apply / partner_org_review / partner_org_set_status / partner_qualification_submit / partner_qualification_review / partner_manage_config_set / partner_contract_set | 平台审核/区域提交 | 审核 CAS；资质到期任务；参数版本化 | 独立管理模块（R-07）；参数变更审计、会签 |
+| 数据策略 | data_policy_get / data_policy_set / export_task_create / export_task_list / export_approve / export_download | 平台/区域按矩阵 | 配置版本 CAS；导出审批防双批 | R-04；合规红线硬编码校验不可放宽 |
 | 配置 | region_config_get / region_config_set / region_config_publish / region_config_rollback | 平台配置权限 + 区域读 | version CAS；禁止改历史 | 版本化/审计/回滚 |
-| 分润 | settlement_rule_set / settlement_rule_get | 平台财务/超管 | rule_version 单调递增 | 按合同配置，不写死比例 |
-| 台账/对账 | ledger_list / statement_generate / statement_get / statement_confirm / adjustment_request / adjustment_approve | 财务角色（双人） + 区域只读 | 唯一约束 + 幂等键 | generate 限期内单客户；差异双人复核 |
-| 区域看板 | region_dashboard / region_export_request / region_export_approve / region_export_poll | 区域/平台按矩阵 | 导出异步任务 | 脱敏 + 审批 + 审计 |
-| 工单 | ticket_route / ticket_list（扩展现有） | 区域角色 | — | 区域分派与升级 |
+| 结算规则 | settlement_rule_get / settlement_rule_set / settlement_rule_publish / settlement_rule_rollback | 平台财务/超管（按授权） | rule_version 单调递增；校验平衡 | R-03 后台可配置比例/周期/冲抵/税费发票 |
+| 台账/对账 | ledger_list / statement_generate_async / statement_task_poll / statement_get / statement_confirm / adjustment_request / adjustment_approve | 财务角色（双人）+区域只读 | 任务幂等 + 唯一约束 | generate 异步（3s 网关）；差异双人复核；P0 `paid_simulated` |
+| 区域看板 | region_dashboard / dashboard_export_async | 区域/平台按矩阵 | 查询缓存 + 导出任务 | 大范围聚合异步/缓存；频控 |
+| 工单 | ticket_route / ticket_list（扩展现有） | 区域角色 | — | 区域分派、SLA/升级 |
 | 营销（P1） | promo_code_create / attribution_bind / subsidy_budget_set | 平台/区域按权限 | 预算扣减 CAS | 防超支/回冲 |
-| C 端 | 发布/接单/订单/支付/退款既有 action + region 上下文 | 用户会话 + 服务端区域 | 沿用现有 | 不新增用户可传 region 参数 |
+| C 端 | 发布/接单/订单/支付/退款既有 action + region 上下文 | 用户会话 + 服务端区域 | 沿用现有 | 不新增用户可传 region/org 参数 |
 
 ### 12.3 错误码（新增，示意）
-`REGION_NOT_FOUND`、`REGION_DISABLED`、`REGION_CITY_DISABLED`、`CROSS_REGION_FORBIDDEN`、`SCOPE_FORBIDDEN`、`CONFIG_VERSION_CONFLICT`、`SETTLEMENT_RULE_MISSING`、`SETTLEMENT_RULE_CONFLICT`、`STATEMENT_CLOSED`、`STATEMENT_NOT_BALANCED`、`LEDGER_IDEMPOTENT_CONFLICT`、`QUALIFICATION_EXPIRED`、`EXPORT_PENDING_LIMIT`。均需前后端文案映射与错误码测试；不得用 toast 吞掉错误（遵循现有错误规范）。
+`REGION_NOT_FOUND`、`REGION_DISABLED`、`REGION_CITY_DISABLED`、`REGION_NO_PARTNER`、`CROSS_REGION_FORBIDDEN`、`SCOPE_FORBIDDEN`、`DATA_POLICY_FORBIDDEN`、`CONFIG_VERSION_CONFLICT`、`SETTLEMENT_RULE_MISSING`、`SETTLEMENT_RULE_CONFLICT`、`SETTLEMENT_RULE_UNBALANCED`、`STATEMENT_CLOSED`、`STATEMENT_NOT_BALANCED`、`LEDGER_IDEMPOTENT_CONFLICT`、`QUALIFICATION_EXPIRED`、`EXPORT_PENDING_LIMIT`、`EXPORT_FORBIDDEN_FIELD`。均需前后端文案映射与错误码测试；不得用 toast 吞错。
 
 ## 13. 平台底座与可运维性
 
-1. **环境隔离（P0 前置）**：多区域/多租户上线前必须拆分开发/测试/生产云环境（对应 P3-60 恢复落实）；否则区域试点数据与生产互相污染，无法做回归。
-2. **区域观测**：按 region_id/org_id 聚合调用量、错误率、关键业务指标、配额消耗；日志/告警携带 region_id/request_id；配额接近阈值预警（基础套餐约 20 万次/月为历史估算，按实测复算）。
-3. **灰度与开关**：区域级 `region_enforcement` 开关（只读影子→拦截），按 region 白名单灰度；出问题可关闭强制作用域回退旧行为（数据仍保留新字段）。
-4. **权限与数据合规**：区域后台访问最小权限；敏感字段加密/脱敏沿用现有口令；合作方人员与平台人员账号分离；定期审计导出权限。
-5. **备份恢复**：区域/结算集合纳入全量备份；恢复演练须验证台账与对账单一致；备份仍按现有四通道（对象存储通道未接入另行规划）。
+1. **环境隔离（R-11 待拍板；既有 2026-12-13 暂缓）**：P0 代码实施前由用户决定恢复 dev 环境（商务确认计费与 `DEV_ENV_ID`）或书面豁免并采用现行缓解（只读优先 + 写库四件套 + dry-run + 回读）；本方案不预设豁免，实施前必须落决策记录。参考 [env-isolation-spec.md](file:///c:/zhaoren/docs/specs/env-isolation-spec.md#L3) 与 P3-60。
+2. **区域观测**：按 `region_id/org_id/city_code` 聚合调用量、错误率、业务指标、配额消耗；日志/告警带 `request_id/region_id`；配额阈值预警（基础套餐约 20 万次/月为历史估算，需按真实用量复算）。
+3. **异步与网关限额**：所有导出/对账/批量任务走异步；HTTP 网关 3s（现有 `PROXY_TIMEOUT_MS` 口径）与云函数 12s 超时内完成分片；长任务分批执行并记录进度。
+4. **灰度与开关**：区域级 `region_enforcement` 开关（影子读→强制过滤），按 region 白名单灰度；问题可回退旧行为（数据保留新字段）。
+5. **权限与数据合规**：敏感字段加密/脱敏沿用现有口令；合作方人员与平台人员账号分离；`region_data_policy` 配置与导出审计定期巡检；DPA 与数据交还/删除条款落地。
+6. **备份恢复**：区域/合作方/台账/对账单/任务集合纳入全量备份；恢复演练须验证台账/对账单与 `settlement` 一致；对象存储异地通道未接入另行规划。
+7. **容量与配额评估（待实测）**：区域看板/导出/对账任务增加数据库读写与函数调用；按 P0 试点规模做调用量/存储/索引配额预算与告警，不凭历史估算放量；严禁在配额不足 1 万时并行触发写/部署。
 
 ## 14. 测试与验收设计
 
 | 类别 | 用例/验收点 | 验证通道 |
 |---|---|---|
-| 区域解析 | 成都成功开通；未配置城市 `REGION_NOT_FOUND`；暂停区域发布被拒 | 单测 + 开发者工具 |
-| 数据隔离 | 区域 A 账号查/改/导出区域 B 订单、用户、对账单全部拒绝；平台角色可跨区 | 契约/越权单测 + 后台 API |
-| 权限矩阵 | 区域财务不能改价/退款；区域审核不能改配置；停用账号会话立即失效 | 单测 + 后台 UI |
-| 配置快照 | 下单后改区域费率/场景，旧订单按旧版本展示与结算，新订单按新版本 | 单测 + 后台回归 |
-| 台账平衡 | 完成/取消/退款/补付/违约金/补贴各生成平衡分录；重复请求幂等不双记 | 自动对账测试 |
-| 对账单 | 生成→确认→支付状态机；关闭后不可重算；差异入调整单需双人复核 | 自动测试 + 人工抽检 |
-| 迁移 | 旧数据回填默认区域 dry-run 可预览、可回滚；旧订单无回归 | 迁移脚本测试 + 备份恢复演练 |
-| 现有流程回归 | 成都发布→接单→四确认→支付 mock→履约→评价→提现 mock 全链路无变化 | `verify:offline` + Android/iOS 真机 |
-| 真实支付（P1） | 持牌分账沙箱、日终对账、退款冲正、异常回调补偿；未过评审核验不上线 | 支付方沙箱 + 财务复核 |
-| 性能/配额 | 区域看板/导出并发、批量结算任务耗时、配额用量 | 压测/演练（待补） |
+| 区域解析与分区 | 成都某分区开通；未配置区域/分区 `REGION_NOT_FOUND`；暂停区域发布被拒；同城两分区路由不同 org | 单测 + 契约测试 |
+| 同城多合作方路由 | 分区+场景匹配到不同 org；优先级/权重切换；无合作方走平台兜底或拒绝；人工改派留痕 | 单测 + 后台 UAT |
+| 数据隔离 | 用夹具 `REGION_TEST_A/B`、`ORG_TEST_1/2` 造数；A 区域/合作方账号查/改/导出 B 区域与合作方数据全部拒绝；平台角色可跨区 | 契约/越权单测 + 后台 API |
+| 数据策略与导出 | 区域角色看不到原始手机号/身份证/健康敏感字段；导出需审批、字段白名单、过期链接、水印/审计；未批不可导出 | 单测 + 后台验收 |
+| 角色权限 | 区域财务不能改价/退款；区域审核不能改配置；停用账号会话立即失效；旧 role 兼容路径与 `scope_role` 优先级 | 单测 + 后台 UI |
+| 配置与规则快照 | 下单后改区域费率/场景/分润规则，旧订单按旧版本展示与结算，新订单按新版本；配置发布/回滚/审计 | 单测 + 后台回归 |
+| 结算规则配置 | 比例合计校验、基数/舍入、结算周期切换、税费/发票主体、退款/取消/违约金冲抵各配置组合；非法规则拒绝发布 | 契约测试 + 财务抽检 |
+| 台账与既有结算 | 完成/取消/退款/部分退款/违约金/补贴/爽约各生成分录；复核 `settlement`/`withdraw_record` 不重复记账；幂等重放不双记；对账差异入队列 | 自动对账测试 + 人工抽检 |
+| 对账单状态机 | P0 `draft→confirmed→disputed→paid_simulated`；`closed` 不可重算；调整双人复核；`simulate_flag=true`；P1 `paid` 以支付回执 | 自动测试 + 财务复核 |
+| 合作方状态与终止 | 入驻审核、资质/保险到期 `pending_renewal`、暂停、终止 SOP（停新单/在途/冻结结算/保证金/数据交还）全链路 | UAT + 单测 |
+| 异步任务/3s 限 | 大导出/对账生成返回 task_id，轮询完成；同步接口 P95 < 3s；超时/重试/幂等 | 单测 + 环境实测 |
+| 迁移与回滚 | 旧数据回填默认区域/分区 dry-run 输出异常清单；可回滚；旧订单无回归 | 迁移脚本测试 + 备份恢复演练 |
+| 成都旧流程回归 | 发布→接单→四确认→支付 mock→履约→评价→提现 mock 全链路无变化；iOS/Android 真机 | `verify:offline` + 双端真机 |
+| 青少年/敏感保护 | 18–22 单笔上限与未成年人/健康数据禁导出在区域角色下仍生效 | 单测/越权测试 |
+| 真实支付（P1） | 持牌分账/沙箱、日终对账、退款冲正、异常回调补偿；未过评审核验不上线 | 支付方沙箱 + 财务复核 |
+| 性能/配额 | 区域看板/导出并发、批量结算任务耗时、配额用量；频控生效 | 压测/演练（待补） |
 
-门禁纪律：实施阶段每步遵循 `npm run verify:offline`、`verify:attest`、真机验收与部署前后回读；文档同步 `check-doc-links.js`；不得以单段绿代替全链绿。
+门禁纪律：实施时每步遵守 `npm run verify:offline`、`verify:attest`、真机验收与部署前后回读；文档同步 `check-doc-links.js`；不得以单段绿代替全链绿。
 
-## 15. 分期计划
+## 15. 分期计划（无工期承诺，以验收门槛控制）
 
-### P0：单区域试点最小集（推荐先做，不动真实资金）
-**前置**：R-01~R-09 拍板；开发/生产环境隔离；法务/合规与财税边界确认（P0 不做真实分账）；区域试点仅成都默认区域映射。
+### P0：单区域/分区试点最小集（不涉真实资金）
+**前置（已拍板/待拍板）**：R-01/R-02/R-03/R-04/R-07 已拍板；R-10 路由默认假设、R-11 环境隔离恢复/豁免 需拍板；法务/财税/合规边界确认（P0 不做真实分账）；设计详细化（接口/RBAC/结算/合规）获批。
 **交付**：
-1. `region / partner_org / partner_qualification / region_config` 主数据与版本化；
-2. `admin_scope` RBAC 作用域与区域账号生命周期；
-3. 需求/订单/支付/退款区域快照，`region_id/org_id` 迁移回填与旧流程兼容；
-4. 虚拟台账 + 对账单 + 差异队列 + 双人调整（仅 mock/模拟确认）；
-5. 合作方入驻/资质状态机 + 区域暂停开关；
-6. 区域看板与导出审批（脱敏）；
-7. 隔离/越权/对账/迁移/旧链路回归测试与真机验证。
-**出口门槛**：跨区零泄漏；四方对账 0 差异；成都既有链路无回归；真机验收通过；审计可追溯；无未解释差异。
-**不做**：真实资金结算、对外承诺分润收益、多合作方同城。
+1. `region`（城市内分区）、`partner_org`、`partner_qualification`、`region_org_binding`、`region_config`、`region_settlement_rule`、`region_data_policy` 主数据与版本化；
+2. `admin_scope` 作用域、区域/合作方角色与数据策略、账号生命周期、导出审批/任务集合；
+3. 需求/订单/支付/退款区域与合作方快照、迁移回填（含异常清单与回滚）与旧流程兼容；
+4. 与既有 `settlement`/`withdraw_record` 对齐的虚拟台账 + 对账单（`paid_simulated`）+ 差异/调整双人复核（演练口径）；
+5. 合作方管理独立后台模块（主体/资质/保险/保证金/培训认证/签约主体/售后赔付参数、状态机、终止 SOP）；
+6. 区域看板/导出异步任务/工单路由与可配置 SLA；
+7. 夹具 `REGION_TEST_A/B`、`ORG_TEST_1/2` 隔离/越权/对账/迁移/旧链路回归测试与双端真机验证。
+**出口门槛**：跨区/跨合作方零泄漏（含夹具）；四方/六项对账演练平衡；成都既有链路无回归；数据策略/导出审批生效；真机通过；审计可追溯；无未解释差异。
+**不做**：真实资金结算、对外承诺分润收益、营销补贴（P1）。
 
-### P1：多区域复制与真实资金
-**前置**：真实支付与持牌分账方案过法务/财税/支付合规；税务/发票/合同模板；第二城市合作方完成入驻；容量与配额评估。
-**交付**：真实支付分账与日终对账、对账单确认/付款、保证金与扣罚、发票/结算单导出；区域供给池与调度、区域营销归因/补贴、工单与争议区域 SLA、区域监控告警、灰度回滚。
-**出口门槛**：真实支付沙箱/小额实单对账通过；资金不过平台归集；多区域隔离与权限复核；合规文件齐备。
+### P1：多分区/多合作方复制与真实资金
+**前置**：R-06 真实支付与持牌分账合规路径过法务/财税/支付机构评审；税务/发票/合同模板；第二/更多合作方完成入驻并绑定分区；环境隔离已恢复或书面豁免；容量与配额评估通过。
+**交付**：真实支付/分账与日终对账、对账单 `paid` 与付款流程、保证金扣罚/退还、发票与结算单导出；区域供给池与按分区调度、区域营销归因/补贴（R-09）、工单/争议 SLA 考核、区域监控告警、灰度回滚。
+**出口门槛**：真实支付沙箱/小额实单对账通过；资金不经无背景归集；多分区/多合作方隔离复核；合规文件齐备。
 
 ### P2：规模化运营
-合伙人自助门户、开放 API/SaaS 授权、自动对账与异常预警、财务 BI、区域风控与反刷单模型、预算自动化；若业务决定一城多合作方，再增同城多 org 路由与拆分结算。
+合伙人自助门户、开放 API/SaaS 授权、自动对账与异常预警、财务 BI、区域风控与反刷单模型、预算自动化；如在分区内继续增加合作方/引入竞争机制，按 R-10 扩展路由策略。
 
 ## 16. 风险台账与合规边界
 
 | 风险 | 等级 | 说明 | 缓解 |
 |---|---|---|---|
-| 二清/资金归集 | 高 | 平台先收后付可能触及二清；分润税务责任不清 | P1 前必须持牌支付机构直收/分账方案与法务/财税评审；P0 不涉真实资金 |
-| 跨区域数据越权 | 高 | 页面隐藏但接口可绕；角色缺少作用域 | 云函数强制 scope、默认拒绝、越权测试、审计 |
-| 订单主链路回归 | 高 | 区域字段侵入需求/订单/支付/退款/状态机 | 仅加字段与包装层，不改状态机语义；快照+CAS；全链路回归与真机 |
-| 配置漂移/在途订单错算 | 中高 | 区域改价影响历史单 | 版本化配置 + 订单配置/规则快照 + 回滚 |
-| 合作方资质/线下安全/保险 | 中高 | 资质过期、保险未落地、线下纠纷责任 | 入驻审核与到期限制、保证金、合同责任边界、保险要求（参考健康/陪诊合规另行确认） |
-| 特许经营/加盟合规 | 中 | 区域授权若构成加盟需备案与合同合规 | 模式/合同由法务评审；避免以“加盟/保底收益”承诺 |
-| 单云环境 | 中高 | 测试/生产混用放大区域配置与结算误操作 | 环境隔离作为 P0 前置并验收 |
-| 对账/结算错账 | 高 | 退款、取消、扣罚、补贴组合复杂 | 只追加台账、幂等+CAS、自动对账、差异双人复核、备份恢复演练 |
-| 配额/成本 | 中 | 区域看板/导出/批量结算增加调用与数据库开销 | 异步导出、缓存、区域指标聚合、配额告警与扩容评估 |
-| 健康/医疗等相邻合规 | 中高 | 若区域合作含陪诊/健康，涉及敏感信息与资质 | 另按健康时空合规方案与法务意见执行；未过不上线 |
+| 二清/资金归集 | 高 | 平台先收后付可能触及二清；分润税务责任不清 | R-06 法务/财税/支付评审为 P1 硬门禁（有责任人、判据、逾期不立项）；采用持牌直收+分账或平台经营主体真实服务采购/服务费路径；P0 不涉真实资金 |
+| 跨区域/跨合作方越权 | 高 | 页面隐藏但接口可绕；一城多合作方增加隔离维度 | 云函数强制 scope+数据策略、默认拒绝、夹具越权测试、审计；导出审批 |
+| 订单主链路回归 | 高 | 区域/合作方字段侵入需求/订单/支付/退款/状态机 | 仅加字段与包装层，不改状态机语义；快照+CAS；全链路回归与双端真机 |
+| 配置/规则漂移与在途订单错算 | 中高 | 区域改价/改分润影响历史单 | 版本化配置/规则 + 订单规则快照 + 回滚 + 单一真源 |
+| 合作方资质/线下安全/保险/赔付 | 中高 | 资质过期、保险未落地、线下纠纷责任；用户要求后台管理参数 | 合作方管理模块参数化+审核+到期提醒+保证金；合同/售后/赔付模板法务确认；不替代法定资质与保险 |
+| 特许经营/加盟合规 | 中 | 区域授权若构成加盟需备案与信息披露 | 法务出具模式定性后再锁合同/授权；避免“加盟/保底收益”承诺 |
+| 单云环境 | 中高 | 测试/生产混用放大区域配置与结算误操作 | R-11 拍板恢复或书面豁免+四件套缓解；实施前落决策记录 |
+| 对账/结算错账 | 高 | 退款、取消、扣罚、补贴、既有 settlement/提现交叉 | 只追加台账、幂等+CAS、六项对账、差异双人复核、备份恢复演练 |
+| 3s 网关/12s 函数超时 | 中高 | 导出/看板/对账生成超时失败 | 异步任务 + task 集合 + 分片 + 频控 |
+| 配额/成本 | 中 | 看板/导出/批量结算增加调用与 DB 开销 | 异步/缓存/区域指标聚合/配额告警；试点前复算；配额不足禁并行写 |
+| 发票/税务/保证金/仲裁规则缺失 | 中高 | 主体/税负/退还/扣罚/争议处理不清 | 财税/法务先出合同与开票口径并写入规则字段；保证金/扣罚双人复核 |
+| 未成年人/敏感信息导出风险 | 中 | 区域导出可能带出青少年/敏感字段 | 合规红线字段不可配置放宽；区域字段白名单；越权/导出测试 |
+| 健康/医疗相邻合规 | 中高 | 若区域合作含陪诊/健康，涉及敏感信息与资质 | 另按健康时空合规方案与法务意见执行；未过不上线 |
+| 数据委托/终止后数据交还 | 中 | 合作方退出后数据删除/交还责任不清 | DPA 条款、终止 SOP、审计导出清单、法务时限确认 |
 
-## 17. 待用户拍板事项（实施前）
+## 17. 待用户拍板与外部确认（实施前）
 
-1. R-01 经营与结算模式（推荐 A 平台直收+分润，P1 持牌分账）。
-2. R-02 区域粒度与试点范围（建议先成都单一试点区域）。
-3. R-03 分润比例/税费/舍入规则与合同模板（商务/财务给出）。
-4. R-04 区域角色可见字段与导出审批层级。
-5. R-05 结算周期与确认/付款流程。
-6. R-06 真实支付机构与分账方案（P1 前置，法务/财税参与）。
-7. R-07 合作方准入资质、保证金、保险要求。
-8. R-08 区域供给认证与跨区域是否开放。
-9. R-09 营销补贴预算承担与上限。
-10. 授权立项与实施批次：本方案仅设计；需要你确认是否按 P0 出详细 PRD/接口契约/RBAC/结算与合规设计并另行立项审批后再改代码。
+1. **R-06 真实支付与分账合规路径**（P1 硬门禁）：法务/财税/支付机构意见；责任人、完成判据、逾期后果。
+2. **R-08 区域供给策略**：默认耍伴区域认证/跨区关闭，是否开放跨区。
+3. **R-09 营销补贴**：预算承担、上限、熔断与回冲规则。
+4. **R-10 同城多合作方路由策略**：默认自动分配+优先级/权重+平台兜底，是否需用户自选/竞价；后台配置项最终范围。
+5. **R-11 环境隔离**：恢复 dev 环境（计费/承担方/`DEV_ENV_ID`）或书面豁免并采用缓解。
+6. **结算规则默认值**：平台/区域/服务者比例、结算周期、税费/发票主体、退款/取消/违约金冲抵默认模板（后台可改，但 P0 需初始值）。
+7. **数据策略默认值**：区域角色默认订单/用户/投诉可见级别、导出审批链（如默认 `summary/masked_only/own_region_masked/export=false`+超管审批）。
+8. **合作方参数模板**：执照/保险/保证金/培训认证必选项、保证金金额、签约主体、售后/赔付责任与上限、终止保证金退还/扣罚规则（法务先审）。
+9. **SLA 默认值**：首响/受理/升级/结单时限与考核扣罚。
+10. **立项批准**：是否批准本方案并进入 P0 详细设计与实施准备（本阶段仍不改代码）。
 
 ## 18. 不做的事与说明
 
 - 本方案不改任何现有业务代码、配置、集合、索引、云函数、后台页面与提审状态。
-- 不承诺区域联营收益、上线时间或自动分润；涉及金额/税费/分账均以合同与法务意见为准。
-- 本方案中集合名、字段名、action 名为设计草案；实施前须按 [DATA_MODEL.md](file:///c:/zhaoren/docs/DATA_MODEL.md) 与现有代码逐项核对，并按项目规则“先说后做”走审批。
-- 证据与更新：2026-12-31 形成 v1.0；后续决策变更以增补版本记录于本文件末尾。
+- 不承诺区域联营收益、上线时间或自动分润；涉及金额/税费/分账/合同责任均以合同与法务意见为准。
+- 方案中集合名、字段名、action 名为设计草案；实施前须按 [DATA_MODEL.md](file:///c:/zhaoren/docs/DATA_MODEL.md) 与现有代码逐项核对，并按项目规则“先说后做”走审批。
+- 既有 `settlement`/`withdraw_record`/`withdraw_lock` 语义不因本方案改变；任何迁移与下线另行立项并留回滚点。
+- 证据与更新：2026-12-31 形成 v1.1；后续决策变更以增补版本记录于本文件末尾。
 
 ## 19. 版本记录
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v1.0 | 2026-12-31 | 初稿：现状差距、区域域数据模型、RBAC 作用域、区域配置、结算对账、入驻治理、区域工作台、接口草案、测试验收、P0~P2 分期、风险与待拍板项 |
+| v1.1 | 2026-12-31 | 按双专家审核与用户拍板修订：回写 R-01/R-02/R-03/R-04/R-05/R-07/R-12 已拍板与 R-06/R-08/R-09/R-10/R-11 待拍板；纠正“无结算集合”并定义与 `settlement`/`withdraw_record` 关系；环境隔离改待拍板并引用既有 spec；P0 明确演练口径与 `paid_simulated`；补分区/一城多合作方/绑定路由、独立合作方管理模块、数据策略与导出审批、结算规则配置中心、3s 异步任务、`_shared` 同步、状态枚举统一、费率真源、配置键名 `_fen`、台账平衡式/场景表、终止 SOP、SLA、合规红线与夹具测试 |
