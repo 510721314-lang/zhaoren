@@ -49,6 +49,8 @@
 | [PAGE_SPEC.md](PAGE_SPEC.md) | 45 个页面规格：路径 / 职责 / 生命周期 / 依赖组件 / 关键 data / 接口 / 异常分支 / 埋点；主包按业务域、分包按 pkgAdmin/pkgAgreement/pkgPrivacy/pkgLow 分组 | 已就绪 |
 | [specs/region-joint-operation-enhancement-spec.md](specs/region-joint-operation-enhancement-spec.md) | 区域联营支撑能力增强技术方案 v1.2：城市内分区+一城多合作方、区域/合作方数据模型、RBAC 与数据策略、区域配置、结算规则配置中心与对账、独立合作方管理模块、异步任务、接口草案、测试与 P0~P2 分期；含 R-06/R-08/R-09/R-10/R-11 默认假设（待拍板） | 设计稿·待立项批准 |
 | [specs/region-joint-operation-enhancement-spec-review-v1.0.md](specs/region-joint-operation-enhancement-spec-review-v1.0.md) | 区域联营技术方案双专家审核：2/2 问题、1/1 核验采纳项、R-01~R-12 拍板与 v1.1 修订执行记录 | 审核完成·已修订 v1.1 |
+| [specs/region-joint-operation-enhancement-spec-review-v2.md](specs/region-joint-operation-enhancement-spec-review-v2.md) | 区域联营技术方案 v1.2 双专家复审：整改闭环统计、6 项 2/2 阻塞、10 项核验项、待关闭清单 | 复审完成·有条件进入 |
+| [specs/region-joint-operation-final-execution-plan-v1.0.md](specs/region-joint-operation-final-execution-plan-v1.0.md) | 区域联营最终执行方案（供参考）：Gate 0 合规/决策门、P0a/P0b/P1/P2 任务包、对账清单唯一化、待拍板 D-1~D-10 | 供决策参考·未批准 |
 
 ### 2.3 交付运维层
 
