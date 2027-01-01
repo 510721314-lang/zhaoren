@@ -20,6 +20,8 @@ const { noShowCfg, verdictOutcome, VERDICTS, REPORT_STATUS, DAY_MS } = require('
 // ───────── RBAC 角色体系(S1, PRD §5.1 最小版: R1超管/R2审核/R3运营) ─────────
 // 2026-11-06 P3-25: ROLE_GRANTS / 角色标签 / 判定函数已迁至 ./authz.js（零行为变更），此处仅引用
 const { ADMIN_ROLE_LABEL, ADMIN_ROLES, ROLE_GRANTS, canAccess, forbiddenMsg } = require('./authz');
+// 2027-01-01 TP-2(区域联营): 账号作用域/越权断言/数据策略投影(规范源 _shared/admin_scope.js, 改后跑 sync-admin_scope.ps1)
+const { resolveScope, assertScope, applyDataPolicy, canScopeAccess, validateScopeAccount } = require('./admin_scope');
 // 后台账号密码 hash(SHA256(salt+pwd+salt), 与 user-login hashPassword 同构)
 function hashAdminPassword(password, salt) {
   return crypto.createHash('sha256').update(salt + password + salt).digest('hex');
@@ -400,8 +402,12 @@ exports.main = async (event, context) => {
   // ───────── RBAC 操作者角色解析(S1) ─────────
   // 优先级: 账号会话 token(admin_accounts 登录) > 网关 admin_web_key 代理/白名单 openid(视为 R1)
   // admin_login/admin_logout 已在统一鉴权前处理, 此处面向其余 action
+  // 2027-01-01 TP-2(区域联营): 账号作用域解析(scope_role 优先, 旧 R1/R2/R3 映射平台级兼容, 方案 §5.2);
+  //   皆无/非法 → 拒绝(fail-closed)。旧链路行为零变更: 云端 5 账号全为合法 R1/R3(2027-01-01 实勘),
+  //   旧代码「role 缺失回退 R1 全权限」的 fail-open 缺口由此显式收口。
   let operatorRole = 'R1';
   let operatorAccount = '';
+  let adminScope = null; // TP-2: resolveScope(admin_accounts 文档)结果; 白名单/代理无 token 路径保持 null(视为 R1, 不变)
   const adminToken = String(event.__admin_token || '');
   if (adminToken) {
     const sessR = await col('admin_web_sessions').doc(adminToken).get().catch(() => null);
@@ -412,14 +418,26 @@ exports.main = async (event, context) => {
     const accR = await col('admin_accounts').where({ account: sess.account || '', is_deleted: _.neq(true) }).limit(1).get().catch(() => ({ data: [] }));
     const acc = (accR.data && accR.data[0]) || null;
     if (!acc || acc.status !== 'active') {
-      return { ok: false, code: 'bad_token', msg: '账号已被禁用, 请联系超管' };
+      return { ok: false, code: 'bad_token', msg: '账号已被禁用, 请联系超管' }; // 停用立即失效(不变)
     }
     operatorAccount = acc.account;
-    operatorRole = acc.role || 'R1'; // 会话角色以账号当前角色为准
+    adminScope = resolveScope(acc); // 会话角色以账号当前角色/作用域为准(原注释口径不变)
+    if (!adminScope) {
+      await logEvent('P1', 'scope_fail_closed', openid, { action, account: operatorAccount });
+      return { ok: false, code: 'scope_fail_closed', msg: '账号缺少有效权限作用域, 已拒绝(fail-closed)' };
+    }
+    // 旧链路: operatorRole 取原 role → canAccess 行为逐字不变; 新作用域账号: operatorRole=scope_role(仅 ctx 透传)
+    operatorRole = adminScope.is_legacy ? adminScope.legacy_role : adminScope.scope_role;
   }
-  // 角色门控: 已声明的 action 检查放行角色; 未声明(敏感: export_*/config_set/账号管理/force 类)默认仅 R1; R1 超管拥有全部权限
-  // 判定与文案已迁至 ./authz.js（canAccess / forbiddenMsg），此处只保留「拒绝时留痕」的编排
-  if (!canAccess(action, operatorRole)) {
+  // 角色门控(双轨): 旧链路账号走 canAccess(未声明 action 默认仅 R1, 原样保留);
+  // 新作用域账号(scope_role)走 SCOPE_ACTION_GRANTS 矩阵门(未声明=拒绝 fail-closed, P_SUPER 恒放行)
+  if (adminScope && !adminScope.is_legacy) {
+    if (!canScopeAccess(adminScope, action)) {
+      await logEvent('P1', 'scope_forbidden', openid, { action, account: operatorAccount, scope_role: adminScope.scope_role });
+      return { ok: false, code: 'scope_forbidden', msg: '无权限执行此操作(作用域受限)' };
+    }
+  } else if (!canAccess(action, operatorRole)) {
+    // 判定与文案已迁至 ./authz.js（canAccess / forbiddenMsg），此处只保留「拒绝时留痕」的编排
     await logEvent('P1', 'role_forbidden', openid, { action, role: operatorRole, account: operatorAccount });
     return { ok: false, code: 'role_forbidden', msg: forbiddenMsg(action) };
   }
@@ -462,6 +480,10 @@ exports.main = async (event, context) => {
      * @property {Object} ROLE_GRANTS
      * @property {string} operatorRole
      * @property {string} operatorAccount
+     * @property {Object|null} adminScope
+     * @property {Function} assertRegionScope
+     * @property {Function} applyAdminDataPolicy
+     * @property {Function} validateScopeAccount
      * @property {Function} noShowCfg
      * @property {Function} verdictOutcome
      * @property {Array} VERDICTS
@@ -490,6 +512,16 @@ exports.main = async (event, context) => {
      * @property {Function} bucketCount
      * @property {Function} bucketFen
      */
+    // ── TP-2 作用域上下文注入(区域化 action 接线用; 区域过滤/数据策略投影自 TP-4 起逐 action 启用) ──
+    // assertRegionScope(regionId, orgId, permission?): 越权 → fail() 响应对象(CROSS_REGION_FORBIDDEN/SCOPE_FORBIDDEN);
+    //   通过 → null。平台角色不限区域; 区域角色按 scope.region_ids/org_id 断言。
+    const assertRegionScope = (resourceRegionId, orgId, permission) => {
+      const v = assertScope(adminScope, resourceRegionId, orgId, permission);
+      return v.ok ? null : fail(v.code, v.msg);
+    };
+    // applyAdminDataPolicy(rows, policy?): 区域角色字段裁剪/投影(红线七类恒强制, 方案 §6.3)
+    //   → {rows, redline_hits, policy}; 平台角色原样透传; scope 缺失返回空集 fail-closed。
+    const applyAdminDataPolicy = (rows, policy) => applyDataPolicy(adminScope, rows, policy);
     /** @type {AdminHandlerCtx} */
     const ctx = {
       event, openid, action, wxCtx, config, adminOpenids,
@@ -499,6 +531,7 @@ exports.main = async (event, context) => {
       pager, isOpenid, isDocId, genPayNo, sumTx,
       ADMIN_ROLE_LABEL, ADMIN_ROLES, ROLE_GRANTS,
       operatorRole, operatorAccount,
+      adminScope, assertRegionScope, applyAdminDataPolicy, validateScopeAccount,
       noShowCfg, verdictOutcome, VERDICTS, REPORT_STATUS, DAY_MS,
       buildAuditPatch, FIELD_PENDING, isFieldEmpty,
       ACTIVE_STATUS, PAGE_SIZE, SCENE_NAME, BLOCK_WORDS_FALLBACK,

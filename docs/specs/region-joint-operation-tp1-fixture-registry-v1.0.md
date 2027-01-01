@@ -4,7 +4,7 @@
 |---|---|
 | 版本/状态 | v1.0 / 2027-01-01 / ✅ 已注册并回读核验（10/10 落库；成都/重庆 region docs=0） |
 | 依据 | [P0 详细设计 v1.0](file:///c:/zhaoren/docs/specs/region-joint-operation-p0-detailed-design-v1.0.md) §6.6（夹具 REGION_TEST_A/B、ORG_TEST_1/2）；[roadmap](file:///c:/zhaoren/docs/specs/region-joint-operation-execution-roadmap-v1.0.md) TP-1「夹具 §43 注册」 |
-| 清理铁律 | §43（project-rules-core §122）：仅按本表 `_id` 点名删除，**禁止** `where({is_test:true}).remove()` 全量删 |
+| 清理铁律 | §43（project-rules-core L122）：仅按本表 `_id` 点名删除，**禁止** `where({is_test:true}).remove()` 全量删 |
 | 零行为前提 | 夹具城市码 `REGION_TEST_A/B` 不在 `city_enabled`（成都/重庆无 region 文档）——真实城市订单恒走全局费率，区域路径仅 dev 夹具需求可达（发布容错：location.name 含「成都」放行、city 原值落库） |
 
 ## 夹具清单（云端点名清理键 = `_id`）

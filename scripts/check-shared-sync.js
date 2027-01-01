@@ -15,6 +15,9 @@ const SYNC_MAP = {
   // 区域联营 TP-3(路径 B, 2027-01-01): 区域费率解析/订单快照读取(规范源 _shared/region.js);
   //   5 个费率注入点分布于 3 个函数, 副本经 sync-region.ps1 分发
   'region.js': ['order-create', 'order-action', 'payment-mock'],
+  // 区域联营 TP-2(2027-01-01): 后台账号作用域/数据策略(规范源 _shared/admin_scope.js);
+  //   消费方 admin-action(身份链接线 + action_admin_account 扩展), 副本经 sync-admin_scope.ps1 分发
+  'admin_scope.js': ['admin-action'],
   'test_data.js': ['demand-publish', 'order-create', 'admin-action', 'init-db'],
   'partner_audit.js': ['partner-action', 'admin-action', 'demand-match', 'order-create'],
   'no_show_rules.js': ['order-action', 'admin-action'],
