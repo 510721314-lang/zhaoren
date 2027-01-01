@@ -3,6 +3,9 @@
 // 证书门禁(2026-10-26 S2): 规范源 _shared/cert_state.js(修改后跑 sync-cert-state.ps1)
 const { readCertConfig, requireCertForTake, loadCerts } = require('./cert_state');
 
+// 区域联营 TP-3(路径 B, 2027-01-01): 创建时区域费率解析+订单快照首写(规范源 _shared/region.js, 修改后跑 sync-region.ps1)
+const { resolveActiveRegionRate, regionSnapshotFields } = require('./region');
+
 // 唯一索引冲突判定(2026-10-21): 仅本事务涉及的唯一索引是 order_main.uk_order_no
 // (order_confirmations / order_status_log / disclaimer_signature 均无唯一索引), 故任意 dup-key 均可安全重试
 function isDupKeyErr(e) {
@@ -407,7 +410,27 @@ async function createFromTakeAction(ctx) {
   const now = Date.now();
   orderNo = genOrderNo();
   totalFen = demand.total_fen;
-  ({ feeFen, partnerIncomeFen } = splitOrderAmount(totalFen, config.platform_fee_rate_fen));
+  // TP-3 区域费率(路径 B): 创建时解析区域结算规则, 全局兜底=platform_fee_rate_fen
+  // (区域未启用路径永不抛错, 集合未建时恒等价现行全局费率 → 现网行为零变化);
+  // 城市已接入但 fail-closed(禁用/地址无覆盖/规则缺失) → 业务响应拒绝(此处位于锁释放 finally 之前, 禁止异常逃逸)
+  let regionRate;
+  try {
+    regionRate = await resolveActiveRegionRate({
+      db,
+      cityCode: (demand.location && demand.location.city) || '',
+      districtCode: (demand.location && demand.location.district) || '',
+      scene: demand.scene,
+      globalRateFen: config.platform_fee_rate_fen
+    });
+  } catch (e) {
+    if (e && e.regionError) {
+      await logReject(openid, demand_id, 'region_fail_closed');
+      return { ok: false, code: e.code, msg: '当前区域暂不可下单,请稍后再试' };
+    }
+    log.d(`region rate resolve fail: ${e.message}`);
+    return { ok: false, code: 'order_busy_check_fail', msg: '系统繁忙,请稍后重试' };
+  }
+  ({ feeFen, partnerIncomeFen } = splitOrderAmount(totalFen, regionRate.rateFen));
 
   orderData = {
     order_no: orderNo,
@@ -429,6 +452,7 @@ async function createFromTakeAction(ctx) {
     total_fen: totalFen,
     fee_fen: feeFen,
     partner_income_fen: partnerIncomeFen,
+    ...regionSnapshotFields(regionRate),   // 区域归属快照首写(TP-3 清单 §三): 全局兜底单全 null; 读侧走 resolveOrderRegionRate(快照版本)
     headcount: demand.headcount || 1,   // 人数(统一订单概要用)
     aa_tier: demand.aa_tier,
     aa_promise_signed: !!demand.aa_promise_signed,

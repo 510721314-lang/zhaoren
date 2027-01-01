@@ -12,6 +12,9 @@ const SH = path.join(CF, '_shared');
 const SYNC_MAP = {
   'take_rules.js': ['order-create', 'demand-publish', 'order-action', 'home-action', 'partner-apply', 'partner-action'],
   'money_rules.js': ['payment-mock', 'order-create', 'order-action'],
+  // 区域联营 TP-3(路径 B, 2027-01-01): 区域费率解析/订单快照读取(规范源 _shared/region.js);
+  //   5 个费率注入点分布于 3 个函数, 副本经 sync-region.ps1 分发
+  'region.js': ['order-create', 'order-action', 'payment-mock'],
   'test_data.js': ['demand-publish', 'order-create', 'admin-action', 'init-db'],
   'partner_audit.js': ['partner-action', 'admin-action', 'demand-match', 'order-create'],
   'no_show_rules.js': ['order-action', 'admin-action'],

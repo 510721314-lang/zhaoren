@@ -2,6 +2,9 @@
 // 方案E(2026-11-14): 支付提醒订阅发送。向后兼容说明: 纯追加触达通道, 资金 CAS/事务/写库逻辑零改动; 新通道任何失败静默降级
 const { sendPaidSub } = require('./paid_sub');
 
+// 区域联营 TP-3(路径 B, 2027-01-01): 加时补付重拆费率按「订单快照版本」读取(规范源 _shared/region.js, 修改后跑 sync-region.ps1)
+const { resolveOrderRegionRate } = require('./region');
+
 // P3-1(2026-11-06 复判): 事务失败后的补偿回写若再失败, 会留下「支付/退款失败但订单状态与资金位已变」的账实不符,
 // 且原实现 .catch(()=>{}) 完全无痕 → 线上无法发现。统一改为 log.e + platform_event(P0) 留痕(内部再 try 包裹防二次失败)。
 async function reportCompensateFail(col, log, tag, orderId, err) {
@@ -397,7 +400,16 @@ async function extendPayAction(ctx) {
   const now = Date.now();
   const paidBefore = (order.fund && Number(order.fund.paid_fen)) || 0;
   const newTotal = (Number(order.total_fen) || 0) + amount;
-  const sp = splitOrderAmount(newTotal, cfg && cfg.platform_fee_rate_fen);
+  // TP-3: 费率按订单快照版本读取(区域单); 存量/全局单 → 原全局费率(语义逐字保留); 位于 CAS 落账之前, fail-closed 直接拒绝
+  let regionRate;
+  try {
+    regionRate = await resolveOrderRegionRate({ db, order, globalRateFen: cfg && cfg.platform_fee_rate_fen });
+  } catch (e) {
+    if (!(e && e.regionError)) throw e;
+    log.d(`extend_pay region fail-closed: ${e.code}`);
+    return { ok: false, code: e.code, msg: '订单区域结算规则不可用,请稍后再试' };
+  }
+  const sp = splitOrderAmount(newTotal, regionRate.rateFen);
   const payNo = genPayNo('EXT');
   let won;
   try {

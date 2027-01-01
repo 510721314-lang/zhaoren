@@ -9,6 +9,8 @@
 //   D5 次数：每项 ≤2 次/单，全单 ≤4 次；
 //   D6 费用变更 S1 内直接改总额（无补差）。
 // 共享符号经 ctx 注入，禁 require('./index')。
+// 区域联营 TP-3(路径 B, 2027-01-01): 费用变更拆分按「订单快照版本」读取(规范源 _shared/region.js, 修改后跑 sync-region.ps1)
+const { resolveOrderRegionRate } = require('./region');
 const CHANGE_FIELDS = ['time', 'location', 'content', 'fee', 'other'];
 const CHANGE_MAX_PER_FIELD = 2;
 const CHANGE_MAX_TOTAL = 4;
@@ -58,7 +60,7 @@ function sameValue(a, b) {
 }
 // 校验变更值 → { ok, orderPatch } 或 { ok:false, code, msg }
 async function validateValue(ctx, order, field, value, config) {
-  const { col, splitOrderAmount, now, reasonMaxLen } = ctx;
+  const { col, splitOrderAmount, now, reasonMaxLen, db } = ctx;
   if (field === 'time') {
     const ts = Number(value);
     if (!ts || ts <= now) return { ok: false, code: 'oa_time_future', msg: '服务时间必须是未来时间' };
@@ -107,7 +109,15 @@ async function validateValue(ctx, order, field, value, config) {
     if ((uYouth || pYouth) && fee > youthLimit) {
       return { ok: false, code: 'oa_youth_limit', msg: '18-22 岁用户单笔订单上限 200 元' };
     }
-    const { feeFen } = splitOrderAmount(fee, config.platform_fee_rate_fen);
+    // TP-3: 费率按订单快照版本读取(区域单); 存量/全局单 → 原全局费率(语义逐字保留); 校验阶段无落库, fail-closed 直接拒绝
+    let regionRate;
+    try {
+      regionRate = await resolveOrderRegionRate({ db, order, globalRateFen: config.platform_fee_rate_fen });
+    } catch (e) {
+      if (!(e && e.regionError)) throw e;
+      return { ok: false, code: e.code, msg: '订单区域结算规则不可用,请稍后再试' };
+    }
+    const { feeFen } = splitOrderAmount(fee, regionRate.rateFen);
     return { ok: true, orderPatch: { total_fen: fee, fee_fen: feeFen, partner_income_fen: fee - feeFen } };
   }
   // other：自由文本，长度上限复用 order_reason_max_len
@@ -291,6 +301,19 @@ async function change_respond(ctx) {
     return { ok: true, data: { field: pc.field, accepted: false } };
   }
 
+  // 订单字段：沿用发起时校验过的值，接受时重建 patch（配置口径可能已变，费用按当前配置重算）
+  // TP-3: 费率按订单快照版本读取(区域单); 存量/全局单 → 原全局费率(语义逐字保留)。
+  // 仅 fee 项解析; 前置于确认单落库: 区域 fail-closed 直接拒绝, 避免「确认单已双确认、订单未落」的半态(此处尚无任何落库)
+  const config = await getConfig();
+  let regionRate = { rateFen: config.platform_fee_rate_fen, source: 'global' };
+  if (pc.field === 'fee') {
+    try {
+      regionRate = await resolveOrderRegionRate({ db, order, globalRateFen: config.platform_fee_rate_fen });
+    } catch (e) {
+      if (!(e && e.regionError)) throw e;
+      return { ok: false, code: e.code, msg: '订单区域结算规则不可用,请稍后再试' };
+    }
+  }
   // 接受：先落确认单（2026-11-22 口径变更：变更项双确认、其余三项保持原确认位），再落订单字段（CAS token）
   let confPrev = null; // 2026-11-04: 订单 CAS 落空时回滚确认单，防「确认单已是新值、订单仍旧值」
   if (pc.field !== 'other') {
@@ -309,11 +332,9 @@ async function change_respond(ctx) {
     confPrev = { id: conf._id, version: v + 1, items: conf.items };
   }
 
-  // 订单字段：沿用发起时校验过的值，接受时重建 patch（配置口径可能已变，费用按当前配置重算）
-  const config = await getConfig();
   let orderPatch;
   if (pc.field === 'fee') {
-    const { feeFen } = splitOrderAmount(Number(pc.new_value), config.platform_fee_rate_fen);
+    const { feeFen } = splitOrderAmount(Number(pc.new_value), regionRate.rateFen);
     orderPatch = { total_fen: Number(pc.new_value), fee_fen: feeFen, partner_income_fen: Number(pc.new_value) - feeFen };
   } else if (pc.field === 'time') {
     orderPatch = { start_time: Number(pc.new_value) };

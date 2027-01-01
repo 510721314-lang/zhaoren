@@ -1,5 +1,7 @@
 // order-action · 四确认分组（从 index.js 物理抽出，行为逐字不变）
 // 共享符号通过 ctx 注入，禁止反向 require('./index')。
+// 区域联营 TP-3(路径 B, 2027-01-01): 费用确认项重拆按「订单快照版本」读取(规范源 _shared/region.js, 修改后跑 sync-region.ps1)
+const { resolveOrderRegionRate } = require('./region');
 
 /* ===== 契约类型注解（JSDoc 试点，仅文档/IDE 提示，不改运行时逻辑）=====
  * 试点说明：暂不加 // @ts-check（ctx 注入符号多为隐式 any，强制检查会满屏飘红）；
@@ -139,7 +141,7 @@ async function get_confirmation(ctx) {
  * @returns {Promise<ActionResult & {data?: {item:string, reset:boolean, version:number, confirmed_count:number, total_count:number}}>}
  */
 async function update_item(ctx) {
-  const { event, order_id, openid, CONFIRM_FIELDS, getOrder, roleOf, getConfig, splitOrderAmount, col, _, getConfirmation, log, casStatus, writeNotice, sendCommSub, FIELD_CN } = ctx;
+  const { event, order_id, openid, CONFIRM_FIELDS, getOrder, roleOf, getConfig, splitOrderAmount, col, _, getConfirmation, log, casStatus, writeNotice, sendCommSub, FIELD_CN, db } = ctx;
   const { item, value } = event;
   if (!order_id) return { ok: false, code: 'oa_no_order', msg: '缺少订单 ID' };
   if (CONFIRM_FIELDS.indexOf(item) < 0) {
@@ -193,7 +195,15 @@ async function update_item(ctx) {
         msg: `费用超出允许区间(${Math.round(lo / 100)}元-${Math.round(hi / 100)}元),请修改后再发起` };
     }
     const clampedFee = fee;
-    const { feeFen } = splitOrderAmount(clampedFee, config.platform_fee_rate_fen);
+    // TP-3: 费率按订单快照版本读取(区域单); 存量/全局单 → 原全局费率(语义逐字保留); 位于任何落库之前, fail-closed 直接拒绝
+    let regionRate;
+    try {
+      regionRate = await resolveOrderRegionRate({ db, order, globalRateFen: config.platform_fee_rate_fen });
+    } catch (e) {
+      if (!(e && e.regionError)) throw e;
+      return { ok: false, code: e.code, msg: '订单区域结算规则不可用,请稍后再试' };
+    }
+    const { feeFen } = splitOrderAmount(clampedFee, regionRate.rateFen);
 
     const youthLimit = config.youth_limit_fen || 20000;
     const [u, p] = await Promise.all([
