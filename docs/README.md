@@ -48,8 +48,9 @@
 | [COMPONENTS.md](COMPONENTS.md) | 25 个自定义组件：props / events / 使用页面 / 拆分边界 / 已知偏差 | 已就绪 |
 | [PAGE_SPEC.md](PAGE_SPEC.md) | 45 个页面规格：路径 / 职责 / 生命周期 / 依赖组件 / 关键 data / 接口 / 异常分支 / 埋点；主包按业务域、分包按 pkgAdmin/pkgAgreement/pkgPrivacy/pkgLow 分组 | 已就绪 |
 | [specs/region-joint-operation-enhancement-spec.md](specs/region-joint-operation-enhancement-spec.md) | 区域联营支撑能力增强技术方案 v1.6：城市内分区+一城多合作方、数据模型、RBAC 与数据策略、区域配置、结算规则配置中心与对账、独立合作方管理模块、异步任务、接口草案、测试与 P0~P2 分期；按复审 v2 修正；R-11 已拍板书面豁免（2027-01-01，G0-5 已关闭，dev 环境暂缓创建）；R-06/R-08/R-09/R-10 按默认假设写入（待最终拍板） | 设计稿·待立项批准 |
-| [specs/region-joint-operation-decisions.md](specs/region-joint-operation-decisions.md) | 区域联营决策台账：R-01~R-05/R-07/R-12 已拍板；R-11 已拍板（书面豁免，G0-5 已关闭）；R-06/R-08/R-09/R-10 为默认假设（待最终拍板）；D-1~D-10；Gate 0 合规门禁（G0-5 已关闭，G0-2/3/4/6/7 待关闭） | 已记录·门禁部分关闭 |
+| [specs/region-joint-operation-decisions.md](specs/region-joint-operation-decisions.md) | 区域联营决策台账：R-01~R-05/R-07/R-12 已拍板；R-11 已拍板（书面豁免，G0-5 已关闭）；R-06/R-08/R-09/R-10 为默认假设（待最终拍板）；D-1~D-11；Gate 0 合规门禁（G0-5/G0-7 已关闭，G0-2/3/4/6 待关闭） | 已记录·门禁部分关闭 |
 | [specs/region-joint-operation-p0-detailed-design-v1.0.md](specs/region-joint-operation-p0-detailed-design-v1.0.md) | 区域联营 P0 详细设计包：TP-0 实核、数据模型/索引、权限与数据策略、结算规则与对账唯一清单、接口契约、迁移回滚、测试验收 | 设计交付物·未批准实施 |
+| [specs/region-joint-operation-tp0-verification-v1.0.md](specs/region-joint-operation-tp0-verification-v1.0.md) | 区域联营 TP-0 技术前置实核（G0-7 凭证）：结算真源/超时取证/费率注入点/索引/集合清单，仓库侧 5 项 + 云端 3 项 | 核验完成·G0-7 已关闭 |
 | [specs/region-joint-operation-enhancement-spec-review-v1.0.md](specs/region-joint-operation-enhancement-spec-review-v1.0.md) | 区域联营技术方案双专家审核：2/2 问题、1/1 核验采纳项、R-01~R-12 拍板与 v1.1 修订执行记录 | 审核完成·已修订 v1.1 |
 | [specs/region-joint-operation-enhancement-spec-review-v2.md](specs/region-joint-operation-enhancement-spec-review-v2.md) | 区域联营技术方案 v1.2 双专家复审：整改闭环统计、6 项 2/2 阻塞、10 项核验项、待关闭清单 | 复审完成·已按建议修正至 v1.3 |
 | [specs/region-joint-operation-final-execution-plan-v1.0.md](specs/region-joint-operation-final-execution-plan-v1.0.md) | 区域联营最终执行方案：Gate 0 合规/决策门、P0a/P0b/P1/P2 任务包、对账清单唯一化、D-1~D-10 | 用户 2026-12-31 已接受建议·先 Gate 0 |
