@@ -300,3 +300,27 @@ S1待确认 → S0待支付 → S2已支付待履约 → S3履约中 → S5已�
 | TC-57 | 生产配置回正 | `auto_approve_partner=false`；`rate_max_fen=10000`；`legal_disclaimer_text` 换真实文案（非 28 字 placeholder） | ☐ |
 | TC-58 | 实名全量重置 | 执行 `realname_reset_simulated`（不传 openid=全量），历史模拟账号全部要求重新认证 | ☐ |
 | TC-59 | 线上脏数据清理 | 9 场景 options 中的测试项「子场景新增测试」全部移除（发布页服务内容窗不可见） | ☐ |
+
+---
+
+## 2027-01-01 TP-3/TP-1 双端真机回归（成都旧链路 + 区域费率）
+
+> 服务端/云端逻辑已全部自动化回归通过（DevTools 双身份 `flow-tp3-regression.js` + `flow-tp3-region-fixture.js` ALL PASS，见 CHANGELOG 二十一/二十二）：
+> 成都旧链路 S1→S8 全流转、区域未启用恒全局、REGION_TEST_A/B 费率隔离（A 区 800bp/900bp 演化、B 区 1200bp）、快照不可变贯穿支付。
+> 本节为**真机侧遗留 UI 走查**（需双号真机，服务端逻辑无需重测）；真机测试前重扫最新 preview 二维码。
+
+| # | 谁 | 动作 | 预期 | 结果 |
+|---|---|---|---|---|
+| TP-01 | A | 真机发布（成都）→B 真机接单 | 订单详情金额拆分显示正常（平台 10% + 耍伴 90%）；页面无区域相关异常文案 | ☐ |
+| TP-02 | 双方 | 订单详情逐项四确认 → 8/8 去支付 | 确认位刷新正常；收银台金额与确认后总额一致 | ☐ |
+| TP-03 | B | 订单详情「修改费用」发起变更 → A 接受 | 接受后双方订单总额/确认位即时刷新 | ☐ |
+| TP-04 | A | 收银台 → 模拟支付 → 支付流水页 | 「模拟支付」提示显著；流水金额=订单总额 | ☐ |
+| TP-05 | B | 真机 GPS 接单（真实定位授权弹窗） | 距离判定正常（真实 GPS vs 履约点 50km 内） | ☐ |
+| TP-06 | A | 评价 5 星 → 耍伴中心/钱包 | 评价后信用分变动；提现入口金额=partner_income | ☐ |
+| TP-07 | 双方 | 真机发布页定位卡 | 显示真实 GPS 城市（成都），非默认兜底 | ☐ |
+
+### 夹具登记（§43 纪律：点名清理，禁全量删）
+
+- 详细台账：[region-joint-operation-tp1-fixture-registry-v1.0.md](file:///c:/zhaoren/docs/specs/region-joint-operation-tp1-fixture-registry-v1.0.md)
+- 快照：`fx_region_a/b`（region）、`fx_org_1/2`（partner_org）、`fx_binding_a/b`（region_org_binding）、`fx_rule_a_v1(archived)/a_v2(active)/b_v1`（region_settlement_rule）、`fx_cfg_a/b_v1`（region_config）；全部 `is_test:true`
+- 清理通道：`tcb db nosql execute` 按上表 `_id` 点名 delete（禁止 `where({is_test:true}).remove()`）

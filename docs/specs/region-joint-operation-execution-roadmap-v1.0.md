@@ -3,13 +3,13 @@
 | 版本/状态 | v1.0 / 2027-01-01 / **调度视图**：里程碑与触发条件随台账动态回写；决策以 [决策台账 v1.8](file:///c:/zhaoren/docs/specs/region-joint-operation-decisions.md) 为准，任务定义以 [最终执行方案](file:///c:/zhaoren/docs/specs/region-joint-operation-final-execution-plan-v1.0.md) 为准，技术实证以 [TP-0 报告 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-tp0-verification-v1.0.md) 为准 |
 |---|---|
 | 原则 | **门槛控制不承诺工期**；每个 Gate/决策点未过即冻结不跳步 |
-| 基线 | 本地=origin=mirror=`0f27ef6f`（2027-01-01，TP-3 代码批次）；TP-3 已实施+已部署（零行为变更结构准备），其余任务包未实施 |
+| 基线 | 本地=origin=mirror=`036c24db`（2027-01-01，TP-1 主数据代码批次）；TP-3 全闭环（已实施+已部署+真机回归含 REGION_TEST_A/B 补测）；TP-1 已落地（集合/索引/夹具）；TP-2/TP-4 未实施 |
 
 ## 一、当前态（2027-01-01）
 
 - **Gate 0**：G0-1/G0-5/G0-7/G0-8 已关 ✓；G0-2（截止 01-15）/G0-3（01-10）/G0-4（01-15）/G0-6（01-08）进行中（责任人=用户本人 + AI 底稿已入库）。
 - **决策**：R-01~R-05/R-07/R-12 已拍板；R-11=书面豁免（十条生效）；D-11=延续文档型；R-06 待 G0-2；R-08/09/10 默认假设待确认。
-- **技术底座**：sax 锁定已随 TP-3 批次部署生效（order-create/order-action/payment-mock 冷启动核验无 sax 异常）；tcb 只读核验通道打通；代理 fallback 已沉淀。
+- **技术底座**：sax 锁定已随 TP-3 批次部署生效（order-create/order-action/payment-mock 冷启动核验无 sax 异常）；tcb 只读核验通道打通；代理 fallback 已沉淀；CLS 日志核验通道=`tcb logs search`（`tcb fn log` 子命令为 CLI 3.8.5 缺陷恒空，索引配置无问题，2027-01-01 排查订正）。
 
 ## 二、阶段 0 · G0 收尾
 
@@ -36,9 +36,9 @@
 | 任务包 | 内容 | 实证参数注入 | 出口验证 | 状态 |
 |---|---|---|---|---|
 | 前置 | L3 精读→边界清单审批（D-C） | 5 处注入点 take:410/pay:400/confirm:196/change:110/316 | [边界清单 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-l3-verified-boundaries-v1.0.md) ✅ 已批准（路径 B：@VERIFIED 文件零触碰） | ✅ 已批准 |
-| TP-1 | 主数据：11 新集合+索引云端手工建（region/partner_org/region_settlement_rule 等）+ init-db 声明扩展 + 夹具 §43 注册 | 索引建议 `{status,accept_scenes,credit_score}`；SDK 已锁 ^4.0.3 | 云端回读索引 | ☐ |
+| TP-1 | 主数据：11 新集合+索引云端建（region/partner_org/region_settlement_rule 等）+ init-db 声明扩展 + 夹具 §43 注册 | 索引建议 `{status,accept_scenes,credit_score}`；SDK 已锁 ^4.0.3 | 云端回读索引 | ✅ 已落地（2027-01-01，用户指示先行；11 集合 seed 创建+22 索引 createIndexes 建成+回读核验 73/73+集合名单 6 处同步 50 项+夹具 10 文档注册 [登记台账](file:///c:/zhaoren/docs/specs/region-joint-operation-tp1-fixture-registry-v1.0.md)+夹具费率补测 ALL PASS 闭环门禁⑤ REGION_TEST_A/B；export_task 归 TP-7） |
 | TP-2 | `_shared/admin_scope.js`（resolveScope/assertScope/scopeFilter/applyDataPolicy）+ admin_accounts 扩展 + sync SHA 门禁 | fail-closed；红线七类硬拒 | 越权单测 | ☐ |
-| TP-3 | `_shared/region.js`（4 导出）+ 5 注入点改造 + 订单快照字段（可空、旧读路径不可见） | [改动清单 v1.0](file:///c:/zhaoren/docs/specs/region-joint-operation-tp3-change-list-draft-v1.0.md) ✅ 已实施（commit `0f27ef6f`：路径 B，@VERIFIED 零触碰；区域未启用路径永不抛错=集合未建时恒等价现行全局费率） | verify:offline 全绿（A/B 475+npm test）✅；3 函数（order-create/order-action/payment-mock）已部署+回读 7 文件 SHA 一致+冷启动 3/3 优雅返回 ✅；真机回归 ✅（2027-01-01 晚，[flow-tp3-regression.js](file:///c:/zhaoren/tests/e2e/flow-tp3-regression.js) ALL PASS：成都旧链路 S1→(change fee)→S0→S2→S2_6→S3→S3_6→S5→S8 全流转+创建快照全 null+全局 10% 拆分+变更重算一致+补付闸门/休眠链不可达；REGION_TEST_A/B 完整费率用例（rate≠global）待 TP-1 建集合后补测） | ✅ 已实施+已部署+真机回归 ✅ |
+| TP-3 | `_shared/region.js`（4 导出）+ 5 注入点改造 + 订单快照字段（可空、旧读路径不可见） | [改动清单 v1.0](file:///c:/zhaoren/docs/specs/region-joint-operation-tp3-change-list-draft-v1.0.md) ✅ 已实施（commit `0f27ef6f`：路径 B，@VERIFIED 零触碰；区域未启用路径永不抛错=集合未建时恒等价现行全局费率） | verify:offline 全绿（A/B 475+npm test）✅；3 函数（order-create/order-action/payment-mock）已部署+回读 7 文件 SHA 一致+冷启动 3/3 优雅返回 ✅；真机回归 ✅（2027-01-01 晚，[flow-tp3-regression.js](file:///c:/zhaoren/tests/e2e/flow-tp3-regression.js) ALL PASS：成都旧链路 S1→(change fee)→S0→S2→S2_6→S3→S3_6→S5→S8 全流转+创建快照全 null+全局 10% 拆分+变更重算一致+补付闸门/休眠链不可达）；REGION_TEST_A/B 夹具费率用例 ✅（2027-01-01 深夜 TP-1 建集合后，[flow-tp3-region-fixture.js](file:///c:/zhaoren/tests/e2e/flow-tp3-region-fixture.js) ALL PASS：A 区 800/900bp 演化隔离+B 区 1200bp+快照不可变贯穿支付） | ✅ 已实施+已部署+真机回归 ✅（全闭环） |
 | TP-4 | 存量回填：默认区 region_default（成都）→ dry-run 异常清单 → 批次≤500 → 回读 | R-11 条款③：PR 前备份三件套（bundle+raw-export+deploy-log） | 回读对账 | ☐ |
 | **Gate P0a** | 跨区越权全拒 + A/B 475 全绿 + 旧链路（发布→接单→四确认→mock 支付→履约→提现）真机回归 | — | AI 出 Gate 报告→用户签 | ☐ |
 
