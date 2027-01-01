@@ -38,7 +38,7 @@
 | 前置 | L3 精读→边界清单审批（D-C） | 5 处注入点 take:410/pay:400/confirm:196/change:110/316 | [边界清单 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-l3-verified-boundaries-v1.0.md) ✅ 已批准（路径 B：@VERIFIED 文件零触碰） | ✅ 已批准 |
 | TP-1 | 主数据：11 新集合+索引云端手工建（region/partner_org/region_settlement_rule 等）+ init-db 声明扩展 + 夹具 §43 注册 | 索引建议 `{status,accept_scenes,credit_score}`；SDK 已锁 ^4.0.3 | 云端回读索引 | ☐ |
 | TP-2 | `_shared/admin_scope.js`（resolveScope/assertScope/scopeFilter/applyDataPolicy）+ admin_accounts 扩展 + sync SHA 门禁 | fail-closed；红线七类硬拒 | 越权单测 | ☐ |
-| TP-3 | `_shared/region.js` + regionResolver（三级回退）+ 订单快照字段（可空、旧读路径不可见） | config_version 快照；city_enabled 派生写回 | verify:offline + 双端真机 | ☐ |
+| TP-3 | `_shared/region.js` + regionResolver（三级回退）+ 订单快照字段（可空、旧读路径不可见） | [改动清单草案 v1.0](file:///c:/zhaoren/docs/specs/region-joint-operation-tp3-change-list-draft-v1.0.md) 已产出（路径 B：新文件 ~150 行 + 5 注入点 ~28 行，@VERIFIED 零触碰） | verify:offline + 双端真机 | 🔶 草案就绪待 D-D |
 | TP-4 | 存量回填：默认区 region_default（成都）→ dry-run 异常清单 → 批次≤500 → 回读 | R-11 条款③：PR 前备份三件套（bundle+raw-export+deploy-log） | 回读对账 | ☐ |
 | **Gate P0a** | 跨区越权全拒 + A/B 475 全绿 + 旧链路（发布→接单→四确认→mock 支付→履约→提现）真机回归 | — | AI 出 Gate 报告→用户签 | ☐ |
 
