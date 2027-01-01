@@ -232,6 +232,12 @@ http.version=HTTP/1.1        ← 规避中间设备 h2 缺陷
 http.proxy=127.0.0.1:7890    ← 默认走代理
 ```
 
+### 部署依赖锁定（2027-01-01，sax 事件规避，方案 1 已落地）
+
+- 背景：官方公告 2026-12-18 `sax@2.0.0`（要求 Node≥22）经 `xml2js`（声明 `sax>=0.6.0` 无上限）间接引入，Node 16 函数云端重装依赖后冷启动失败（Status 443/145）；本项目 22 函数全为 **Nodejs16.13**，曾 17 个 `wx-server-sdk: "latest"` 无锁。
+- 已落地（勿回退）：19 个函数 `wx-server-sdk` 改 `^4.0.3`（官方修复线）；21 个函数显式 `"sax": "1.8.1"` 兜底（含 2 个保留 `~2.6.3` 的旧版函数 zz-seed-orders/admin-web，避免跨大版本）；根 devDeps `^4.0.3`；admin-action/admin-web lock 已刷新。
+- **部署前 checklist**：①新建云函数 package.json 必须显式含 `"sax": "1.8.1"`，禁止 `wx-server-sdk: "latest"`；②部署后首个冷启动日志确认无 `Status: 443 / 145 exit unexpected`；③SDK 大版本升级（如 4.x→5.x）属独立事项须评估立项；④Node 运行时升级（16→18/20/22）须新建函数替换，另立项。
+
 ### 端口实测增补（2027-01-01，Clash Verge 2.x）
 
 - **7890 已非默认在听端口**：Clash Verge 实际监听 **33331 / 7897**（取证：`Get-NetTCPConnection -OwningProcess <ClashVerge进程PID> | Select-Object -ExpandProperty LocalPort`）。四象限探测 7890 前先探测真实监听端口，再判读。

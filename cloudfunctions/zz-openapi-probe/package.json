@@ -4,6 +4,7 @@
   "description": "cloud.openapi 通道探针（msgSecCheck）",
   "main": "index.js",
   "dependencies": {
-    "wx-server-sdk": "latest"
+    "wx-server-sdk": "^4.0.3",
+    "sax": "1.8.1"
   }
 }

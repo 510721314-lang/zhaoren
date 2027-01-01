@@ -4,6 +4,7 @@
   "description": "demand-publish cloud function",
   "main": "index.js",
   "dependencies": {
-    "wx-server-sdk": "latest"
+    "wx-server-sdk": "^4.0.3",
+    "sax": "1.8.1"
   }
 }

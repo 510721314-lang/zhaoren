@@ -4,6 +4,7 @@
   "description": "数据库初始化工具函数(部署用,不参与业务运行)",
   "main": "index.js",
   "dependencies": {
-    "wx-server-sdk": "latest"
+    "wx-server-sdk": "^4.0.3",
+    "sax": "1.8.1"
   }
 }
