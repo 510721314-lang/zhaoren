@@ -1,6 +1,6 @@
 # 区域联营 TP-3 具体改动清单（草案 v1.0 · 路径 B）——费率注入与区域快照
 
-| 版本/状态 | v1.0 / 2027-01-01 / **草案（D-C 第 3 项授权产物）**：P0a 编码仍冻结（D-D 立项未过），本清单批准后作为 TP-3 实施蓝图，逐 PR 执行 |
+| 版本/状态 | v1.0 / 2027-01-01 / **✅ 已实施+已部署（2027-01-01 D-D 立项后开工令内，commit `0f27ef6f`）**：region.js 4 导出+5 注入点改造入库，order-create/order-action/payment-mock 三函数部署+回读 SHA 一致+冷启动核验通过；@VERIFIED 文件零触碰；verify:offline 全绿；双端真机回归待用户 |
 |---|---|
 | 依据 | [L3 边界清单 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-l3-verified-boundaries-v1.0.md)（D-C ✅ 路径 B）；[方案 v1.8](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec.md) §5/§9/§12；[台账 v1.9](file:///c:/zhaoren/docs/specs/region-joint-operation-decisions.md) |
 | 铁律 | ①`order-action/index.js` 与 `money_rules.js` **零触碰**（@VERIFIED）②订单后续环节费率一律取**订单快照版本**（改规则只影响新单）③fallback=全局 `platform_fee_rate_fen`（现网 1000）④每 PR 独立门禁 |
@@ -48,4 +48,5 @@
 ## 六、批准与执行
 
 - 本草案经用户批准后，于 **D-D（立项批准）后** 作为 TP-3 实施蓝图执行（P0a 开工令内）。
-- 版本记录：v1.0 草案（2027-01-01，D-C 第 3 项授权产物）。
+- 版本记录：v1.0 草案（2027-01-01，D-C 第 3 项授权产物）；v1.0 **已实施**（2027-01-01，D-D 开工令内 commit `0f27ef6f`）。
+- 落地口径备忘（清单未明说处，已在 region.js 头注释留痕）：①快照字段名 `config_version` 按本清单 §三（方案 §5.2 用名 `region_config_version`，TP-1 建集合时二选一对齐，当前恒 null 零数据影响）；②「三级回退…城市禁用回退」落地为 fail-closed 抛 `CITY_DISABLED`（对齐 failClosedGuards 行与方案 §7.2），仅未接入城市回退全局；③结算规则费率字段读 `region_settlement_rule.platform_fee_rate_bp`（与全局费率同万分比刻度）；④`resolveActiveRegionRate` 返回值在草案签名上追加 `configVersion/cityCode`（regionSnapshotFields 需要，可空）。
