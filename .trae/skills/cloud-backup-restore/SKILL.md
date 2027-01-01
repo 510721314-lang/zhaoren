@@ -133,6 +133,16 @@ powershell -ExecutionPolicy Bypass -File .predeploy\restore.ps1 -BackupDir 'C:\z
 - **备份根目录已改**：从 `H:\zhaoren_bak_day`（下划线）改为 `H:\zhaoren-bak`（连字符）。计划任务：full 00:00 / incr 04:00 / verify 06:00。manual-backup 超时 30→60min。
 - **完整备份成功样本**：`H:\zhaoren-bak\full\20261118_2051`，2578s，38 表 + 21 函数 + 49 索引 + raw 加密 + Lark 异地推送全绿。
 
+## 云端只读核验（TP-0 实战，2027-01-01）
+
+> 场景：不改云端数据的技术实核（集合清单/索引/配置行为验证）。凭证与通道同上（tcb-exec.js 包装器）。
+
+- **count 通道不可靠**：`{"count":"<coll>","query":{}}` 的 MgoQuery 响应结构不定（解析出 `[object Object]`；raw-export.js L6 预警的复现）。**存在性判定改用错误文本**：响应含 `NamespaceNotFound` → 集合不存在；否则存在。文档有无再补 `find ... limit 5`（0 条=空集合/未启用，有条数=已启用）。
+- **`tcb fn log` 不含定时触发器日志**：`tcb fn log <name>` 返回「无调用日志」不代表定时器没跑（CLI 日志接口不覆盖 timer）。**配置行为验证用数据库时点取证法**：如验证 S1 超时 15min——查最近 S6 单据 `created_at→updated_at` 时点差（实测 15.6/17.6min 吻合）；验证 S0 写点——`created_at→pay_expire_at` 差（测试单精确 1800000ms=30min）；timer 延迟 = `updated_at−pay_expire_at`（≈1 个触发周期）。
+- **集合全集权威源**：`scripts/raw-export.js` 的 `COLLECTIONS_ALL`（39 = init-db 32 + 运行时 7）；`tcb-scan-indexes.js` 的名单含历史幽灵探测项（user_profile 等 9 个 NamespaceNotFound 属正常），两份名单用途不同勿混淆。
+- **临时脚本纪律**：核验脚本写 `.tmp-tcb/`（gitignore 内），用后即删不入库；逐集合探测 39 次 spawnSync ≈ 2-3 分钟，timeout 设 480s。
+- **2026-01-01 实测**：39/39 集合全存在（0 NOT_EXIST）；insurance_record/study_records = 存在但 0 文档（声明建集未启用）；S1/S0 超时配置与 TP-0 报告 v1.1 一致。凭证：[TP-0 实核报告 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-tp0-verification-v1.0.md)。
+
 ## 已知限制
 
 1. **备份产物为脱敏数据**：`import_collection` 用于「结构 + 条数回灌」；手机号/证件/姓名等敏感值为展示级脱敏（原值仍在云端 DB），真恢复敏感数据需以未脱敏源另行覆盖。
