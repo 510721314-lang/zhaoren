@@ -1,14 +1,15 @@
 // tests/e2e/flow-tp3-regression.js
-// TP-3 门禁⑤ 真机回归（2027-01-01）: 成都旧链路全流程 + 区域费率隔离("区域未启用"口径)
-// 基于 flow-full-chain.js 主链路骨架, 新增 TP-3 断言:
-//   A. 创建快照: 新单 5 个区域快照字段全 null + 全局费率拆分(fee=total×10%, 全局 1000)
-//   B. 变更重算: change fee 发起→接受, 按订单快照(=全局)重拆 total/fee/income
+// TP-3 门禁⑤ 真机回归（2027-01-01）→ TP-4 后新常态复跑（2027-01-01）: 成都旧链路全流程 + 默认区域快照口径
+// 基于 flow-full-chain.js 主链路骨架, TP-3 断言组(2027-01-01 TP-4 存量回填后升级为"默认区域已启用"口径):
+//   A. 创建快照: 新单 5 字段 = region_default 快照(region_id='region_default'/city_code='成都'/org_id='ORG_PLATFORM_SELF'/
+//      config_version=1/settlement_rule_version=1) + 费率拆分等价(fee=total×10%, rule v1 1000bp=全局 1000, 数学恒等)
+//   B. 变更重算: change fee 发起→接受, 按订单快照(rule v1)重拆 total/fee/income
 //   C. 补付闸门: extend_pay 返回 real_pay_disabled(real_pay_enabled=0, 注入点不可达=零行为变化)
-//   D. 终态一致性: S8 时快照仍全 null、金额与变更后一致
+//   D. 终态一致性: S8 时快照仍为 region_default 值、金额与变更后一致
 //   E. 休眠链: update_item 墓碑 oa_legacy_retired(confirm fee 注入点入口已下线, 不可达)
 // 用法: node tests/e2e/flow-tp3-regression.js  (需 DevTools 已配置, 见 check:devtools)
-// 口径: region/region_settlement_rule 集合未建(TP-1 待 G0), 本轮验证"区域未启用恒全局"零行为变化;
-//       REGION_TEST_A/B 完整费率用例(region rate≠global)待 TP-1 建集合后补测。
+// 口径沿革: TP-3 时 region 未建→断言"全 null 恒全局"; TP-4 建 region_default(成都)+rule v1(1000bp=全局等价)后,
+//       成都新单走区域路径但费率数学恒等, 存量单(无 settlement_rule_version)守卫恒全局零影响。
 const automator = require('miniprogram-automator');
 const fs = require('fs');
 const path = require('path');
@@ -71,17 +72,31 @@ function assertRejected(step, r, expectCode) {
   console.log(`  PASS [${step}] code=${expectCode} ✓`);
 }
 
-// TP-3 核心断言: 区域快照 5 字段全 null + 全局费率拆分
-function assertSnapshotGlobal(step, order, expectTotal) {
-  const snapFields = ['region_id', 'city_code', 'org_id', 'config_version', 'settlement_rule_version'];
-  const bad = snapFields.filter((f) => order[f] !== null);
-  if (bad.length) throw new Error(`[${step}] 快照字段非 null: ${bad.map((f) => `${f}=${JSON.stringify(order[f])}`).join(', ')}`);
+// TP-4 后核心断言: 默认区域快照 5 字段精确值 + 费率拆分等价(rule v1 1000bp = 全局 1000, 数学恒等)
+// 注: dbFindDoc 直读云端可能返回 Extended JSON($numberInt 包装), 数值比较前归一化
+function assertSnapshotRegionDefault(step, order, expectTotal) {
+  const norm = (v) => (v && typeof v === 'object' && v.$numberInt !== undefined) ? Number(v.$numberInt)
+    : (v && typeof v === 'object' && v.$numberLong !== undefined) ? Number(v.$numberLong) : v;
+  const expectSnap = {
+    region_id: 'region_default', city_code: '成都', org_id: 'ORG_PLATFORM_SELF',
+    config_version: 1, settlement_rule_version: 1
+  };
+  const bad = Object.keys(expectSnap).filter((f) => norm(order[f]) !== expectSnap[f]);
+  if (bad.length) throw new Error(`[${step}] 快照字段不符: ${bad.map((f) => `${f}=${JSON.stringify(order[f])} 期望 ${JSON.stringify(expectSnap[f])}`).join(', ')}`);
   const total = num(order.total_fen), fee = num(order.fee_fen), income = num(order.partner_income_fen);
-  const expFee = Math.floor(total * GLOBAL_FEE / 10000);
+  const expFee = Math.floor(total * GLOBAL_FEE / 10000); // rule v1 platform_fee_rate_bp=1000 与全局同刻度同值
   if (total !== expectTotal) throw new Error(`[${step}] total_fen=${total} 期望 ${expectTotal}`);
-  if (fee !== expFee) throw new Error(`[${step}] fee_fen=${fee} 期望 ${expFee}(全局费率 ${GLOBAL_FEE}/万)`);
+  if (fee !== expFee) throw new Error(`[${step}] fee_fen=${fee} 期望 ${expFee}(rule v1 ${GLOBAL_FEE}bp 等价拆分)`);
   if (income !== total - expFee) throw new Error(`[${step}] partner_income_fen=${income} 期望 ${total - expFee}`);
-  console.log(`  PASS [${step}] 快照5字段全null ✓ fee/total=${fee}/${total}(全局${(GLOBAL_FEE / 100)}%拆分) ✓`);
+  console.log(`  PASS [${step}] region_default 快照5字段 ✓ fee/total=${fee}/${total}(rule v1 ${(GLOBAL_FEE / 100)}% 等价拆分) ✓`);
+}
+
+// 服务时间取 now+2h; 若落入 00:00-06:00 休息红线(publish_redline)则顺延至当日 06:30(深夜跑回归时防拦)
+function nextServiceTime() {
+  const t = Date.now() + 2 * 3600 * 1000;
+  const d = new Date(t);
+  if (d.getHours() < 6) d.setHours(6, 30, 0, 0);
+  return d.getTime();
 }
 
 (async () => {
@@ -89,7 +104,7 @@ function assertSnapshotGlobal(step, order, expectTotal) {
   let demandId = null;
   let orderId = null;
   try {
-    console.log('=== TP-3 真机回归: 成都旧链路全流程 + 区域费率隔离(未启用口径) ===\n');
+    console.log('=== TP-3/TP-4 真机回归: 成都旧链路全流程 + 默认区域快照口径(TP-4 后新常态) ===\n');
 
     console.log('[0] 启动 DevTools...');
     await startDevTools();
@@ -154,7 +169,7 @@ function assertSnapshotGlobal(step, order, expectTotal) {
       description: 'tp3真机回归测试',
       pricing_type: 'fixed', fixed_price_fen: 3000,
       content_options: ['排队代办'],
-      start_time: Date.now() + 2 * 3600 * 1000, duration_h: 1,
+      start_time: nextServiceTime(), duration_h: 1,
       location: { name: '测试地点', address: '测试地点', latitude: 39.9042, longitude: 116.4074, city: '成都' },
       service_address: '测试地点',
       publish_location: { latitude: 39.9042, longitude: 116.4074 },
@@ -178,12 +193,12 @@ function assertSnapshotGlobal(step, order, expectTotal) {
     orderId = takeData && takeData.order_id;
     console.log(`  order_id=${orderId} status=${takeData && takeData.status}`);
     saveLastIds({ order_ids: [orderId], demand_ids: [demandId] });
-    // ── TP-3 断言 A: 创建时区域快照(首写点) ──
-    console.log('[A] TP-3 断言: 创建快照 5 字段全 null + 全局费率拆分...');
+    // ── TP-4 断言 A: 创建时区域快照(首写点, 默认区域口径) ──
+    console.log('[A] TP-4 断言: 创建快照 region_default 5 字段 + rule v1 等价拆分...');
     await sleep(1500);
     const o1 = dbFindDoc('order_main', orderId.match(/^[0-9a-f]{32}$/) ? { _id: orderId } : { order_no: orderId });
     if (!o1) throw new Error('[A] order_main 未查到新单');
-    assertSnapshotGlobal('A.创建快照', o1, 3000);
+    assertSnapshotRegionDefault('A.创建快照', o1, 3000);
 
     // ── TP-3 断言 E: update_item 墓碑(confirm fee 注入点入口已下线=休眠链不可达) ──
     console.log('[E] TP-3 断言: update_item 墓碑 oa_legacy_retired...');
@@ -200,7 +215,7 @@ function assertSnapshotGlobal(step, order, expectTotal) {
     assertOk('change_respond', crR, `field=fee → total 3000→3500`);
     await sleep(1500);
     const o2 = dbFindDoc('order_main', { _id: orderId });
-    assertSnapshotGlobal('B.变更重算', o2, 3500);
+    assertSnapshotRegionDefault('B.变更重算', o2, 3500);
 
     console.log('[8] confirm_all (partner)...');
     const c1R = await callCloud(mp, 'order-action', { action: 'confirm_all', order_id: orderId }, PARTNER_OPENID);
@@ -255,12 +270,12 @@ function assertSnapshotGlobal(step, order, expectTotal) {
     const evR = await callCloud(mp, 'evaluation-submit', { action: 'submit', order_id: orderId, star: 5, content: 'tp3真机回归测试评价' }, USER_OPENID);
     assertOk('evaluation', evR, `star=${evR.data && evR.data.star}`);
 
-    // ── TP-3 断言 D: 终态一致性(快照仍全 null, 金额与变更后一致) ──
-    console.log('[D] TP-3 断言: S8 终态快照/金额一致性...');
+    // ── TP-4 断言 D: 终态一致性(快照仍为 region_default 值, 金额与变更后一致) ──
+    console.log('[D] TP-4 断言: S8 终态快照/金额一致性...');
     await sleep(2000);
     const o3 = dbFindDoc('order_main', { _id: orderId });
     if (o3.status !== 'S8') throw new Error(`[D] 期望最终 S8, 实际 ${o3.status}`);
-    assertSnapshotGlobal('D.终态一致性', o3, 3500);
+    assertSnapshotRegionDefault('D.终态一致性', o3, 3500);
     console.log(`  PASS [D] status=S8, milestone=3/3`);
 
     console.log('[15] purge_test_data (点名本次造单)...');
@@ -274,9 +289,9 @@ function assertSnapshotGlobal(step, order, expectTotal) {
     const prodR = await callCloud(mp, 'init-db', { action: 'force_set_env', env: 'prod', reason: 'tp3-regression done', confirm: true }, USER_OPENID);
     assertOk('force_set_env(prod)', prodR);
 
-    console.log('\n=== TP-3 全链路回归 ALL PASS ===');
+    console.log('\n=== TP-3/TP-4 全链路回归 ALL PASS ===');
     console.log('  成都旧链路: S1→(change fee 3500)→S0→S2→S2_6→S3→S3_6→S5→S8 全流转 ✓');
-    console.log('  区域隔离: 创建快照全 null + 全局费率拆分 + 变更/终态一致 + 补付闸门/休眠链不可达 ✓');
+    console.log('  默认区域: region_default 快照 5 字段 + rule v1 费率等价拆分 + 变更/终态一致 + 补付闸门/休眠链不可达 ✓');
     process.exit(0);
   } catch (e) {
     console.error('\nFATAL:', e.message);
