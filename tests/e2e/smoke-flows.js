@@ -19,6 +19,7 @@ const flows = [
     const titleInput = await page.$('.pub__input');
     if (titleInput) {
       await titleInput.input('自动化测试需求');
+      await new Promise(r => setTimeout(r, 800));   // 2027-01-01: automator input→data 同步异步, 立即读取偶发空值假失败(探针实测 800ms 稳定回填)
       const d = await page.data();
       if (d.form.title !== '自动化测试需求') throw new Error('标题回填失败');
     }
