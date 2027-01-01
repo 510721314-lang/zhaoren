@@ -1,0 +1,61 @@
+# 区域联营 · 执行规划（调度视图）v1.0
+
+| 版本/状态 | v1.0 / 2027-01-01 / **调度视图**：里程碑与触发条件随台账动态回写；决策以 [决策台账 v1.8](file:///c:/zhaoren/docs/specs/region-joint-operation-decisions.md) 为准，任务定义以 [最终执行方案](file:///c:/zhaoren/docs/specs/region-joint-operation-final-execution-plan-v1.0.md) 为准，技术实证以 [TP-0 报告 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-tp0-verification-v1.0.md) 为准 |
+|---|---|
+| 原则 | **门槛控制不承诺工期**；每个 Gate/决策点未过即冻结不跳步 |
+| 基线 | 本地=origin=mirror=`5c869ae5`（2027-01-01，16 笔提交全对齐）；设计稿·未实施 |
+
+## 一、当前态（2027-01-01）
+
+- **Gate 0**：G0-1/G0-5/G0-7/G0-8 已关 ✓；G0-2（截止 01-15）/G0-3（01-10）/G0-4（01-15）/G0-6（01-08）进行中（责任人=用户本人 + AI 底稿已入库）。
+- **决策**：R-01~R-05/R-07/R-12 已拍板；R-11=书面豁免（十条生效）；D-11=延续文档型；R-06 待 G0-2；R-08/09/10 默认假设待确认。
+- **技术底座**：sax 锁定已落库（未部署，随下次部署生效）；tcb 只读核验通道打通；代理 fallback 已沉淀。
+
+## 二、阶段 0 · G0 收尾
+
+| 步 | 动作 | 责任 | 截止 | 关闭凭证 | 状态 |
+|---|---|---|---|---|---|
+| 0.1 | [征询提纲](file:///c:/zhaoren/docs/specs/region-joint-operation-g0-consult-outline-v1.0.md) 转发律所/财税/支付 | 用户 | **立即可发** | 外部书面意见原件 | ☐ |
+| 0.2 | [G0-6 四表](file:///c:/zhaoren/docs/specs/region-joint-operation-g0-default-params-draft-v1.0.md) 确认：财务表一/运营表二/法务表三四 → 非占位项先行确认即部分关闭（占位项：保证金/保险/发票主体随 G0-2） | 用户+财务+运营 | 01-08 | 模板升「已确认」 | ☐ |
+| 0.3 | [G0-3 Part C 五项](file:///c:/zhaoren/docs/specs/region-joint-operation-g0-privacy-dpa-draft-v1.0.md) 内部定稿（**虚拟号/中转方案是 P0a 字段设计输入**，P0 不做则 A1 括注删除）→ 法务审 → DPA 签署 | 用户→法务 | 01-10 | 隐私改版稿 + 签署版 DPA | ☐ |
+| 0.4 | G0-2/G0-4 书面意见回收 → AI 落台账关闭 + 要点摘要（原件脱敏归档或本地留痕） | 用户→AI | 01-15 | 台账 §4 转已关闭 | ☐ |
+
+## 三、决策点（顺序严格，未过即冻结）
+
+| # | 决策 | 依赖 | 拍板人 | 状态 |
+|---|---|---|---|---|
+| D-A | R-08/09/10 按默认假设实施确认（改则方案升版） | 随 G0 收尾 | 用户 | ☐ |
+| D-B | R-06 支付分账路径拍板（持牌直收+分账 vs 备选；二清红线不变） | G0-2 书面意见 | 用户 | ☐ |
+| D-C | L3 @VERIFIED 区间精读清单批准（5 处注入点边界，P0a 动手前必过） | TP-0.3 证据 | 用户 | ☐ |
+| D-D | 立项批准（P0a 开工令） | Gate 0 全关 + D-A/B | 用户 | ☐ |
+
+## 四、阶段 1 · P0a（主数据+权限+迁移+回归）
+
+开工顺序（freeze 规则）：读规则 → 读台账 → 读方案 → T-0 逐条回执。生产 cloud1 带豁免约束。
+
+| 任务包 | 内容 | 实证参数注入 | 出口验证 | 状态 |
+|---|---|---|---|---|
+| 前置 | L3 精读→边界清单审批（D-C） | 5 处注入点 take:410/pay:400/confirm:196/change:110/316 | 用户批准 | ☐ |
+| TP-1 | 主数据：11 新集合+索引云端手工建（region/partner_org/region_settlement_rule 等）+ init-db 声明扩展 + 夹具 §43 注册 | 索引建议 `{status,accept_scenes,credit_score}`；SDK 已锁 ^4.0.3 | 云端回读索引 | ☐ |
+| TP-2 | `_shared/admin_scope.js`（resolveScope/assertScope/scopeFilter/applyDataPolicy）+ admin_accounts 扩展 + sync SHA 门禁 | fail-closed；红线七类硬拒 | 越权单测 | ☐ |
+| TP-3 | `_shared/region.js` + regionResolver（三级回退）+ 订单快照字段（可空、旧读路径不可见） | config_version 快照；city_enabled 派生写回 | verify:offline + 双端真机 | ☐ |
+| TP-4 | 存量回填：默认区 region_default（成都）→ dry-run 异常清单 → 批次≤500 → 回读 | R-11 条款③：PR 前备份三件套（bundle+raw-export+deploy-log） | 回读对账 | ☐ |
+| **Gate P0a** | 跨区越权全拒 + A/B 475 全绿 + 旧链路（发布→接单→四确认→mock 支付→履约→提现）真机回归 | — | AI 出 Gate 报告→用户签 | ☐ |
+
+## 五、阶段 2 · P0b（演练对账+合作方+运营）
+
+TP-5 虚拟台账（幂等键 `order_id+biz_type+ref_id` 只追加；真源=order_main+withdraw_record，**settlement 遗留只读**）→ TP-6 合作方模块（入驻/资质/终止 SOP）→ TP-7 看板/导出/工单（异步 export_task+频控）→ TP-8 region-timer（对账生成/资质到期提醒）→ **Gate P0b**：对账 P0 可核对项平衡 + `simulate_flag` 水印核验 + 终止 SOP 演练。
+
+## 六、阶段 3 · P1 / P2
+
+- **P1**：TP-9 真实支付（**硬门禁=G0-2+D-B**；沙箱→小额实单→灰度；`region_enforcement` 影子→强制）→ TP-10 多区复制/补贴 → **Gate P1**（真实对账通过）。
+- **P2**：规模化（自助门户/自动对账/BI）。
+- **独立立项**（不并入）：Node 运行时 16→18/20/22 升级（新建函数替换）；`region-admin` 独立网关（若启用，另行批准）。
+
+## 七、横切纪律（每批次强制）
+
+①`verify:offline` 全绿 → ②docs/code 分开提交 → ③push + `ls-remote` 三方核对 → ④云端操作走 R-11 十条豁免（写库点名、≤500 批次、备份回滚、实施后回读、配额纪律）→ ⑤部署后 sax checklist（冷启动日志核验，见 skill: zhaoren-frequent-flows）→ ⑥台账/CHANGELOG 同步。
+
+## 八、更新机制
+
+各节点完成后本表「状态」列由 AI 回写 ☐→✅（附日期）；里程碑节点（G0 全关/各 Gate）本文件升版（v1.1/v1.2…）并在 §版本记录追加；本文件不含决策内容——决策变更一律走台账。

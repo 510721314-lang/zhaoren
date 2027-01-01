@@ -51,6 +51,7 @@
 | [specs/region-joint-operation-decisions.md](specs/region-joint-operation-decisions.md) | 区域联营决策台账：R-01~R-05/R-07/R-12 已拍板；R-11 已拍板（书面豁免，G0-5 已关闭）；R-06/R-08/R-09/R-10 为默认假设（待最终拍板）；D-1~D-11；Gate 0 合规门禁（G0-5/G0-7 已关闭，G0-2/3/4/6 待关闭） | 已记录·门禁部分关闭 |
 | [specs/region-joint-operation-p0-detailed-design-v1.0.md](specs/region-joint-operation-p0-detailed-design-v1.0.md) | 区域联营 P0 详细设计包：TP-0 实核、数据模型/索引、权限与数据策略、结算规则与对账唯一清单、接口契约、迁移回滚、测试验收 | 设计交付物·未批准实施 |
 | [specs/region-joint-operation-tp0-verification-v1.0.md](specs/region-joint-operation-tp0-verification-v1.0.md) | 区域联营 TP-0 技术前置实核（G0-7 凭证）：结算真源/超时取证/费率注入点/索引/集合清单，仓库侧 5 项 + 云端 3 项 | 核验完成·G0-7 已关闭 |
+| [specs/region-joint-operation-execution-roadmap-v1.0.md](specs/region-joint-operation-execution-roadmap-v1.0.md) | 区域联营执行规划（调度视图）：G0 收尾步骤、决策点 D-A~D-D、P0a/P0b/P1/P2 里程碑与横切纪律，状态随台账回写 | 调度视图·随台账动态更新 |
 | [specs/region-joint-operation-g0-consult-outline-v1.0.md](specs/region-joint-operation-g0-consult-outline-v1.0.md) | 区域联营 G0-2/G0-4 外部征询提纲：法务 7 题/财税 5 题/支付 5 题（保证金/特许经营/健康边界并入） | AI 底稿·待外部书面意见 |
 | [specs/region-joint-operation-g0-privacy-dpa-draft-v1.0.md](specs/region-joint-operation-g0-privacy-dpa-draft-v1.0.md) | 区域联营 G0-3 隐私告知增补（A1~A4）+ 平台↔合作方 DPA 模板（B1~B11）+ 待确认清单 | AI 初稿·待审定签署 |
 | [specs/region-joint-operation-g0-default-params-draft-v1.0.md](specs/region-joint-operation-g0-default-params-draft-v1.0.md) | 区域联营 G0-6 业务默认参数模板：结算规则/区域配置/数据策略/合作方四表（占位值待确认） | AI 初稿·待财务运营确认 |
