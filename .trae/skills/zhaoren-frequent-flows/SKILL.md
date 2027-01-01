@@ -232,6 +232,18 @@ http.version=HTTP/1.1        ← 规避中间设备 h2 缺陷
 http.proxy=127.0.0.1:7890    ← 默认走代理
 ```
 
+### 端口实测增补（2027-01-01，Clash Verge 2.x）
+
+- **7890 已非默认在听端口**：Clash Verge 实际监听 **33331 / 7897**（取证：`Get-NetTCPConnection -OwningProcess <ClashVerge进程PID> | Select-Object -ExpandProperty LocalPort`）。四象限探测 7890 前先探测真实监听端口，再判读。
+- **直连 443 不稳窗口实证**（2027-01-01）：push 报 `SSL unexpected eof while reading`（OpenSSL 3.5.7）时，显式 7897 一次成功：
+
+```powershell
+git -C C:\zhaoren -c http.proxy=http://127.0.0.1:7897 -c https.proxy=http://127.0.0.1:7897 push origin master
+git -C C:\zhaoren -c http.proxy=http://127.0.0.1:7897 -c https.proxy=http://127.0.0.1:7897 ls-remote origin master   # 同通道核对 SHA
+```
+
+- mirror 走 SSH key 不受此影响（C-5.4）。
+
 ### 双通道四象限判读（push 前一次取证，选通道不盲试）
 
 ```powershell
@@ -454,6 +466,7 @@ Invoke-RestMethod -Uri ".../api" -Method Post -Headers @{'X-Admin-Key'=$k;'Conte
 | 现象 | 根因 | 正确姿势 |
 |---|---|---|
 | push 超时 21s | 本机默认代理 7890 死端口 | `-c http.proxy= -c https.proxy= push` |
+| push 报 `SSL unexpected eof while reading`（OpenSSL 3.5.7） | 直连 443 不稳窗口（2027-01-01 实证） | 显式 7897：`-c http.proxy=http://127.0.0.1:7897 -c https.proxy=http://127.0.0.1:7897 push`，ls-remote 同代理核对；7890 不在听时先探测 Clash Verge 真实端口（33331/7897） |
 | nosql execute 报 `INVALID_PARAM ... Expected property name` | PowerShell 引号破坏 JSON | .cjs + spawnSync + shell:true |
 | nosql execute 报 `EINVAL` | cloudbase.cmd 在 spawnSync 里 shell:false | 改 `shell: true` |
 | dump 后 JSON.parse 报 Unexpected token | dump 返回 NDJSON | 按 `\n` split 逐行 parse |
