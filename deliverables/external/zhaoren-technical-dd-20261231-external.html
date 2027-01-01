@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>「找个人帮忙」技术尽调报告（对外版）</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#fff; --ink:#1c2430; --sub:#5c6675; --line:#e2e7ee;
+    --brand:#173f6b; --brand-soft:#eaf1fa; --ok:#146c55; --ok-bg:#e9f6f1;
+    --warn:#9a5b10; --warn-bg:#fdf4e4; --risk:#a12622; --risk-bg:#fbebea; --info:#315f8f; --info-bg:#edf3f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.78 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
+  .page{max-width:1060px;margin:0 auto;padding:34px 22px 60px;}
+  header.cover{background:linear-gradient(135deg,#102c4c,#173f6b 58%,#2a659f);color:#fff;border-radius:18px;padding:36px 34px 28px;box-shadow:0 14px 34px rgba(16,44,76,.22);}
+  .eyebrow{font-size:12px;letter-spacing:.2em;opacity:.82;}
+  header.cover h1{margin:12px 0 8px;font-size:29px;line-height:1.35;}
+  header.cover p{margin:0;font-size:14.5px;opacity:.93;}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;}
+  .meta span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:4px 12px;font-size:12.5px;}
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin-top:20px;}
+  h2{font-size:19px;margin:0 0 14px;padding-left:12px;border-left:4px solid var(--brand);line-height:1.35;}
+  h3{font-size:15.5px;margin:20px 0 8px;}
+  p{margin:8px 0;}
+  .lead{font-size:16px;line-height:1.88;}
+  .small{font-size:12.5px;color:var(--sub);}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px;}
+  .card{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfcfe;}
+  .card b{display:block;font-size:19px;line-height:1.35;color:var(--brand);}
+  .card small{display:block;color:var(--sub);font-size:12.5px;margin-top:5px;}
+  table{width:100%;border-collapse:collapse;margin:12px 0 4px;font-size:14px;}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top;}
+  th{background:#f1f5fa;font-weight:600;}
+  .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;line-height:1.7;white-space:nowrap;}
+  .tag.ok{background:var(--ok-bg);color:var(--ok);}
+  .tag.warn{background:var(--warn-bg);color:var(--warn);}
+  .tag.risk{background:var(--risk-bg);color:var(--risk);}
+  .tag.info{background:var(--info-bg);color:var(--info);}
+  ul{margin:8px 0 8px 20px;padding:0;}
+  li{margin:5px 0;}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .panel{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfcfe;}
+  .panel h4{margin:0 0 8px;font-size:14.5px;}
+  .callout{border-left:4px solid var(--brand);background:var(--brand-soft);border-radius:8px;padding:12px 15px;margin:12px 0;font-size:14px;}
+  .callout.warn{border-left-color:#c77b3c;background:var(--warn-bg);}
+  @media (max-width:760px){.cards{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}section{padding:20px 16px}}
+  @media print{body{background:#fff}.page{max-width:none;padding:0}section,header.cover{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="cover">
+    <div class="eyebrow">TECHNICAL DUE DILIGENCE REPORT · EXTERNAL</div>
+    <h1>「找个人帮忙」技术尽调报告</h1>
+    <p>面向技术合作伙伴的架构、工程质量、安全与可运维性客观评估</p>
+    <div class="meta">
+      <span>版本：对外版 v1.1（双专家评审修订）</span>
+      <span>日期：2026-12-31</span>
+      <span>形态：微信小程序 + 云开发 + 运营后台</span>
+      <span>用途：合作技术尽调</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>一、技术尽调结论</h2>
+    <p class="lead">
+      项目采用微信原生小程序、微信云开发（云函数 / 文档数据库 / 云存储）和 Web 运营后台的务实 Serverless 架构，
+      选型与业务复杂度、团队规模匹配；工程治理、自动化回归与过程可追溯性明显强于同阶段早期项目。
+      当前核心技术短板集中在<strong>开发与生产环境隔离、真实支付资金链路验证、真机与真实流量验证、生产证据自动化核对</strong>，
+      属于「可继续迭代并可进入试点」的技术底座，而非「已通过规模化或独立安全认证」的成熟系统；
+      当前<strong>零真实用户、零真实交易、零收入</strong>，计费与套餐配额为历史估算未经实测。
+    </p>
+    <div class="cards">
+      <div class="card"><b>中上</b><small>架构与工程治理成熟度</small></div>
+      <div class="card"><b>1325 / 0</b><small>离线单测通过 / 失败；一致性对比 475（不含真机/压测/渗透）</small></div>
+      <div class="card"><b>设计较强</b><small>安全与隐私控制；生产证据待补</small></div>
+      <div class="card"><b>有条件</b><small>可支撑试点；规模化前需治理</small></div>
+    </div>
+    <div class="callout">
+      <strong>技术建议：</strong>合作如进入真实交易或规模化阶段，应优先完成「环境隔离、真实支付与对账、生产只读回读、iOS 真机覆盖、容量与告警」五项治理，
+      再扩大功能与流量投入。
+    </div>
+  </section>
+
+  <section>
+    <h2>二、系统规模与技术栈（截至 2026-12-31）</h2>
+    <table>
+      <thead><tr><th style="width:18%">维度</th><th style="width:38%">现状</th><th>评价</th></tr></thead>
+      <tbody>
+        <tr><td>客户端</td><td>微信原生小程序（WXML / WXSS / JS），39 个页面（主包 20 + 3 个分包 19），5 项底部导航</td><td>原生性能与稳定性好，体验版主包约 708KB（低于 2MB 限制）；分包结构清晰；仅支持微信生态，跨端需另建。</td></tr>
+        <tr><td>服务端</td><td>21 个可部署云函数 + 1 个共享模块；核心函数按 action 模块拆分；定时任务处理订单超时</td><td>按业务域拆分清楚，定位与维护成本较低；共享模块通过同步与一致性检查防漂移；局限是云函数间无分布式事务，依赖幂等与状态机保障。</td></tr>
+        <tr><td>数据层</td><td>39 个文档数据库集合；金额统一整数「分」；运行时配置集中于云端配置中心</td><td>数据模型与配置驱动设计合理、运营灵活；线上唯一索引、安全规则必须以云端回读为准，代码声明不等于线上已生效。</td></tr>
+        <tr><td>运营后台</td><td>Vue 单页应用，约 34 个页面/组件；通过云服务 HTTP 网关访问，具备会话与角色鉴权；35 个后台业务模块</td><td>前后端边界清晰并复用云底座；后台审核、配置、审计、导出能力较全；需持续做好密钥轮换与最小权限。</td></tr>
+        <tr><td>自动化与治理</td><td>离线单测 1325 项全部通过（不含真机、性能压测与第三方渗透）；新旧逻辑一致性对比 475 例；自动化检查可一键复跑并生成校验凭证；具备部署、备份、功能与技术债台账</td><td>工程规范与可追溯性强，迭代回归风险可控；对既定流程依赖较高，团队扩张需制度化复制。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>三、架构与代码组织评价</h2>
+    <div class="cols">
+      <div class="panel">
+        <h4>做得好的地方</h4>
+        <ul>
+          <li><strong>边界清晰：</strong>小程序端、云函数、后台代理、共享规则源职责明确；共享代码有单一规范源与同步校验。</li>
+          <li><strong>配置驱动：</strong>场景、费率、超时、风控开关由云端配置中心统一下发，前端只作兜底，便于运营调整与灰度。</li>
+          <li><strong>状态机与金额口径严谨：</strong>订单状态、超时规则、四确认、信用分、整数分金额均有统一规则与测试覆盖。</li>
+          <li><strong>权限与错误码测试充分：</strong>登录/后台角色、拒绝分支、越权、导出二次确认等有专门用例。</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>技术风险与局限</h4>
+        <ul>
+          <li><strong>单体云函数 action 较多：</strong>高频函数集中大量业务分支，建议持续以契约测试与模块拆分控制复杂度。</li>
+          <li><strong>无跨函数事务：</strong>订单、流水、通知、信用分等跨集合一致性依赖应用层幂等/补偿，必须持续审计关键路径。</li>
+          <li><strong>配置集中风险：</strong>云端配置一处错误可能全量生效，需强化变更审计、干跑与快速回滚。</li>
+          <li><strong>运维仍偏人工：</strong>云端索引、安全规则、函数版本一致性以人工回读为主，尚未形成持续自动核对。</li>
+          <li><strong>平台与团队依赖：</strong>深度绑定微信小程序 + 微信云开发生态，迁移至其他云/平台存在改造成本；关键维护人依赖较高；常驻治理规范体量接近上限，团队扩张需制度化复制。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>四、正确性、数据与资金一致性</h2>
+    <table>
+      <thead><tr><th style="width:22%">主题</th><th>现状</th><th style="width:12%">评价</th></tr></thead>
+      <tbody>
+        <tr><td>订单状态机</td><td>完整多状态流转（待支付、待确认、待履约、履约中/中断、部分完成、已完成、已取消、已退款、已评价、关闭、争议等），含改期/取消/超时，配套状态日志与权限测试</td><td><span class="tag ok">较强</span></td></tr>
+        <tr><td>金额与结算</td><td>统一整数「分」；平台抽成与实收为账面计算；支付、提现为模拟通道，不产生真实扣款</td><td><span class="tag warn">模型清晰·未接真钱</span></td></tr>
+        <tr><td>真实支付前置</td><td>加时补付/退款按支付流水唯一真值收敛已完成大部分；历史对账差异按登记不修数处理；真实支付需持牌支付机构直收/分账，避免资金归集形成二清；接入前需严格复核</td><td><span class="tag warn">真实支付阻断项</span></td></tr>
+        <tr><td>实时与消息</td><td>消息通知以轮询与订阅消息为主，部分页面已采用实时监听（watch）信号式并带兜底降级，仍在灰度收尾</td><td><span class="tag info">渐进中</span></td></tr>
+        <tr><td>模拟边界</td><td>支付、提现与人脸实名核验为模拟口径；接单方真实身份尚未核验；保险实投未落地（仅模拟记录）；不能据此推断真实资金安全、实名合规、线下安全或支付渠道能力</td><td><span class="tag warn">验证边界</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>五、安全与隐私</h2>
+    <div class="cols">
+      <div class="panel">
+        <h4>已有控制</h4>
+        <ul>
+          <li>登录态与后台会话/角色鉴权；后台登录限流与异常密钥拒绝测试。</li>
+          <li>敏感字段加密存储、后台脱敏展示、导出二次确认与字段白名单。</li>
+          <li>模拟/测试身份兜底采用 fail-closed；关键集合配置安全规则并要求云端回读。</li>
+          <li>操作审计日志、敏感动作留痕与越权/错误码用例覆盖。</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>主要缺口</h4>
+        <ul>
+          <li><strong>开发与生产共用同一云环境：</strong>误配置、误写或测试数据可直接影响生产，是当前最高结构性风险。</li>
+          <li>未做第三方渗透测试或等保认证；安全结论主要基于代码、自动化测试与人工回读。</li>
+          <li>云端唯一索引、安全规则、函数版本一致性尚未自动持续核对。</li>
+          <li>发布前隐私保护指引、后台密钥轮换等事项尚未全部闭环。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>六、可运维性与扩展性</h2>
+    <table>
+      <thead><tr><th style="width:20%">能力</th><th>现状</th><th style="width:13%">评价</th></tr></thead>
+      <tbody>
+        <tr><td>部署与回滚</td><td>串行部署、部署记录与云端回读流程、体验版可回退；有发布操作规范</td><td><span class="tag ok">较好</span></td></tr>
+        <tr><td>备份与恢复</td><td>代码主仓 + 服务器镜像 + 本地每日全量/增量/校验链 + 第三方云端异地备份；对象存储异地通道未接入</td><td><span class="tag ok">基本健全</span></td></tr>
+        <tr><td>监控与告警</td><td>依赖云平台监控/日志 + 用量基线 + 心跳与人工巡检；无统一 APM、错误分级告警与自动压测体系</td><td><span class="tag warn">中等</span></td></tr>
+        <tr><td>容量与成本</td><td>按历史估算，基础套餐（约 20 万次调用/月）下约百级日活接近配额边界；计费单价与配额未经真实流量实测；规模化前需扩容与降频复算</td><td><span class="tag warn">需规划</span></td></tr>
+        <tr><td>扩展能力</td><td>新模块设计上可采用独立分包 + 新集合/云函数，复用账号、后台与合规底座；健康类新业务需额外合规与模型成本</td><td><span class="tag info">可扩展·另算合规</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>七、主要技术风险与建议优先级</h2>
+    <table>
+      <thead><tr><th style="width:6%">序</th><th style="width:24%">事项</th><th style="width:11%">等级</th><th>影响</th><th style="width:25%">建议</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>开发/生产共用云环境</td><td><span class="tag risk">高</span></td><td>测试与误操作可污染生产数据，制约合规与规模化。</td><td>建立独立测试环境，完成函数、索引、配置镜像及造数清理演练。</td></tr>
+        <tr><td>2</td><td>真实支付前资金口径与对账</td><td><span class="tag warn">中高</span></td><td>真实支付接入后若口径不统一可能产生多退/资损；当前 mock 不受影响。</td><td>接入前执行严格对账复核与结算/退款/税务方案评审。</td></tr>
+        <tr><td>3</td><td>发布前合规与密钥项</td><td><span class="tag warn">中高</span></td><td>小程序备案、经营主体与服务类目资质尚无完成证据；隐私指引 11 项重填报、后台密钥轮换未闭环将影响提审或安全。</td><td>纳入上线前清单逐项核验并验收留证。</td></tr>
+        <tr><td>4</td><td>iOS 真机覆盖不足</td><td><span class="tag warn">中</span></td><td>订阅消息/iOS 锁屏与跳转链路未实证，存在上线体验风险。</td><td>安排 iOS 实机按验收单闭环。</td></tr>
+        <tr><td>5</td><td>实时化灰度收尾</td><td><span class="tag info">低中</span></td><td>部分页面实时开关与降级验证未闭环，存在耗用与一致性问题。</td><td>完成灰度开关回收、降级验收与用量复算。</td></tr>
+        <tr><td>6</td><td>文档口径与流程约束</td><td><span class="tag info">中（治理）</span></td><td>部分入口文档存在旧页面数字；流程/规则维护接近体积上限，影响可持续性。</td><td>入口文档按实测持续同步；规则下沉归档、扩大自动化核对。</td></tr>
+        <tr><td>7</td><td>真实流量与压测缺失</td><td><span class="tag info">中</span></td><td>并发、性能与配额结论主要来自设计与历史估算，未经峰值检验；零真实运营数据（用户/交易/收入）。</td><td>试点前完成压测与容量基线，建立统一告警；以试点真实数据验证。</td></tr>
+        <tr><td>8</td><td>生态锁定与关键人依赖</td><td><span class="tag info">中</span></td><td>依赖微信小程序 + 云开发，跨云迁移需改造；关键维护人依赖较高；治理规范体积接近上限。</td><td>建立团队化文档与双人交接；新规范下沉归档；评估备选迁移路径与成本。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>八、分阶段建议</h2>
+    <div class="cols">
+      <div class="panel">
+        <h4>上线/试点前（必须）</h4>
+        <ul>
+          <li>完成小程序备案、经营主体公示、服务类目资质核验；完成提审前审计、最终全量备份与云端只读核验（函数版本、索引、安全规则、配置）。</li>
+          <li>完成隐私保护指引 11 项重填报与提审材料一致性核对、后台密钥轮换。</li>
+          <li>完成 iOS 关键链路真机验证，确认实时化灰度开关默认安全态。</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>规模化前（应做）</h4>
+        <ul>
+          <li>建立独立测试云环境并演练环境切换与数据清理。</li>
+          <li>真实支付接入与严格资金对账、退款/结算/税务方案；实名核身合规方案。</li>
+          <li>完成压测与容量规划（云函数并发、数据库读写、套餐配额）；建立告警分级与值班。</li>
+          <li>关键配置、索引与函数版本自动核对，降低人工回读依赖。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout warn">
+      <strong>当前未闭合技术债 4 项：</strong>① iOS 真机覆盖不足；② 开发/生产共用单云环境（阶段 2 暂缓，待商务确认成本后恢复）；
+      ③ 真实支付前资金口径收敛与对账；④ 实时化 watch 灰度收尾。建议按上表并逐项验收关闭，关闭前不以「已完成」对外表述。
+    </div>
+  </section>
+
+  <section>
+    <h2>九、结论与尽调边界</h2>
+    <ul>
+      <li><strong>综合评价：</strong>架构与工程治理中上，自动化测试与可追溯性是亮点；安全、真实资金与大规模承载能力属于「设计较强、生产证据待补」；当前零真实用户、零交易、零收入。</li>
+      <li><strong>适配阶段：</strong>提审上线前收尾、小范围试点运营、区域或场景合作的技术底座。</li>
+      <li><strong>不应假设：</strong>已真实收款运营、已通过独立安全认证、可立即支撑高并发或全国规模化；计费与配额结论未经真实流量验证。</li>
+    </ul>
+    <p class="small">
+      尽调边界：本报告基于截至 2026-12-31 项目方提供的系统资料与本地自动化核验结果整理，未进行生产环境写入、真实用户数据访问、第三方渗透测试或正式性能压测；
+      代码基线对应 2026-12-27 体验版。所有数字与状态以正式尽调时的最新实测与云端回读为准。
+    </p>
+  </section>
+
+  <footer>
+    「找个人帮忙」技术尽调报告 · 对外版 v1.1（双专家评审修订） · 2026-12-31 · 仅供合作技术尽调参考
+  </footer>
+</div>
+</body>
+</html>

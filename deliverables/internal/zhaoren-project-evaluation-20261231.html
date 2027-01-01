@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>「找人帮忙」项目客观评价报告（2026-12-31）</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2937; --sub:#5b6472; --line:#e5e9ef;
+    --brand:#1d4ed8; --brand-soft:#eef3ff; --ok:#0f766e; --ok-bg:#e8f7f4;
+    --warn:#b45309; --warn-bg:#fff7e8; --risk:#b91c1c; --risk-bg:#fdeeee;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
+  .page{max-width:1040px;margin:0 auto;padding:34px 22px 60px;}
+  header.cover{background:linear-gradient(135deg,#1d4ed8,#0f3b9f);color:#fff;border-radius:18px;padding:34px 34px 28px;box-shadow:0 14px 34px rgba(29,78,216,.18);}
+  header.cover .eyebrow{font-size:12px;letter-spacing:.14em;opacity:.82;text-transform:uppercase;}
+  header.cover h1{margin:10px 0 8px;font-size:28px;line-height:1.35;letter-spacing:.02em;}
+  header.cover p{margin:0;opacity:.9;font-size:14px;}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;}
+  .meta span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:4px 12px;font-size:12.5px;}
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin-top:20px;}
+  h2{font-size:19px;margin:0 0 14px;padding-left:12px;border-left:4px solid var(--brand);line-height:1.3;}
+  h3{font-size:15.5px;margin:22px 0 8px;color:#111827;}
+  p{margin:8px 0;}
+  .lead{font-size:16px;line-height:1.85;}
+  .muted{color:var(--sub);font-size:13px;}
+  .verdict{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px;}
+  .verdict .box{border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;background:#fbfcfe;}
+  .verdict b{display:block;font-size:20px;line-height:1.2;color:var(--brand);}
+  .verdict small{display:block;color:var(--sub);font-size:12.5px;margin-top:6px;}
+  table{width:100%;border-collapse:collapse;margin:12px 0 4px;font-size:14px;}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top;}
+  th{background:#f3f6fb;font-weight:600;color:#263043;}
+  .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;line-height:1.7;white-space:nowrap;}
+  .tag.ok{background:var(--ok-bg);color:var(--ok);}
+  .tag.warn{background:var(--warn-bg);color:var(--warn);}
+  .tag.risk{background:var(--risk-bg);color:var(--risk);}
+  .tag.info{background:var(--brand-soft);color:var(--brand);}
+  ul{margin:8px 0 8px 20px;padding:0;}
+  li{margin:5px 0;}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .panel{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfcfe;}
+  .panel h4{margin:0 0 8px;font-size:14.5px;}
+  .callout{border-left:4px solid var(--brand);background:var(--brand-soft);border-radius:8px;padding:12px 14px;margin:12px 0;font-size:14px;}
+  .callout.warn{border-left-color:#d97706;background:var(--warn-bg);}
+  .small{font-size:12.5px;color:var(--sub);}
+  footer{margin-top:22px;color:var(--sub);font-size:12.5px;line-height:1.8;}
+  @media (max-width:760px){
+    .verdict{grid-template-columns:1fr 1fr}
+    .cols{grid-template-columns:1fr}
+    section{padding:20px 16px}
+    header.cover{padding:24px 18px}
+  }
+  @media print{
+    body{background:#fff}
+    .page{max-width:none;padding:0}
+    section,header.cover{break-inside:avoid;box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="cover">
+    <div class="eyebrow">Project Evaluation · For Partner Review</div>
+    <h1>「找人帮忙」项目客观评价报告</h1>
+    <p>基于仓库台账、代码结构、自动化门禁与近期交接记录的第三方视角客观评估</p>
+    <div class="meta">
+      <span>评估快照：2026-12-31</span>
+      <span>仓库提交：aae5ccbb（代码基线 8448905f）</span>
+      <span>形态：微信原生小程序 + 微信云开发 + 运营后台</span>
+      <span>用途：合作沟通参考</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>一、总体判断（一页结论）</h2>
+    <p class="lead">
+      这是一个<strong>业务闭环较完整、工程治理明显强于同阶段早期项目</strong>的微信小程序产品：
+      产品侧覆盖需求发布、匹配抢单、订单履约（多状态机）、支付（模拟）、评价、投诉/爽约、信用与提现、IM 与安全求助、运营后台；
+      工程侧具备自动化测试、A/B 等价校验、离线门禁、变更/部署/功能/技术债/交接台账与多通道备份。
+    </p>
+    <div class="verdict">
+      <div class="box"><b>中上</b><small>工程化与流程治理成熟度</small></div>
+      <div class="box"><b>较完整</b><small>核心业务功能闭环（约 295 条登记功能已验证）</small></div>
+      <div class="box"><b>有条件</b><small>发布就绪度：尚未正式提审/上线，存在提审前待清零项</small></div>
+      <div class="box"><b>设计阶段</b><small>第二曲线「健康时空」：仅设计完成，未实施</small></div>
+    </div>
+    <div class="callout">
+      <strong>一句话结论：</strong>适合作为「已有扎实工程底座的待上线/待灰度产品」进行合作评估；
+      合作前需重点确认<strong>正式上线前置项、真实支付与资金合规、隐私与数据合规、单云环境隔离、iOS 真机覆盖</strong>，
+      不宜按「已公开运营的成熟商业化平台」估值或承诺。
+    </div>
+    <p class="small">说明：本报告为基于仓库内证据的工程与产品评估，未做外部财务、法务、商业尽调；不构成法律、财务或投资建议。</p>
+  </section>
+
+  <section>
+    <h2>二、项目规模与资产盘点（实测口径）</h2>
+    <table>
+      <thead><tr><th style="width:34%">维度</th><th>实测数据</th><th style="width:36%">说明</th></tr></thead>
+      <tbody>
+        <tr><td>小程序页面</td><td>39 页（主包 20 + 3 个分包 19）</td><td>5 项自定义 tabBar；主包与分包结构清晰</td></tr>
+        <tr><td>云函数</td><td>22 个目录（21 个可部署云函数 + 1 个共享代码目录）</td><td>订单、匹配、支付、IM、后台、定时器等按域拆分</td></tr>
+        <tr><td>数据库集合</td><td>39 个（初始化声明 32 + 运行时使用 7）</td><td>覆盖需求、订单、支付、IM、评价、信用、通知、审计等</td></tr>
+        <tr><td>运营后台</td><td>34 个页面/组件（.vue）；35 个后台业务 action 模块</td><td>与小程序共用云开发与后台登录/角色体系</td></tr>
+        <tr><td>功能登记台账</td><td>约 330 条功能登记：295 条标注「已验证」、17 条标注「待验证」</td><td>其余为口径变体/备注；真机与自动化证据分别留痕</td></tr>
+        <tr><td>自动化质量门禁</td><td>单测 1325 / 1325 通过，0 失败；A/B 等价校验 475 例；离线门禁 EXIT=0</td><td>含 118 例已知演进差异登记；本次评估前实跑复核</td></tr>
+        <tr><td>工程资产</td><td>项目规则体系、PRD/架构/API/数据模型/运维 SOP、变更/部署/技术债台账、交接提示词；37 个项目技能</td><td>文档与过程可追溯性高，便于交接与新团队接手</td></tr>
+        <tr><td>备份通道</td><td>GitHub 主仓 + CVM 代码镜像 + 本地每日全量/增量/校验链 + 飞书异地（当日校验成功）</td><td>对象存储异地通道尚未接入</td></tr>
+      </tbody>
+    </table>
+    <p class="small">口径：页面/云函数/集合/后台/台账/测试数为 2026-12-31 在仓库内实测；体验版 v1.6.83 对应代码基线 8448905f（2026-12-27 台账），此后仓库提交均为文档。</p>
+  </section>
+
+  <section>
+    <h2>三、客观优势</h2>
+    <div class="cols">
+      <div class="panel">
+        <h4>1. 业务链路完整、复杂度真实</h4>
+        <ul>
+          <li>需求发布与匹配 → 抢单/报名 → 订单多状态流转（含待支付、四确认、履约、改期/加时、取消、投诉/爽约、评价等）→ 模拟支付与资金记录。</li>
+          <li>配套 IM、通知、订阅消息、信用分、提现、安全求助（SOS）、举报与运营后台审核/仲裁/配置。</li>
+          <li>不是单页 Demo，而是接近可上线形态的多角色业务系统。</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>2. 自动化质量门禁较扎实</h4>
+        <ul>
+          <li>1325 个单测全通过；475 例 A/B 等价校验；离线门禁一键可复跑并生成可校验凭证。</li>
+          <li>状态机/配置/权限/错误路径有专项规则与用例；对“静默吞错”“共享副本漂移”等常见问题有静态门禁。</li>
+          <li>本轮评估期间实跑均通过，不是仅停留在历史文档结论。</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>3. 过程治理与可追溯性强</h4>
+        <ul>
+          <li>需求台账、变更日志、部署记录、功能清单、技术债清单、交接文档与运维 SOP 成体系。</li>
+          <li>关键变更通常带「提交 → 门禁 → 云端回读/真机验证 → 台账登记」证据链。</li>
+          <li>37 个项目技能与交接提示词，使 AI/新成员接手的规范成本较低。</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>4. 安全与合规意识较强</h4>
+        <ul>
+          <li>敏感字段加密/脱敏、后台角色鉴权、操作审计、越权与错误码测试已有设计并用例覆盖。</li>
+          <li>隐私与合规事项有清单化管理（隐私指引、独立同意、第三方/接口约束等）。</li>
+          <li>支付使用模拟通道并在提审说明中如实披露，降低早期资金与合规风险。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>四、客观短板与风险（需合作伙伴知悉）</h2>
+    <table>
+      <thead><tr><th style="width:18%">风险项</th><th style="width:11%">等级</th><th>现状与影响</th><th style="width:29%">后续处理方向</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>尚未正式上线 / 提审前待清零项</td>
+          <td><span class="tag risk">高（就绪度）</span></td>
+          <td>根据台账，项目仍处体验版阶段（代码基线 v1.6.83 / 2026-12-27），尚无公开上线证据；隐私保护指引 11 项后台重填报、提审前审计、最终全量备份、后台密钥轮换等仍待执行（以最新台账为准）。</td>
+          <td>完成提审前清零清单、执行提审前审计与冻结备份，再由人工提交审核与灰度。</td>
+        </tr>
+        <tr>
+          <td>支付为模拟通道</td>
+          <td><span class="tag warn">中（商业闭环）</span></td>
+          <td>当前版本不产生真实扣款，真实微信支付、退款对账、结算与分账未接通；不能把模拟支付通过等同于真实资金安全。</td>
+          <td>接入真实支付前完成商户资质、资金口径收敛、对账与退款/分账专项验收。</td>
+        </tr>
+        <tr>
+          <td>开发/生产共用单一云环境</td>
+          <td><span class="tag warn">中（结构性）</span></td>
+          <td>测试写操作可能直落生产数据；虽有应用层 fail-closed 与操作约束，仍属结构性运维风险（已立二期，阶段 2 暂缓以等待商务/计费决策）。</td>
+          <td>商务确认后创建独立测试环境并迁移验证演练；暂缓期间保持“只读优先 + 写库四件套”。</td>
+        </tr>
+        <tr>
+          <td>iOS 真机覆盖不完整</td>
+          <td><span class="tag warn">中（发布风险）</span></td>
+          <td>部分订阅消息/锁屏通知与链路仅有 Android 真机证据；验收单已就绪，缺 iOS 设备执行。</td>
+          <td>提审前安排 iOS 真机按验收单闭环，或明确由合作方补齐。</td>
+        </tr>
+        <tr>
+          <td>真实支付前置的资金口径事项</td>
+          <td><span class="tag warn">中（阻断真实支付）</span></td>
+          <td>加时补付/退款按流水唯一真值收敛已完成大部分且已登记，剩余真实支付通道切换前需复核历史对账差异。</td>
+          <td>真实支付前执行严格对账与专项回归，不阻断当前模拟支付版本提审。</td>
+        </tr>
+        <tr>
+          <td>文档口径漂移风险</td>
+          <td><span class="tag info">低-中</span></td>
+          <td>部分早期入口文档（如页面规格/组件说明）仍保留旧页面数、旧分包结构；核心架构与数据模型已于 2026-12-30 按实测订正，但整体仍需持续同步。</td>
+          <td>以代码与实测为准；后续变更同步入口文档并纳入文档链接/门禁巡检。</td>
+        </tr>
+        <tr>
+          <td>业务与商业数据未验证</td>
+          <td><span class="tag info">中（合作尽调）</span></td>
+          <td>仓库与文档中未见公开上线后的真实用户规模、留存、GMV、付费/收入与合规资质批复证据；产品价值仍待市场验证。</td>
+          <td>合作前以真实运营数据、合规批复与商户资质为准单独尽调。</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>五、发布就绪度评估</h2>
+    <table>
+      <thead><tr><th style="width:22%">维度</th><th style="width:14%">状态</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>核心功能代码</td><td><span class="tag ok">基本完备</span></td><td>约 295 条功能已验证；订单/履约/投诉/评价/IM/后台等主链路具备实现与验证记录。</td></tr>
+        <tr><td>自动化回归</td><td><span class="tag ok">通过</span></td><td>离线门禁 EXIT=0；单测 1325/1325；A/B 475；凭证链校验通过。</td></tr>
+        <tr><td>备份与恢复</td><td><span class="tag ok">基本具备</span></td><td>每日备份链、飞书异地、Git 双远端（GitHub + CVM 镜像）在运行；COS 未接入；提审前最终全量备份待执行。</td></tr>
+        <tr><td>隐私与合规</td><td><span class="tag warn">待补齐</span></td><td>隐私保护指引 11 项后台重填报及审核状态、提审材料一致性仍为发布前置事项。</td></tr>
+        <tr><td>真实支付 / 实名</td><td><span class="tag warn">未接真实</span></td><td>模拟支付、实名核身 mock 属当前版本既定口径，需在提审说明中如实披露；真实能力接商务/资质进展另行推进。</td></tr>
+        <tr><td>iOS 真机</td><td><span class="tag warn">待补验</span></td><td>关键订阅消息/iOS 展示链路待 iOS 设备验收。</td></tr>
+        <tr><td>监控与配额</td><td><span class="tag warn">需持续观察</span></td><td>已有用量基线与预警机制；历史估算显示基础套餐下约百级日活接近成本/配额边界，规模化前需复算与扩容评估。</td></tr>
+      </tbody>
+    </table>
+    <div class="callout warn">
+      <strong>就绪度结论：</strong>可评价为「<strong>上线前收尾阶段</strong>」而非「已上线成熟运营」。若合作伙伴以“可提审/可灰度产品”为合作起点，需共同确认并补齐上述待清零项；若以“已规模化商业产品”为前提，则当前证据不足。
+    </div>
+  </section>
+
+  <section>
+    <h2>六、第二曲线「健康时空（个人健康档案）」评估</h2>
+    <table>
+      <thead><tr><th style="width:24%">维度</th><th>现状</th></tr></thead>
+      <tbody>
+        <tr><td>定位</td><td>拟在现有平台内新增个人健康档案模块：资料拍照/上传、OCR 识别、本人核对归档、时间线检索、知安健康问答与当次照片解读、日常血压/体重/血糖记录、运营脱敏后台。</td></tr>
+        <tr><td>当前进度</td><td><span class="tag info">设计阶段·未实施</span> 已完成 16 份设计/契约/合规/测试/分期文档 + 决策包 + P0 材料包；T-9 双代理终审完成；D-01~D-12 已按默认假设拍板。</td></tr>
+        <tr><td>下一步前置</td><td>P0-2 法务/合规评审（类目资质、AI 备案、隐私指引、保留期限）、P0-3 供应商选型与 DPA/报价/PoC、P0-4 字段模板与产品确认，均待外部输入回填；P1 实施未立项、零代码。</td></tr>
+        <tr><td>价值与不确定性</td><td>若落地，可与现有平台共享账号、云开发、后台与合规底座，形成健康服务第二增长线；但涉及<strong>敏感个人信息、医疗健康类目、AI 生成内容合规、第三方模型 DPA 与成本</strong>，不确定性与合规门槛显著高于主产品。</td></tr>
+      </tbody>
+    </table>
+    <p class="small">评估口径：健康时空当前只可作为「设计储备/第二曲线规划」纳入合作讨论，不应作为已实现能力或近期确定性收入来源。</p>
+  </section>
+
+  <section>
+    <h2>七、给合作伙伴的建议</h2>
+    <ol>
+      <li><strong>合作定位建议：</strong>以“工程底座扎实、上线前收尾阶段”的真实状态沟通；认可其研发治理与功能完整度，同时明确当前仍是模拟支付与体验版阶段。</li>
+      <li><strong>尽调重点：</strong>① 提审前清零项与隐私合规批复；② 真实支付与资金/结算/退款对账方案；③ 单云环境隔离与生产变更制度；④ iOS 真机与生产云端只读核验；⑤ 真实运营数据与商业模型。</li>
+      <li><strong>可复用资产：</strong>代码工程、39 个集合/21 个云函数的分层结构、自动化测试与门禁体系、完整过程台账、37 个项目技能与交接提示词，均可在合作中直接沿用，降低新团队上手成本。</li>
+      <li><strong>健康时空合作方式：</strong>建议先以“合规与供应商可行性验证”为里程碑（法务评审 + 供应商 DPA/PoC + 字段模板确认），通过后再立项开发，不建议在其上提前投入重资产或对外承诺上线时间。</li>
+      <li><strong>风险共担安排：</strong>对上线时间、资质审批、真实支付接入、第三方模型合规等受外部审批影响的事项，建议在合作协议中设置为条件性里程碑而非硬性承诺。</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>八、证据索引与评估边界</h2>
+    <ul>
+      <li>功能与验证台账：<code>docs/FUNCTION-REGISTRY.md</code>（约 330 条，295 已验证/17 待验证）</li>
+      <li>技术债台账：<code>docs/tech-debt-inventory-20261123.md</code>（未闭合 4 项：iOS 真机、单环境隔离、真实支付前资金口径、实时化灰度收尾）</li>
+      <li>上线前清零清单与运维手册：<code>docs/runbooks/release-zero-checklist.md</code>、<code>docs/runbooks/</code></li>
+      <li>架构与数据模型：<code>docs/ARCHITECTURE.md</code>、<code>docs/DATA_MODEL.md</code>（2026-12-30 已按实测订正核心计数）</li>
+      <li>健康时空设计资产：<code>docs/jiankang/</code>（16 份文档 + 原型参考）</li>
+      <li>近期交接与状态：<code>docs/HANDOFF-20261227.md</code>、<code>docs/HANDOFF-20261231.md</code></li>
+      <li>本轮实测：2026-12-31 离线门禁 EXIT=0；单测 1325/1325 通过；A/B 475；提交 <code>aae5ccbb</code>（代码基线 <code>8448905f</code>，体验版 v1.6.83 口径）。</li>
+    </ul>
+    <p class="small">
+      评估边界：本报告只读核查仓库与本地运行结果，未访问生产用户数据、未进行第三方安全渗透、未做财务与法律尽调；
+      所有“待验证/待清零”状态以截至 2026-12-27 台账及 2026-12-31 仓库实测为准，后续状态请以最新云端回读与台账为准。
+    </p>
+  </section>
+
+  <footer>
+    报告生成：2026-12-31 · 仅供合作沟通参考 · 不构成法律、财务或投资意见
+  </footer>
+</div>
+</body>
+</html>

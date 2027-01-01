@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>健康簿 · 运营后台原型</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="admin.css">
+  <script defer src="base.js"></script>
+  <script defer src="admin.js"></script>
+</head>
+<body>
+  <header class="shell-head">
+    <a class="wordmark" href="index.html"><span data-mark></span><span>健康簿</span></a>
+    <nav class="shell-links" aria-label="原型入口">
+      <a href="index.html">总览</a><a href="app.html">App</a>
+      <a class="current" href="#overview" aria-current="page">运营后台</a>
+      <a href="#notes" data-action="show-notes">业务说明</a>
+    </nav>
+  </header>
+  <main class="admin-stage">
+    <div class="console">
+      <aside class="sidebar">
+        <a class="wordmark" href="#overview"><span data-mark></span><span>运营工作台</span></a>
+        <nav id="admin-nav" aria-label="运营后台菜单"></nav>
+        <div class="sidebar-bottom">
+          <small>当前演示账号</small>
+          <a class="sidebar-account" href="#login"><span class="operator">周</span><span><strong>周宁</strong><br><small>平台运营</small></span><span data-account-icon></span></a>
+        </div>
+      </aside>
+      <div class="console-body">
+        <header class="console-header">
+          <span id="breadcrumb">运营工作台</span>
+          <div class="row"><span class="console-date">2026 年 12 月 22 日</span><a href="#tickets" class="icon-btn" aria-label="打开工单"><span data-alert-icon></span></a></div>
+        </header>
+        <div id="admin-screen" class="admin-screen"></div>
+      </div>
+    </div>
+    <aside id="notes" class="admin-notes" tabindex="-1" aria-label="业务说明">
+      <div id="page-note" class="note-card"></div>
+      <div class="note-card">
+        <h2>演示说明</h2>
+        <p>各页使用独立样例。筛选、状态变更和操作结果只在当前页面演示。业务跳转使用目标页自己的样例。</p>
+        <button type="button" class="btn secondary" data-action="reset" style="margin-top:12px">重置当前页面</button>
+      </div>
+    </aside>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head between"><h2 id="dialog-title"></h2><button class="icon-btn" data-action="close" type="button" aria-label="关闭">✕</button></div>
+    <div class="dialog-body" id="dialog-body"></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
