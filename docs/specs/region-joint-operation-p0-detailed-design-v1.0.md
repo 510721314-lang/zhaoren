@@ -4,7 +4,7 @@
 |---|---|
 | 状态 | **设计交付物（未批准前不实施代码、不改配置/集合/云函数）** |
 | 日期 | 2026-12-31 |
-| 依据 | [方案 v1.3](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec.md)、[最终执行方案 v1.0](file:///c:/zhaoren/docs/specs/region-joint-operation-final-execution-plan-v1.0.md)、[决策台账](file:///c:/zhaoren/docs/specs/region-joint-operation-decisions.md)、[复审 v2](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec-review-v2.md) |
+| 依据 | [方案 v1.7](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec.md)、[最终执行方案 v1.0](file:///c:/zhaoren/docs/specs/region-joint-operation-final-execution-plan-v1.0.md)、[决策台账](file:///c:/zhaoren/docs/specs/region-joint-operation-decisions.md)、[复审 v2](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec-review-v2.md) |
 | 范围 | P0a（主数据/作用域/迁移）与 P0b（演练台账对账/合作方管理/区域运营台）详细设计；不含真实资金与补贴实现 |
 
 ## 1. 前置核实任务（TP-0，Gate 0 内完成，未完成不进入编码）
@@ -136,7 +136,7 @@
 1. G0-2 R-06 法务/财税/支付书面意见（D-2 主路径确认）。
 2. G0-3 隐私政策改版+单独同意+平台↔合作方 DPA 模板。
 3. G0-4 保证金法律性质/存管、特许经营定性、健康/陪诊边界。
-4. G0-5 R-11 dev 云环境创建/`DEV_ENV_ID`/计费（用户手动）。
+4. G0-5 **已关闭**（R-11 书面豁免 2027-01-01 生效：dev 暂缓创建，P0a/P0b 写库在生产带约束进行，豁免全文见 [决策台账 v1.5](file:///c:/zhaoren/docs/specs/region-joint-operation-decisions.md) §4）。
 5. G0-6 业务默认模板：D-5 财务模板、D-4 分区映射/配额周期、D-6 导出审批链、D-7 法务合同模板、SLA 默认。
 6. G0-7 技术实核：`settlement` 写入真源（TP-0.1）、网关/云函数超时（TP-0.2）、注入点/`@VERIFIED` 边界（TP-0.3）、`partner_profile` 扩展索引（TP-0.5）。
 7. 具名责任人与截止日（D-8）：用户指派法务/财税/业务/技术负责人。

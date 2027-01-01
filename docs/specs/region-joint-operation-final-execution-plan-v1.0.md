@@ -4,12 +4,12 @@
 |---|---|
 | 状态 | **用户 2026-12-31 接受路线建议后指示：R-06/R-08/R-09/R-10/R-11 改按默认假设写入方案；2027-01-01 用户拍板 R-11=书面豁免（十条草案生效，G0-5 已关闭，dev 环境暂缓创建），R-06/R-08/R-09/R-10 暂不拍板维持默认假设（待最终拍板）；Gate 0→P0a→P0b→P1→P2 路线与 D-1/D-9/D-10 保留；当前 Gate 0（G0-2/3/4/6/7 待关闭），不改代码** |
 | 日期 | 2026-12-31 |
-| 依据 | [区域联营技术方案 v1.2](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec.md)、[首轮审核](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec-review-v1.0.md)、[复审报告](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec-review-v2.md)、用户 2026-12-31 拍板（R-01/R-02/R-03/R-04/R-05/R-07/R-12） |
+| 依据 | [区域联营技术方案 v1.7](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec.md)、[首轮审核](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec-review-v1.0.md)、[复审报告](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec-review-v2.md)、用户 2026-12-31 拍板（R-01/R-02/R-03/R-04/R-05/R-07/R-12） |
 | 结论 | **有条件进入**：双专家复审确认整改主体到位（A 侧 16/22 已修、B 侧 10/13 已修、无未修），但需先关闭 6 项 2/2 阻塞与 10 项核验项；建议以 **Gate 0 → P0a → P0b → P1 → P2** 推进，每阶段独立验收与回滚 |
 
 ## 1. 一页总览（给决策者）
 
-- **当前状态**：方案 v1.2 已完成三轮设计迭代（初稿 → 审核整改 → 写入剩余默认假设）；未写任何代码/配置/云端。
+- **当前状态**：方案已迭代至 v1.7（初稿 → 审核整改 → 默认假设 → 复审修正 → R-11 拍板书面豁免/G0-5 关闭/数据库选型 D-11）；未写任何代码/配置/云端。
 - **最大的现实约束**：当前项目尚未正式提审上线、支付/实名/保险为 mock、无真实运营数据；区域联营真实资金阶段必须过法务/财税/支付机构评审。
 - **建议决策**：
   1. 批准按本执行方案进入 **Gate 0（合规/决策/详细设计准备）**，先不写产品代码；
@@ -40,7 +40,7 @@
 
 | 任务包 | 内容 | 依赖 | 产出/验收 | 回滚/开关 |
 |---|---|---|---|---|
-| TP-1 主数据 | `region`（城市内分区）、`partner_org`、`partner_qualification`、`region_org_binding`、`region_config`、`region_data_policy` 定义与后台 CRUD | G0-6/G0-8 | 字段/索引与方案 v1.3 一致；云端回读索引；写操作审计 | 功能开关默认关；集合仅增量 |
+| TP-1 主数据 | `region`（城市内分区）、`partner_org`、`partner_qualification`、`region_org_binding`、`region_config`、`region_data_policy` 定义与后台 CRUD | G0-6/G0-8 | 字段/索引与方案 v1.7 一致；云端回读索引；写操作审计 | 功能开关默认关；集合仅增量 |
 | TP-2 权限与数据策略 | `_shared/admin_scope.js`（scope_role 优先/旧 role 兼容/fail-closed）、区域/合作方角色、数据策略投影、导出审批基础；`_shared` 同步/SHA 门禁 | TP-1；G0-3 | 越权单测：A 区/合作方看不到 B 区/合作方；敏感字段/红线条目不可导出；旧后账号兼容 | 作用域开关按区域白名单灰度 |
 | TP-3 解析与快照 | 服务端 `city+district→region`、`region_org_binding` 路由（默认按 G0-6 规则）、需求/订单/支付/退款写入 `region_id/city_code/org_id/config_version` 快照；费率注入点按 G0-7 实核结果实施；不破坏 `@VERIFIED` | TP-1；G0-7；G0-6 | 需求→订单→支付→退款链路区域归属正确；无可用合作方走兜底/拒绝；成都旧流程无回归 | `region_enforcement` 影子→强制灰度；可回退旧解析 |
 | TP-4 迁移与兼容 | 成都默认区域/分区建立、存量数据回填（dry-run+异常清单+批次记录）、旧 `city_enabled` 派生与缓存失效、回滚演练 | TP-3；G0-5 | dry-run 异常清单人工确认；回填可回滚；旧订单读取兼容；旧客户端提示不变 | 迁移批次号+备份；异常可重新映射 |
@@ -86,7 +86,7 @@
 |---|---|---|
 | D-1 | 批准以 Gate 0→P0a→P0b→P1→P2 执行并先出方案 v1.3 | 批准；先 Gate 0 与详细设计，不写代码 |
 | D-2 | R-06 支付路径 | 默认按「持牌支付机构直收+分账」主路径；若法务认为平台直收分润可行则作为实施路径；未确认不开放真实资金 |
-| D-3 | R-11 环境隔离 | 建议恢复 dev 环境（隔离测试/迁移安全），若商务暂缓需书面豁免+四件套 |
+| D-3 | R-11 环境隔离 | **已拍板（2027-01-01）：书面豁免**（十条草案生效，G0-5 已关闭，dev 环境暂缓创建）；恢复隔离路径已裁定不采用 |
 | D-4 | R-10 路由默认值 | 分区匹配→场景→绑定 active→priority→weight→平台兜底；配额周期月/自然周待定；默认用户不选合作方 |
 | D-5 | 结算规则默认模板 | 比例/周期/税费发票主体由财务给模板；平台费率与区域分润基数写清；P0 演练 |
 | D-6 | 数据策略默认 | 区域默认 `summary/masked_only/own_region_masked/export=false`；导出需平台审批；红线不可配置 |
