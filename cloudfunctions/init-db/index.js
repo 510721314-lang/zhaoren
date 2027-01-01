@@ -21,7 +21,12 @@ const COLLECTIONS = [
   // 2026-10-26 学习考试中心 S2(26→31): 题目 SSOT / 考试留痕 / 证书 / 学习进度 / 学习内容
   'questions', 'exam_sessions', 'certificates', 'study_records', 'study_content',
   // 2026-11-21 批1：服务项目与 SOP（feature-plan-service-sop D2 已批），纯台账登记，种子数据后补
-  'service_sop'
+  'service_sop',
+  // 2027-01-01 TP-1 主数据（区域联营 P0a，p0-detailed-design v1.0 §2.1）：11 新集合；
+  // export_task 归 TP-7（看板/导出）不在本批；集合仅增量、空集合零行为变化（区域未启用路径恒回全局费率）
+  'region', 'partner_org', 'partner_qualification', 'region_org_binding', 'region_assignment_override',
+  'region_config', 'region_settlement_rule', 'settlement_ledger', 'settlement_statement',
+  'settlement_adjustment', 'region_data_policy'
 ];
 
 // 索引清单(rules.md 第五节第7条索引设计规范)
@@ -105,7 +110,31 @@ const INDEXES = [
   // blog_like 点赞幂等(2026-11-19 N1 评审修复): (post_id, openid) 唯一防并发双击重复计数, 已 listIndexes 实证
   { coll: 'blog_like', name: 'uk_post_openid', keys: { post_id: 1, openid: 1 }, unique: true },
   // 服务项目 SOP（2026-11-21 批1，feature-plan-service-sop）：后台/小程序按场景列 + sort 排序；索引需控制台手工建（wx-server-sdk 无 createIndex）
-  { coll: 'service_sop', name: 'idx_scene_sort', keys: { scene_code: 1, sort: 1 } }
+  { coll: 'service_sop', name: 'idx_scene_sort', keys: { scene_code: 1, sort: 1 } },
+  // ── 2027-01-01 TP-1 主数据索引（区域联营 P0a，p0-detailed-design v1.0 §2.1 索引建议）──
+  // 建索引通道：node scripts/tcb-exec.js（createIndexes nosql 命令）；建后须跑 node scripts/tcb-scan-indexes.js 刷新 actual 缓存
+  { coll: 'region', name: 'idx_city_status', keys: { city_code: 1, status: 1 } },
+  { coll: 'region', name: 'idx_district_codes', keys: { district_codes: 1 } },
+  { coll: 'partner_org', name: 'idx_status_city', keys: { status: 1, service_city_codes: 1 } },
+  { coll: 'partner_qualification', name: 'idx_org_type_valid', keys: { org_id: 1, type: 1, valid_to: 1 } },
+  { coll: 'partner_qualification', name: 'idx_valid_status', keys: { valid_to: 1, status: 1 } },
+  { coll: 'region_org_binding', name: 'uk_binding_id', keys: { binding_id: 1 }, unique: true },
+  { coll: 'region_org_binding', name: 'idx_region_status', keys: { region_id: 1, status: 1 } },
+  { coll: 'region_org_binding', name: 'idx_org', keys: { org_id: 1 } },
+  { coll: 'region_assignment_override', name: 'idx_order_id', keys: { order_id: 1 } },
+  { coll: 'region_assignment_override', name: 'idx_status_region', keys: { status: 1, region_id: 1 } },
+  { coll: 'region_config', name: 'uk_region_version', keys: { region_id: 1, version: 1 }, unique: true },
+  { coll: 'region_config', name: 'idx_region_status', keys: { region_id: 1, status: 1 } },
+  { coll: 'region_settlement_rule', name: 'uk_rule_version', keys: { rule_id: 1, version: 1 }, unique: true },
+  { coll: 'region_settlement_rule', name: 'idx_region_org_status', keys: { region_id: 1, org_id: 1, status: 1 } },
+  { coll: 'settlement_ledger', name: 'uk_idempotency_key', keys: { idempotency_key: 1 }, unique: true },
+  { coll: 'settlement_ledger', name: 'idx_order_biz', keys: { order_id: 1, biz_type: 1 } },
+  { coll: 'settlement_ledger', name: 'idx_org_created', keys: { org_id: 1, created_at: -1 } },
+  { coll: 'settlement_statement', name: 'uk_org_period_type', keys: { org_id: 1, period_start: 1, period_end: 1, statement_type: 1 }, unique: true },
+  { coll: 'settlement_statement', name: 'idx_status', keys: { status: 1 } },
+  { coll: 'settlement_adjustment', name: 'idx_statement_status', keys: { statement_id: 1, status: 1 } },
+  { coll: 'region_data_policy', name: 'uk_policy_version', keys: { policy_id: 1, version: 1 }, unique: true },
+  { coll: 'region_data_policy', name: 'idx_org_scope_status', keys: { org_id: 1, role_scope: 1, status: 1 } }
 ];
 
 // 运营参数种子配置(PRD 附录M / 8.5节 可运营参数 · SSOT)

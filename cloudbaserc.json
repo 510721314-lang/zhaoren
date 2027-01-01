@@ -48,6 +48,13 @@
       "runtime": "Nodejs16.13",
       "handler": "index.main",
       "memorySize": 256
+    },
+    {
+      "name": "init-db",
+      "timeout": 20,
+      "runtime": "Nodejs16.13",
+      "handler": "index.main",
+      "memorySize": 256
     }
   ]
 }

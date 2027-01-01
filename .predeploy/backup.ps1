@@ -18,6 +18,10 @@ $GATEWAY_URL = "https://$CLOUD_ENV-1482004365.ap-shanghai.app.tcloudbase.com/api
 
 $COLLECTIONS = @(
   # 2026-12-03 同步 canonical 39 项(init-db 32 + 运行时 7); 删 9 幽灵集合、补 10 缺失集合, 与 manual-backup 一致
+  # 2027-01-01 TP-1 主数据 +11 项(区域联营 P0a), canonical 50 项
+  'region', 'partner_org', 'partner_qualification', 'region_org_binding', 'region_assignment_override',
+  'region_config', 'region_settlement_rule', 'settlement_ledger', 'settlement_statement',
+  'settlement_adjustment', 'region_data_policy',
   'admin_config', 'admin_web_sessions', 'config_history',
   'user_account', 'partner_profile',
   'demand', 'demand_draft',

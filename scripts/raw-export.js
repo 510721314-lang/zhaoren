@@ -12,6 +12,10 @@ const crypto = require('crypto');
 
 const BATCH = 500;
 const COLLECTIONS_ALL = [
+  // 2027-01-01 TP-1 主数据（区域联营 P0a）11 项，先于 canonical 同步（check-collections-consistency）
+  'region', 'partner_org', 'partner_qualification', 'region_org_binding', 'region_assignment_override',
+  'region_config', 'region_settlement_rule', 'settlement_ledger', 'settlement_statement',
+  'settlement_adjustment', 'region_data_policy',
   'admin_config', 'admin_web_sessions', 'config_history',
   'user_account', 'partner_profile',
   'demand', 'demand_draft',

@@ -2,6 +2,10 @@
 // EXPORT_COLLECTIONS 白名单随 handler 一同内联；共享符号通过 ctx 注入，禁止反向 require('./index')。
 
 const EXPORT_COLLECTIONS = new Set([
+  // 2027-01-01 TP-1 主数据（区域联营 P0a）11 项，与 canonical 同步
+  'region', 'partner_org', 'partner_qualification', 'region_org_binding', 'region_assignment_override',
+  'region_config', 'region_settlement_rule', 'settlement_ledger', 'settlement_statement',
+  'settlement_adjustment', 'region_data_policy',
   'admin_config', 'admin_web_sessions', 'config_history',
   'user_account', 'partner_profile',
   'demand', 'demand_draft',

@@ -18,7 +18,11 @@ const COLLECTIONS = [
   // 2026-12-12 评审补漏: 设计台账含这两集合, 原清单缺失致 check-index-ledger 误判「集合不存在(幽灵)」
   'legal_doc', 'service_sop',
   // 2026-10-26 学习考试中心 S2 新增集合(纳入实际索引复核)
-  'questions', 'exam_sessions', 'certificates', 'study_records', 'study_content'
+  'questions', 'exam_sessions', 'certificates', 'study_records', 'study_content',
+  // 2027-01-01 TP-1 主数据 11 集合(区域联营 P0a, 与 init-db COLLECTIONS 同步)
+  'region', 'partner_org', 'partner_qualification', 'region_org_binding', 'region_assignment_override',
+  'region_config', 'region_settlement_rule', 'settlement_ledger', 'settlement_statement',
+  'settlement_adjustment', 'region_data_policy'
 ];
 const outFile = process.argv[2] || path.join(__dirname, '..', '.tmp-tcb', 'indexes-actual.json');
 

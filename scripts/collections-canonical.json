@@ -37,5 +37,16 @@
   "certificates",
   "study_records",
   "study_content",
-  "service_sop"
+  "service_sop",
+  "region",
+  "partner_org",
+  "partner_qualification",
+  "region_org_binding",
+  "region_assignment_override",
+  "region_config",
+  "region_settlement_rule",
+  "settlement_ledger",
+  "settlement_statement",
+  "settlement_adjustment",
+  "region_data_policy"
 ]
