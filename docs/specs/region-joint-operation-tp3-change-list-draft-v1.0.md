@@ -1,6 +1,6 @@
 # 区域联营 TP-3 具体改动清单（草案 v1.0 · 路径 B）——费率注入与区域快照
 
-| 版本/状态 | v1.0 / 2027-01-01 / **✅ 已实施+已部署（2027-01-01 D-D 立项后开工令内，commit `0f27ef6f`）**：region.js 4 导出+5 注入点改造入库，order-create/order-action/payment-mock 三函数部署+回读 SHA 一致+冷启动核验通过；@VERIFIED 文件零触碰；verify:offline 全绿；双端真机回归待用户 |
+| 版本/状态 | v1.0 / 2027-01-01 / **✅ 已实施+已部署+真机回归（2027-01-01 D-D 立项后开工令内，commit `0f27ef6f`）**：region.js 4 导出+5 注入点改造入库，order-create/order-action/payment-mock 三函数部署+回读 SHA 一致+冷启动核验通过；@VERIFIED 文件零触碰；verify:offline 全绿；真机回归 ✅（[flow-tp3-regression.js](file:///c:/zhaoren/tests/e2e/flow-tp3-regression.js) ALL PASS：成都旧链路 S1→S8 全流转+快照全 null+全局 10% 拆分+变更重算一致+补付闸门/休眠链不可达；§五门禁⑤达成口径=「区域未启用恒全局」，REGION_TEST_A/B 完整费率用例（rate≠global）待 TP-1 建集合后补测） |
 |---|---|
 | 依据 | [L3 边界清单 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-l3-verified-boundaries-v1.0.md)（D-C ✅ 路径 B）；[方案 v1.8](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec.md) §5/§9/§12；[台账 v1.9](file:///c:/zhaoren/docs/specs/region-joint-operation-decisions.md) |
 | 铁律 | ①`order-action/index.js` 与 `money_rules.js` **零触碰**（@VERIFIED）②订单后续环节费率一律取**订单快照版本**（改规则只影响新单）③fallback=全局 `platform_fee_rate_fen`（现网 1000）④每 PR 独立门禁 |
