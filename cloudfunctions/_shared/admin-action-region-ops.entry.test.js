@@ -246,7 +246,17 @@ test('region_timer_status: 只读返回配置/心跳状态(无 PII)、无作用�
   assert.strictEqual(r.data.config.version, 11);
   assert.strictEqual(r.data.config.enabled, true);
   assert.strictEqual(r.data.config.dry_run, false);
-  assert.deepStrictEqual(r.data.config.gray_regions, ['REGION_TEST_A', 'REGION_TEST_B', 'region_default']);
+  // 作用域隔离：R_ADMIN 仅见自身 REG_A，不暴露其他灰度区
+  assert.deepStrictEqual(r.data.config.gray_regions, ['REGION_TEST_A']);
+  assert.strictEqual(r.data.config.scope_limited, true);
+  const rB = await call(main, 'tok_radm2', 'region_timer_status', {});
+  assert.strictEqual(rB.ok, true, rB.msg);
+  assert.deepStrictEqual(rB.data.config.gray_regions, ['REGION_TEST_B']);
+  // 平台看板角色 P_OPS 可见全部启用区域
+  const rp = await call(main, 'tok_ops1', 'region_timer_status', {});
+  assert.strictEqual(rp.ok, true, rp.msg);
+  assert.deepStrictEqual(rp.data.config.gray_regions, ['REGION_TEST_A', 'REGION_TEST_B', 'region_default']);
+  assert.strictEqual(rp.data.config.scope_limited, false);
   assert.strictEqual(r.data.config.tasks.quota_alert, true);
   assert.strictEqual(r.data.state.last_status, 'ok');
   assert.strictEqual(r.data.state.retry_queue_len, 0);

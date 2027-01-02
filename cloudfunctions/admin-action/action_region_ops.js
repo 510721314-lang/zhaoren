@@ -168,7 +168,11 @@ async function region_timer_status(ctx) {
   const cfgDoc = await getDoc(ctx, 'admin_config', 'region_timer');
   const stDoc = await getDoc(ctx, 'admin_config', 'region_timer_state');
   const cfg = (cfgDoc && cfgDoc.config) || {};
-  const grayRegions = Object.keys(cfg.regions || {}).filter((k) => cfg.regions[k] && cfg.regions[k].enabled === true);
+  const enabledRegions = Object.keys(cfg.regions || {}).filter((k) => cfg.regions[k] && cfg.regions[k].enabled === true);
+  // 作用域隔离：平台角色见全部启用区域，区域角色仅见自身 scope 内启用区域（避免跨区灰度清单暴露，fail-closed 空集）
+  const isPlatform = adminScope.is_platform === true;
+  const scopeRegions = Array.isArray(adminScope.region_ids) ? adminScope.region_ids : [];
+  const visibleRegions = isPlatform ? enabledRegions : enabledRegions.filter((id) => scopeRegions.indexOf(id) >= 0);
   const st = stDoc ? {
     heartbeat_at: stDoc.heartbeat_at || 0,
     last_run_at: stDoc.last_run_at || 0,
@@ -181,7 +185,8 @@ async function region_timer_status(ctx) {
       version: Number(cfgDoc && cfgDoc.version) || 0,
       enabled: cfg.enabled === true,
       dry_run: cfg.dry_run === true,
-      gray_regions: grayRegions,
+      gray_regions: visibleRegions,
+      scope_limited: !isPlatform,
       tasks: cfg.tasks || {}
     },
     state: st,
