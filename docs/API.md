@@ -382,7 +382,7 @@ S3 --finish_apply(耍伴,照片+定位+里程碑100%)--> S3_6 --finish_confirm--
 
 - `mapStatus()`：`S9→S8+auto_done`；`S8→eval_state=user_done`；`S10.5→complaint_from_status / dispute_from_status` + `dispute_state=open` + `frozen=true`（[order_state.js:190-209](../cloudfunctions/order-action/order_state.js)）。
 - `user_confirm_start` 是 B1 遗留的「S3 内确认到场」入口，与 `start_confirm` **并存**：前者不改状态、强制定位；后者走 S2_6→S3。
-- `S9` 自动评价仍会写入（见 PRD §4.1 说明），读方按 `S8+auto_done` 消费。
+- `S9` 仅存量读兼容；2027-01-02 起 `order-timer` 自动评价统一写入 `S8+eval_state=auto_done`（不再产生新 S9），读方继续按 `S8+auto_done` 消费。
 
 ### 4.7 与 PRD / 规则的偏差（登记与处置状态）
 
