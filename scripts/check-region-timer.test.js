@@ -45,6 +45,7 @@ function baseInput() {
         capacity_quota: 100, quota_used: 0, is_test: true, is_deleted: false
       }
     },
+    regionZero: { statements: 0, ledger: 0, adjustments: 0, export_tasks: 0 },
     regionDoc: { _id: 'region_default', region_id: 'region_default', status: 'active', is_deleted: false },
     regionRules: [{ _id: 'rule_region_default_v1', rule_id: 'RULE_REGION_DEFAULT', version: 1, status: 'active', effective_from: null, effective_to: null, is_deleted: false }],
     regionReports: [{
@@ -294,6 +295,16 @@ test('region-timer: 对账报告 org_id 与 mock 绑定不一致/非提示子检
   assert.ok(r.fails.some((x) => x.includes('org_id=o_other_org') && x.includes('mock 绑定')));
   assert.ok(r.fails.some((x) => x.includes('子检查失败') && x.includes('ledger_vs_statement')));
   assert.ok(!r.fails.some((x) => x.includes('withdraw_info')), 'informational 子检查失败不应 FAIL');
+});
+
+test('region-timer: D3/C5 业务集合零写入——statement/ledger/adjustment/export_task 任一非零 FAIL', () => {
+  const inp = baseInput();
+  inp.regionZero.ledger = 1;
+  inp.regionZero.export_tasks = 1;
+  const r = judgeReadiness(inp, { now: NOW, expectP0L9: true });
+  assert.strictEqual(r.ok, false);
+  assert.ok(r.fails.some((x) => x.includes('region_default 业务集合非零') && x.includes('ledger=1') && x.includes('export_tasks=1')));
+  assert.deepStrictEqual(r.info.region_business_counts, { statements: 0, ledger: 1, adjustments: 0, export_tasks: 1 });
 });
 
 test('unwrap: 解包云端 Extended JSON 数值类型', () => {

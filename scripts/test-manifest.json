@@ -1516,6 +1516,7 @@
     "region-timer: B4 绑定夹具语义——active/region_default/capacity>0/未越界/饱和度<90%",
     "region-timer: 重试死信/丢弃 FAIL、requeued 仅 WARN、last_run_at 漂移 FAIL",
     "region-timer: 对账报告 org_id 与 mock 绑定不一致/非提示子检查失败 FAIL，informational 失败不拦",
+    "region-timer: D3/C5 业务集合零写入——statement/ledger/adjustment/export_task 任一非零 FAIL",
     "unwrap: 解包云端 Extended JSON 数值类型"
   ],
   "scripts/check-rule-refs.test.js": [

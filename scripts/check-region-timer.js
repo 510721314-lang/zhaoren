@@ -8,7 +8,8 @@
 //       存在显式全局安全默认策略 dp_GLOBAL_DEFAULT_v1 字段一致；存在显式 admin_config.ticket_sla v1 默认模板；
 //       存在三条 is_test:true mock 夹具（fx_mock_org_default/q_mock_default/fx_mock_binding_default），且 B3/B4 语义成立
 //       （合作方 active+DPA 已签、资质 approved 且在有效期、绑定 active+容量>0 且饱和度<90%）；
-//       region_default 对账报告存在、ledger_vs_statement_ok/refund_ok 非 false、同 org+period_key 无重复（D3/D4 幂等）。
+//       region_default 对账报告存在、ledger_vs_statement_ok/refund_ok 非 false、同 org+period_key 无重复（D3/D4 幂等）；
+//       D3/C5 业务集合零写入：settlement_statement/settlement_ledger/settlement_adjustment/export_task（region_default）计数须为 0。
 // 模式：默认严格（读不到云端即 FAIL，供 verify / 手动 check）；--offline 宽容（读不到仅 WARN，供 verify:offline）。
 const { execTcbCommands } = require('./tcb-exec');
 
@@ -206,6 +207,21 @@ function judgeReadiness(input, opts) {
       if (dups.length) fails.push('region_default 存在重复对账报告(幂等异常): ' + dups.join(','));
     }
 
+    // D3/C5: 开发模拟期间 region_default 业务集合零写入（扩灰度测试不产生真实/模拟业务单据）
+    const z = input && input.regionZero;
+    if (!z) fails.push('缺少 region_default 业务集合零写入检查结果');
+    else {
+      info.region_business_counts = {
+        statements: Number(z.statements) || 0, ledger: Number(z.ledger) || 0,
+        adjustments: Number(z.adjustments) || 0, export_tasks: Number(z.export_tasks) || 0
+      };
+      const nz = Object.keys(info.region_business_counts).filter((k) => info.region_business_counts[k] > 0);
+      if (nz.length) {
+        fails.push('region_default 业务集合非零(违反 P0-L9 开发模拟零写入): '
+          + nz.map((k) => k + '=' + info.region_business_counts[k]).join(','));
+      }
+    }
+
     if (enabledRegions.indexOf('region_default') < 0) fails.push('region_default 未启用（期望开发阶段模拟启用）');
     if (cfg.dry_run === true) fails.push('region_timer dry_run=true（期望 false）');
     const fx = (input && input.fixtures) || {};
@@ -276,8 +292,15 @@ function readCloud(needFixtures) {
     out.regionDoc = regionRows.map(unwrap).find((d) => d && d.region_id === 'region_default' && d.is_deleted !== true) || null;
     const ruleRows = query('region_settlement_rule', { region_id: 'region_default' }, 20) || [];
     out.regionRules = ruleRows.map(unwrap);
-    const reportRows = query('platform_event', { type: 'region_timer_reconcile' }, 200) || [];
+    const reportRows = query('platform_event', { type: 'region_timer_reconcile', 'payload.region_id': 'region_default' }, 200) || [];
     out.regionReports = reportRows.map(unwrap).filter((d) => d && d.payload && d.payload.region_id === 'region_default');
+    const countRegion = (table) => (query(table, { region_id: 'region_default' }, 1) || []).length;
+    out.regionZero = {
+      statements: countRegion('settlement_statement'),
+      ledger: countRegion('settlement_ledger'),
+      adjustments: countRegion('settlement_adjustment'),
+      export_tasks: countRegion('export_task')
+    };
   }
   return out;
 }
