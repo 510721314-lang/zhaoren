@@ -3,7 +3,7 @@
 | 版本/状态 | v1.0 / 2027-01-01 / **调度视图**：里程碑与触发条件随台账动态回写；决策以 [决策台账 v1.8](file:///c:/zhaoren/docs/specs/region-joint-operation-decisions.md) 为准，任务定义以 [最终执行方案](file:///c:/zhaoren/docs/specs/region-joint-operation-final-execution-plan-v1.0.md) 为准，技术实证以 [TP-0 报告 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-tp0-verification-v1.0.md) 为准 |
 |---|---|
 | 原则 | **门槛控制不承诺工期**；每个 Gate/决策点未过即冻结不跳步 |
-| 基线 | 本地=origin=mirror=Gate 签核批次（2027-01-02）；P0a 全闭环：TP-1 `036c24db`/TP-2 `bb358f4b`/TP-3 `0f27ef6f`/TP-4 `a84d74d5`~`5dcc6e74`/**Gate P0a ✅ 用户签核通过（2027-01-02，放行 P0b）**；下一步 TP-5（P0b） |
+| 基线 | 本地=origin=mirror=TP-5 批次（2027-01-02）；P0a 全闭环：TP-1 `036c24db`/TP-2 `bb358f4b`/TP-3 `0f27ef6f`/TP-4 `a84d74d5`~`5dcc6e74`/Gate P0a ✅ 签核（2027-01-02）；**TP-5 虚拟台账 ✅ 已落地+已部署**（code `ee8ca10b`/tech-debt `6b684133`/docs 本批）；下一步 TP-6 合作方模块（P0b） |
 
 ## 一、当前态（2027-01-01）
 
@@ -44,7 +44,7 @@
 
 ## 五、阶段 2 · P0b（演练对账+合作方+运营）
 
-TP-5 虚拟台账（幂等键 `order_id+biz_type+ref_id` 只追加；真源=order_main+withdraw_record，**settlement 遗留只读**）→ TP-6 合作方模块（入驻/资质/终止 SOP）→ TP-7 看板/导出/工单（异步 export_task+频控）→ TP-8 region-timer（对账生成/资质到期提醒）→ **Gate P0b**：对账 P0 可核对项平衡 + `simulate_flag` 水印核验 + 终止 SOP 演练。
+**TP-5 虚拟台账 ✅ 已落地+已部署（2027-01-02，commit `ee8ca10b`/docs 本批）**：`_shared/settlement_rules.js` 纯规则规范源（规则平衡校验/生效窗重叠/版本单调/幂等键 `order_id+biz_type+ref_id`/分摊舍入余数归属/退款反向冲抵/对账单状态机/对账清单+差异队列，sync 副本+SYNC_MAP 门禁）+ `admin-action/action_region_settlement.js` 15 actions（settlement_rule_get/set/publish/rollback、ledger_list、statement_generate_async/poll/get/list/confirm/dispute/simulate_pay/close、adjustment_request/approve；HANDLERS 注册+SCOPE_ACTION_GRANTS 矩阵放行表）+ 铁律落地（台账只追加+唯一幂等键重放不双记；退款走 `refund_reverse` 反向分录不改原分录；对账单 `draft→confirmed→(disputed→confirmed)*→paid_simulated→closed`、closed 不可重算 `STATEMENT_CLOSED`、确认前强制「台账汇总=对账单」`STATEMENT_NOT_BALANCED`、`simulate_flag`/水印不可关闭、P0 不开放真实 `paid`；调整单 maker≠checker；差异入 `settlement_adjustment` pending `system_reconcile`；真源=order_main+withdraw_record，**settlement 遗留只读**）——单测 20 例+入口契约 14 例全绿；verify:offline EXIT=0（A/B 490 EQUIVALENT/1387 用例/133 known）；admin-action 已部署（bundle `tp5-20270102`+deploy-log 行）+冷启动核验 2/2 `admin_no_openid` 优雅返回+代码回读 4 文件 SHA 一致；@VERIFIED 零触碰 → **下一步 TP-6 合作方模块（入驻/资质/终止 SOP）** → TP-7 看板/导出/工单（异步 export_task+频控；**G0-3 签署前导出维持不开放**）→ TP-8 region-timer（对账生成/资质到期提醒）→ **Gate P0b**：对账 P0 可核对项平衡 + `simulate_flag` 水印核验 + 终止 SOP 演练。
 
 ## 六、阶段 3 · P1 / P2
 
