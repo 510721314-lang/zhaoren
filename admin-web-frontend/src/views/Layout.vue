@@ -46,6 +46,14 @@
           <el-menu-item index="/audit">行为审计</el-menu-item>
         </el-sub-menu>
 
+        <!-- 6.5 区域联营（2027-01-02 P0 技术遗留补齐：合作方/区域主数据/看板/导出审批/工单 SLA 前端接线） -->
+        <el-sub-menu index="region-group">
+          <template #title><el-icon><Reading /></el-icon><span>区域联营</span></template>
+          <el-menu-item index="/region-admin">区域运营</el-menu-item>
+          <el-menu-item index="/partner-admin">合作方管理</el-menu-item>
+          <el-menu-item index="/region-ops">区域看板/导出/工单</el-menu-item>
+        </el-sub-menu>
+
         <!-- 7. 运营配置(已拆为独立模块) -->
         <el-sub-menu index="ops-group">
           <template #title><el-icon><Setting /></el-icon><span>运营配置</span></template>

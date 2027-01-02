@@ -38,6 +38,11 @@ const routes = [
       { path: 'kefu', component: () => import('../views/Kefu.vue'), meta: { title: '客服工作台' } },
       { path: 'audit', component: () => import('../views/Audit.vue'), meta: { title: '行为审计' } },
 
+      // ── 6.5 区域联营（2027-01-02 P0 技术遗留补齐：前端接线） ──
+      { path: 'region-admin', component: () => import('../views/RegionAdmin.vue'), meta: { title: '区域运营' } },
+      { path: 'partner-admin', component: () => import('../views/PartnerAdmin.vue'), meta: { title: '合作方管理（区域联营）' } },
+      { path: 'region-ops', component: () => import('../views/RegionOpsCenter.vue'), meta: { title: '区域看板/导出/工单' } },
+
       // ── 7. 运营配置 ──
       { path: 'config', redirect: '/operations' },  // 旧入口跳转
       { path: 'operations', component: () => import('../views/Operations.vue'), meta: { title: '运营配置' } },
