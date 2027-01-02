@@ -459,7 +459,7 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 
 【已实现】`admin-web-frontend`：Vite 构建的独立 SPA，部署到云开发静态托管，接口经 HTTP 网关（`/api`）转发到 `admin-web` 云函数。
 
-【已实现】后台页面（`admin-web-frontend/src/views/`，33 个视图）：
+【已实现】后台页面（`admin-web-frontend/src/views/`，38 个视图）：
 
 | 域 | 页面 |
 |---|---|
@@ -470,6 +470,7 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 | 财务 | Finance、Insurance、Export |
 | 配置与治理 | Config、ConfigLog、Audit、Notice、Operations、Legal |
 | 考试 | Exam（含题库/科目/内容预览子组件） |
+| 区域联营 | RegionAdmin、PartnerAdmin、RegionOpsCenter、RegionSettlement（结算规则/虚拟台账/对账单/调整单/模拟全流程） |
 | 入口 | Login、Layout |
 
 ### 5.2 权限模型
@@ -666,7 +667,7 @@ V2.0 的目标只有一个：**把 PRD 拉回与代码、台账一致的真值�
 | 自定义组件 | 26 | `miniprogram/components/` |
 | 云函数目录 | 22 | 业务 21 + `_shared` |
 | 数据库集合 | 32 声明 + 7 运行时动态 = 39 | 见 §16 |
-| 后台视图 | 33 | `admin-web-frontend/src/views/` |
+| 后台视图 | 38 | `admin-web-frontend/src/views/` |
 | 自动化用例 | 1262 通过（2026-11-26 台账实测） | `npm test`；A/B 473 EQUIVALENT；最终以 `npm run verify:offline` 实测为准 |
 
 【已实现】功能分期（按实际落地倒推，非 V1 计划）：
@@ -1278,7 +1279,7 @@ S10 ──> S10.5 争议处理中 ──> S5 / S7
 | IM | 已实现 | 会话/文本/模板/客服/频控/内容安全 | #60 |
 | 安全求助 | 已实现 | SOS/静默/报平安/举报/自由求助 | — |
 | 评价与信用 | 已实现 | 评价、默认 4 星、双信用分、等级日限 | #32、#33 |
-| 后台运营 | 已实现 | 33 视图 + `admin-action` 35 个 action 模块 + R1/R2/R3 | #35 |
+| 后台运营 | 已实现 | 38 视图 + `admin-action` 35 个 action 模块 + R1/R2/R3 | #35 |
 | 发布与运维 | 已实现 | 门禁、备份脚本、部署台账（备份当前失效） | — |
 | 前端体验 | 已实现 | 导航兜底、tabBar switchTab、骨架/空态 | 2026-11-08 复扫 |
 | 保险 | 未实现 | 仅 mock 记录 | — |
