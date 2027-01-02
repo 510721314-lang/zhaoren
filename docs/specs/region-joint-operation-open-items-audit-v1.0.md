@@ -1,0 +1,81 @@
+# 区域联合运营 · 尚未完结事项审计清单 v1.0（归档）
+
+| 项目 | 内容 |
+|---|---|
+| 版本/状态 | v1.0 / 2027-01-02 / **归档审计清单**（只读盘点，不新增决策、不改代码/配置；后续以实际推进批次为准） |
+| 审计快照 | 代码/文档 HEAD `282b14d3`（本地=origin=mirror）；`verify:offline` EXIT=0（A/B 518 EQUIVALENT / 1464 用例 / 161 known） |
+| 核对依据 | [技术方案 v1.7](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec.md)、[最终执行方案 v1.0](file:///c:/zhaoren/docs/specs/region-joint-operation-final-execution-plan-v1.0.md)、[P0 详细设计 v1.0](file:///c:/zhaoren/docs/specs/region-joint-operation-p0-detailed-design-v1.0.md)、[执行 roadmap v1.0](file:///c:/zhaoren/docs/specs/region-joint-operation-execution-roadmap-v1.0.md)、[Gate P0a 报告](file:///c:/zhaoren/docs/specs/region-joint-operation-gate-p0a-report-v1.0.md)、[Gate P0b 报告](file:///c:/zhaoren/docs/specs/region-joint-operation-gate-p0b-report-v1.0.md)、[TP-4 回填报告](file:///c:/zhaoren/docs/specs/region-joint-operation-tp4-backfill-report-v1.0.md)、[决策台账 v3.2](file:///c:/zhaoren/docs/specs/region-joint-operation-decisions.md) |
+| 总体结论 | **P0a/P0b 已落地并签核**：TP-1~TP-8 全部完成、Gate P0a/P0b 签核通过、`region-timer` 自动触发与演练闭环、云端残留 0。**未完结事项集中在**：Gate 0 合规/决策未关（外部输入）、P0 范围遗留（接口/前端/真实导出/开关）、P1/P2（TP-9/TP-10 冻结）、TP-4 存量数据治理、两项独立立项 |
+
+---
+
+## 一、Gate 0 合规/决策（外部推进，未关闭）
+
+| 编号 | 事项 | 当前状态 | 截止/影响 | 责任/下一步 | 证据 |
+|---|---|---|---|---|---|
+| G0-2 / R-06 | 真实支付与分账合规（主路径：持牌直收+分账；备选：平台直收分润） | 进行中；法务/财税/支付机构书面意见未回收 | 01-15；不通过 TP-9 不启动 | 用户对接外部机构；AI 底稿已备（[征询提纲](file:///c:/zhaoren/docs/specs/region-joint-operation-g0-consult-outline-v1.0.md)）；回收后 AI 落台账关闭 | 决策台账 §4 |
+| G0-3 | 用户告知同意与 DPA（隐私政策改版、单独同意链路、平台↔合作方 DPA、字段最小必要清单、Part C 五项） | 进行中；未定稿/未法务审/未签 | **01-10；签署前导出保持 `export_allowed=false`，不向合作方开放用户信息** | 用户→法务；Part C 五项内部定稿→法务审→DPA 签署；虚拟号/中转 C1 需定稿或删括注 | 决策台账 §4；[隐私/DPA 初稿](file:///c:/zhaoren/docs/specs/region-joint-operation-g0-privacy-dpa-draft-v1.0.md) |
+| G0-4 | 保证金法律性质/存管、特许经营定性、陪诊/健康边界 | 进行中；法务定性未回（并入 G0-2 征询提纲） | 01-15 | 用户对接法务；AI 收口定性清单入台账 | 决策台账 §4 |
+| G0-6 | 业务默认参数四表（财务表一/运营表二/法务表三四） | 进行中；待确认；保证金/保险/发票主体等占位项随 G0-2；场景白名单待运营确认 | 01-08；影响参数从占位默认转正式 | 用户+财务+运营；先确认非占位项即可部分关闭，模板升「已确认」 | [G0-6 默认参数模板](file:///c:/zhaoren/docs/specs/region-joint-operation-g0-default-params-draft-v1.0.md)；[readiness checklist](file:///c:/zhaoren/docs/specs/region-joint-operation-region-default-gray-readiness-checklist-v1.0.md) |
+| D-B | R-06 支付分账路径拍板 | ☐ 未拍板 | 依赖 G0-2；P1 TP-9 硬门禁 | 用户拍板并入台账 | 决策台账 §3 |
+| D-8 | 合规具名责任人与截止日（法务/财税/业务/技术负责人） | 待指派 | 不达标不推进 P1 | 用户指派并回写台账 §4 | 决策台账 §3/§4 |
+| D-4/D-5/D-7 等 | R-10 配额周期/分区映射表、财务结算模板（比例/周期/税费发票主体/冲抵）、法务合同/售后赔付模板、R-08 供给运营模板、R-09 补贴预算默认值 | 默认假设/占位，待最终确认 | 随 G0-6 确认；P0 不验收补贴（归 P1） | 财务/运营/法务给出正式口径后升版详细设计/模板 | 决策台账 §2/§3 |
+
+> 已关闭：G0-1、G0-5（R-11 书面豁免 2027-01-01 生效）、G0-7（TP-0 实核完成）、G0-8（P0 详细设计批准）。
+
+## 二、P0 范围内技术遗留（已透明登记，不阻塞 Gate P0b，但未完结）
+
+| 编号 | 事项 | 现状 | 归属/建议 | 证据 |
+|---|---|---|---|---|
+| P0-L1 | 区域主数据/状态管理员 actions：`region_list/create/update/set_status` | 未实现（按代码检索无对应 action） | 后续批次/P1；含 `city_enabled` 派生写回+缓存失效 | P0 详细设计 §5.2；Gate P0a §五 |
+| P0-L2 | 分区绑定与路由配置 actions：`region_org_bind/unbind/set_status/routing_config_set` | 未实现 | 后续批次/P1 | P0 详细设计 §5.2 |
+| P0-L3 | 改派审批：`region_assignment_override` 及对应 actions | 集合已在 canonical/init-db 登记，但无审批 action 实现 | P1（TP-10 路由/配额落地时） | P0 详细设计 §2.1/§5.2 |
+| P0-L4 | 区域配置中心 actions：`region_config_get/set/publish/rollback` | 未实现（现有已实现为结算规则、数据策略、合作方参数/合同等） | 后续批次/P1 | P0 详细设计 §5.2 |
+| P0-L5 | `region_enforcement` 影子→强制开关 | 未实施/未开启；当前快照字段写入已落地，强制路由/过滤未上线 | P1（TP-9 阶段） | Gate P0a §五；Gate P0b §五 |
+| P0-L6 | admin-web 前端页面接线：合作方管理模块、区域看板/导出审批/工单/SLA 配置页等 | 未接线；仅后台 actions + 测试入口就绪 | 后续批次（当前仅后台/云端调用验证） | Gate P0b §五 |
+| P0-L7 | 真实导出文件存储 | 仍为模拟引用 `export://p0-sim/...`+随机令牌+水印+过期；无真实对象存储签名 URL | P1/后续（须 G0-3 合规确认后） | Gate P0b §五 |
+| P0-L8 | 双端真机 P0b 复跑 | 未复跑（双端零改动，沿用 TP-3/TP-4 ALL PASS 证据） | 可选补证；如要求可在后续批次补跑并附证据 | Gate P0b §一/§五 |
+| P0-L9 | `region_default` 扩灰度 | 未开启（仅 `REGION_TEST_A`+`REGION_TEST_B` 灰度，version 2）；准入清单 A/B/C/D 门禁未触发（当前无绑定将空跑） | 保持 A+B 观察；待清单门禁满足+用户明确指示后按 D 执行 | [region_default readiness checklist](file:///c:/zhaoren/docs/specs/region-joint-operation-region-default-gray-readiness-checklist-v1.0.md) |
+
+**已完结确认（无需重复处理）**：TP-1~TP-8 全落地并部署；Gate P0a/P0b 已签核；`region-timer` 自动触发已验证（`heartbeat_at=1798857016560`，北京时间 10:30:16，`last_status=ok`/2 区域/0 告警/0 错误）+工单 SLA/日导出量补演练通过；演练临时数据残留 0；`verify:offline` 全绿；`@VERIFIED` 零触碰。
+
+## 三、P1 / P2 未开始（冻结/暂缓）
+
+| 阶段 | 事项 | 状态/前置 |
+|---|---|---|
+| P1 · TP-9 | 真实支付与分账 ⏸ 暂缓：接入持牌直收+分账或平台直收分润；支付流水/分账单关联台账；真实 `paid` 对账；退款原路/分账冲正；发票/税务/保证金存管 | **用户约束「目前只能采取模拟支付」**；硬门禁 G0-2+G0-3+G0-4+D-B（及 R-11 恢复或豁免）；模拟支付/虚拟台账 `simulate_flag:true` 口径不变 |
+| P1 · Gate P1 | 合规文件齐备（DPA、隐私、支付、保证金/特许经营定性）、真实资金对账通过、保险/资质有效、容量达标 | 通过后方可开放真实收费与区域分润 |
+| P1 · TP-10 | 多分区/多合作方扩展：第二分区/合作方入驻、路由权重/容量配额（quota/cursor/改派单）、供给调度、区域营销归因/补贴预算池与反刷单（R-09）、区域监控告警、容量/配额评估 | 依赖 TP-9 与 G0-6 |
+| P2 | 规模化运营：合作方自助门户、开放 API/SaaS、自动对账与异常预警、财务 BI、区域风控/反刷单模型、预算自动化、同城多合作方竞争机制（按 R-10 扩展并回归隔离/结算测试） | TP-9/TP-10 及试点数据后再定 |
+
+## 四、TP-4 存量数据治理遗留
+
+| 分组 | 数量 | 现状与处置 | 归属 |
+|---|---|---|---|
+| 重庆市 | 50（demand 48 / order_main 2） | 待重庆区域建立（`region` 重庆默认区+结算规则）后按同口径回填；之前恒全局费率 | 后续补录批次 |
+| `??` 组 | 226（demand 225 / order_main 1） | demand 225 条经取证均为 2026-10-17 单日批量创建（scene W4/W8/W11，地点名多乱码/坐标成都双流一带），用户已确认不回填，登记待**数据治理决策** | 数据治理批次 |
+| 失联 | 112（order_main 无对应 demand，多为历史测试残留单） | 随单各自处置（终态单无需回填，读取兼容 fallback 覆盖） | 随单处置 |
+| 合计 | **388 条**（回填「川省成都」7 条后；2027-01-01 原 395） | 对应 demand 未回填 **273 条**（225 `??` + 48 重庆）；其余 115 为 order_main 异常 | 已登记，不阻塞 P0b 对账 |
+
+> 口径说明：「`??` 225/226」「273/388」差异只是统计范围（demand 条数 vs 含 1 笔订单 / demand 未回填 vs 总异常条目），非数据丢失；明细点名清单见 TP-4 报告 §五（`C:\zhaoren-bak\tp4-backfill-20270101_2248\batches\exception-list.json`）。
+
+## 五、独立立项（不并入 TP）
+
+| 事项 | 说明 |
+|---|---|
+| Node 运行时 16→18/20/22 升级 | 独立立项，新建函数替换，不并入区域联营任务包 |
+| `region-admin` 独立网关 | D-9 已选首批并入 `admin-action`；若后续启用独立网关需改 admin-web 网关，另行批准 |
+
+## 六、建议推进顺序
+
+1. **G0 收尾优先**：G0-6（01-08）→ G0-3（01-10）→ G0-2/G0-4（01-15），并补 D-8 具名责任人；决定导出开放与参数正式化。
+2. **若继续完善 P0 内部演练闭环**：管理员区域主数据/绑定/配置/改派 actions → admin-web 页面接线 → 真实导出存储（须 G0-3 后）；`region_enforcement` 与 `region_default` 扩灰度按清单触发。
+3. **TP-9/TP-10 保持冻结**：真实支付解除用户约束并过 G0-2+D-B（及 G0-3/G0-4 等）前不启动。
+4. **存量数据治理单独排批**：重庆区域建立后回填 50 条；`??` 225 条 demand 脏数据治理决策；失联 112 条随单处置。
+
+---
+
+## 附：本清单维护说明
+
+- 本清单为 **2027-01-02 快照归档**；后续完成事项时在本文件回写状态或在新版清单/roadmap 中更新，并同步 CHANGELOG。
+- 本清单不构成新决策：所有边界（模拟支付、导出默认关闭、`region_default` 暂不扩灰度、`@VERIFIED` 零触碰）以 [决策台账](file:///c:/zhaoren/docs/specs/region-joint-operation-decisions.md) 与 [TP-8 通报 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-tp8-drill-notice-v1.0.md) 为准。
