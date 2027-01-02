@@ -260,6 +260,7 @@ test('region_timer_status: 只读返回配置/心跳状态(无 PII)、无作用�
   assert.strictEqual(r.data.config.tasks.quota_alert, true);
   assert.strictEqual(r.data.health.ok, true);
   assert.strictEqual(r.data.health.checks.heartbeat_fresh, true);
+  assert.strictEqual(r.data.health.checks.no_run_drift, true);
   assert.ok(r.data.health.heartbeat_age_ms >= 0);
   assert.strictEqual(r.data.state.last_status, 'ok');
   assert.strictEqual(r.data.state.retry_queue_len, 0);
@@ -278,7 +279,7 @@ test('region_timer_status: 服务端健康判定——心跳超时/状态失败/
     config: { enabled: true, dry_run: false, regions: { REGION_TEST_A: { enabled: true } }, tasks: {} }
   };
   store.admin_config.region_timer_state = {
-    _id: 'region_timer_state', heartbeat_at: NOW - 2 * HOUR, last_run_at: NOW - 2 * HOUR, last_status: 'failed',
+    _id: 'region_timer_state', heartbeat_at: NOW - 2 * HOUR, last_run_at: NOW - 2 * HOUR - 1, last_status: 'failed',
     last_summary: { regions_processed: 1, alerts: 1, errors: 2, retries: { processed: 1, recovered: 0, requeued: 1, dead: 1, dropped: 1 } },
     retry_queue: [{ region_id: 'REGION_TEST_A' }], is_deleted: false
   };
@@ -288,6 +289,7 @@ test('region_timer_status: 服务端健康判定——心跳超时/状态失败/
   assert.strictEqual(r.data.health.ok, false);
   assert.ok(r.data.health.heartbeat_age_ms >= 2 * HOUR && r.data.health.heartbeat_age_ms < 2 * HOUR + 60000);
   assert.strictEqual(r.data.health.checks.heartbeat_fresh, false);
+  assert.strictEqual(r.data.health.checks.no_run_drift, false);
   assert.strictEqual(r.data.health.checks.last_status_ok, false);
   assert.strictEqual(r.data.health.checks.no_errors, false);
   assert.strictEqual(r.data.health.checks.no_retry_queue, false);

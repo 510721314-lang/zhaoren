@@ -180,12 +180,14 @@ async function region_timer_status(ctx) {
     last_summary: stDoc.last_summary || null,
     retry_queue_len: Array.isArray(stDoc.retry_queue) ? stDoc.retry_queue.length : 0
   } : null;
-  // 服务端健康判定：避免浏览器时钟偏差影响；口径与 scripts/check-region-timer.js 对齐（心跳 ≤30min、ok、0 错误、无重试队列/死信/丢弃）
+  // 服务端健康判定：避免浏览器时钟偏差影响；口径与 scripts/check-region-timer.js 对齐（心跳 ≤30min、无 last_run_at 漂移、ok、0 错误、无重试队列/死信/丢弃）
   const beat = Number(st && st.heartbeat_at) || 0;
+  const lastRun = Number(st && st.last_run_at) || 0;
   const hbAgeMs = beat > 0 ? Math.max(0, now - beat) : null;
   const retries = (st && st.last_summary && st.last_summary.retries) || {};
   const checks = {
     heartbeat_fresh: hbAgeMs != null && hbAgeMs <= 30 * 60000,
+    no_run_drift: !!st && beat > 0 && lastRun === beat,
     last_status_ok: !!st && st.last_status === 'ok',
     no_errors: !!st && Number((st.last_summary && st.last_summary.errors) || 0) === 0,
     no_retry_queue: !!st && st.retry_queue_len === 0,
