@@ -731,17 +731,17 @@ S3 --finish_apply(耍伴,照片+定位+里程碑100%)--> S3_6 --finish_confirm--
 
 ### 5.12 资金位口径专章：加时只改 `total_fen`、不动 `fund.paid_fen`
 
-**先给事实：`fund.paid_fen` 不是流水累加值，而是「派生快照」**——每次走到资金节点，都用**当时的 `order.total_fen` 整体覆盖**：
+**先给事实：`fund.paid_fen` 不是流水累加值，而是「实付快照」**——历史实现每次走到资金节点用当时的 `order.total_fen` 整体覆盖；2026-11~2027-01 已收敛为**保留既有实付（`fund.paid_fen`），缺失才回退 `total_fen`**，退款封顶改读实付−成功退款流水（下表为统一后口径，接真实支付前仍按下方方案 a/b 复核）：
 
 | 写入点 | 写的值 | 位置 |
 |---|---|---|
 | 支付成功 | `paid_fen = total_fen` | [action_pay.js:102](../cloudfunctions/payment-mock/action_pay.js) |
 | 支付事务失败补偿 | 全字段清零 | [action_pay.js:152](../cloudfunctions/payment-mock/action_pay.js) |
-| 自助退款 | `paid_fen = total_fen`、`refunded_fen = total_fen` | [action_pay.js:213](../cloudfunctions/payment-mock/action_pay.js) |
-| 争议裁决退款 | `paid_fen = total_fen`、`refunded_fen = 已退 + 本次` | [action_dispute_handle.js:65](../cloudfunctions/admin-action/action_dispute_handle.js) |
-| 评价达成（用户） | `paid_fen = total_fen`、`settle_state='ready'` | [evaluation-submit/index.js:234](../cloudfunctions/evaluation-submit/index.js) |
-| 评价达成（定时器/自动） | 同上 | [order-timer/action_lifecycle.js:78](../cloudfunctions/order-timer/action_lifecycle.js)、[:88](../cloudfunctions/order-timer/action_lifecycle.js) |
-| 结算完成 | `paid_fen = total_fen`、`settle_state='done'` | [order-timer/action_lifecycle.js:153](../cloudfunctions/order-timer/action_lifecycle.js) |
+| 自助退款 | `paid_fen = 既有实付(缺失回退 total_fen)`、`refunded_fen = paid_fen`；顶层 `refund_fen/refund_no/refund_source/refund_by/refunded_at` + 流水 `refund_fen/source='self_refund'` 同口径 | [action_pay.js:224](../cloudfunctions/payment-mock/action_pay.js) |
+| 争议裁决退款 | `paid_fen = 既有实付(缺失回退 total_fen)`、`refunded_fen = 已退 + 本次`；流水补 `refund_fen/source='dispute'`；流水写失败全量回滚订单/投诉 | [action_dispute_handle.js:70](../cloudfunctions/admin-action/action_dispute_handle.js) |
+| 评价达成（用户） | `paid_fen = 保留既有实付(缺失回退 total_fen)`、`settle_state='ready'`；事务失败补偿恢复 `eval_state/fund` 原值 | [evaluation-submit/index.js:149](../cloudfunctions/evaluation-submit/index.js) |
+| 评价达成（定时器/自动） | 同上（P3-72 保留既有实付） | [order-timer/action_lifecycle.js:90](../cloudfunctions/order-timer/action_lifecycle.js)、[:101](../cloudfunctions/order-timer/action_lifecycle.js) |
+| 结算完成 | `Object.assign` 保留已有 `paid_fen/refunded_fen`（缺省回退 total_fen）、`settle_state='done'` | [order-timer/action_lifecycle.js:166](../cloudfunctions/order-timer/action_lifecycle.js) |
 
 **加时的行为**：`extend_confirm` 只改 `duration_h` / `total_fen` / `fee_fen` / `partner_income_fen`，**不写 `fund`、不写 `pay_transaction`**。因此从「加时确认」到「下一个资金节点」之间，`paid_fen` 与 `total_fen` 不等。
 
@@ -749,7 +749,7 @@ S3 --finish_apply(耍伴,照片+定位+里程碑100%)--> S3_6 --finish_confirm--
 
 | 口径 | 实际取数 | 位置 | 加时后的结果 |
 |---|---|---|---|
-| 退款 | `order.total_fen`（**不是 `paid_fen`**），按 `total_fen − 已退` 封顶 | [action_pay.js:213](../cloudfunctions/payment-mock/action_pay.js)；[action_dispute_handle.js:35-42](../cloudfunctions/admin-action/action_dispute_handle.js) | 退的是**含加时差额**的全额 |
+| 退款 | `fund.paid_fen`（缺失回退 `total_fen`），按 `实付 − 已成功退款流水` 封顶 | [action_pay.js:200](../cloudfunctions/payment-mock/action_pay.js)；[action_dispute_handle.js:37-52](../cloudfunctions/admin-action/action_dispute_handle.js) | 只退**实付**，加时未补付不产生多退 |
 | 结算/收入 | `partner_income_fen`（加时确认时已重算）与 `total_fen` | [order-timer/action_lifecycle.js:153](../cloudfunctions/order-timer/action_lifecycle.js) | 按加时后金额结算；`paid_fen` 被顺带覆盖为 `total_fen`（不一致**自愈**） |
 | 对账/流水 | `pay_transaction` 汇总（`type=pay` 只有一笔，加时不补） | [order-action/action_query.js:136-138](../cloudfunctions/order-action/action_query.js) 读 `fund`；实际流水在 `pay_transaction` | **流水合计 ≠ `paid_fen` ≠ `total_fen`** |
 
@@ -874,7 +874,7 @@ S3 --finish_apply(耍伴,照片+定位+里程碑100%)--> S3_6 --finish_confirm--
 |---|---|---|---|
 | `order_force_cancel` | **R1** | **仅 `S0`/`S1`**（`cancel_bad_status`）；`note` 必填（`cancel_no_note`） | `order_main → S6` + `admin_note`/`cancel_by`/`cancel_at`；CAS 失败 `cancel_conflict`；`S1` 时把 `demand` 从 `matched` 释放回 `matching`；写 `order_status_log(actor='admin', action='admin_force_cancel')` + `platform_event(P2)` |
 | `demand_offline` | R2/R3 | 仅 `matching`（`demand_bad_status`）；`note` 必填 | `demand → cancelled` + `admin_note`/`offline_by`/`offline_at` |
-| `dispute_handle` | R2 | `decision ∈ {open, refund, complete}`；`note` 必填 | `open`：`S10 → S10.5`；`refund`：`S10.5 → S7`，**支持部分退款**（默认全额，上限 `total_fen − 已退`，`dispute_amount_exceed`），写 mock 退款流水 + `fund.refunded_fen`；`complete`：`S10.5 → S5`（已评价过则回 `S8`）；CAS 失败 `dispute_conflict`；`complaint` 置 `resolved` |
+| `dispute_handle` | R2 | `decision ∈ {open, refund, complete}`；`note` 必填 | `open`：`S10 → S10.5`；`refund`：`S10.5 → S7`，**支持部分退款**（默认全额，上限 `实付(fund.paid_fen，缺失回退 total_fen) − 已成功退款流水`，`dispute_amount_exceed`），写 mock 退款流水（含 `refund_fen/source='dispute'/operator_openid`）+ 顶层退款摘要 + `fund.refunded_fen`，流水写失败全量回滚订单/投诉；`complete`：`S10.5 → S5`（已评价过则回 `S8`）；CAS 失败 `dispute_conflict`；`complaint` 置 `resolved` |
 | `dispute_detail` / `dispute_list` | R2/R3 | 只读 |
 | `no_show_report_list` / `no_show_decide` | R2/R3 | 爽约申诉列表/裁定（`VERDICTS` 见 `_shared/no_show_rules.js`） |
 | `finance_stats` / `finance_list` / `withdraw_list` / `settlement_list` / `credit_log_list` | R3 | 只读 |
