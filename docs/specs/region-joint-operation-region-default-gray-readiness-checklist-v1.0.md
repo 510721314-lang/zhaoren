@@ -1,0 +1,72 @@
+# region_default 扩灰度准入清单 / dry-run 前检查清单 v1.0
+
+| 项目 | 内容 |
+|---|---|
+| 版本/状态 | v1.0 / 2027-01-02 / **待触发（未开启）**——`region_default` 维持关闭，本文件作为将来扩大 `region-timer` 灰度的准入门禁与执行前检查表 |
+| 背景 | 当前 `region-timer` 灰度=`REGION_TEST_A`+`REGION_TEST_B`（配置 version 2），`region_default` 仍关闭；自动触发心跳与四任务+补演练均已通过（见 [TP-8 演练通报 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-tp8-drill-notice-v1.0.md)） |
+| 评估结论 | **当前无必要扩展到 `region_default`**：云端 `region_org_binding` 仅有 A/B 夹具绑定，`region_default` 无绑定合作方，开启后四任务均空跑；且 G0-3 DPA 未签、G0-6 参数未确认、导出默认关闭。待下列门禁全部满足后再由用户明确指示扩灰度 |
+| 关联约束 | 模拟支付口径不变（用户 2027-01-02「目前只能采取模拟支付」）；`region_default` 存量数据：demand 6023（回填后）/ order_main 282 等，参见 [TP-4 批次报告](file:///c:/zhaoren/docs/specs/region-joint-operation-tp4-backfill-report-v1.0.md) |
+
+---
+
+## 一、准入门禁 Checklist（全部 ☑ 才可扩灰度）
+
+### A. 合规与业务参数
+
+| # | 准入项 | 关闭凭证 | 责任 | 状态 |
+|---|---|---|---|---|
+| A1 | G0-3 用户告知同意与 DPA 签署（涉及合作方数据/导出时必过；签署前导出保持 `export_allowed=false`） | 隐私改版稿 + 签署版 DPA | 用户→法务 | ☐ |
+| A2 | G0-6 业务默认参数确认：SLA 阈值（默认首响 2h/受理 24h/升级 48h/结单 72h）、配额告警阈值（饱和度 90%、卡单 2h、日导出量 200）、保留期等 | 模板升「已确认」 | 用户+财务+运营 | ☐ |
+| A3 | G0-2/G0-4 书面意见回收并关闭台账（若触及真实支付/发票/分账，保持 TP-9 暂缓） | 台账 §4 已关闭 | 用户→AI | ☐ |
+| A4 | D-B（R-06 支付分账路径）仅真实支付需要；当前模拟支付口径下不阻塞本灰度，但真实支付仍冻结 | 拍板记录 | 用户 | ☐（P1 前置） |
+
+### B. 主数据与区域配置
+
+| # | 准入项 | 核验方式 | 状态 |
+|---|---|---|---|
+| B1 | `region` 文档 `region_default` 存在且 `status=active`、`is_deleted≠true` | 只读查询回读 | ☐ |
+| B2 | `region_default` 结算规则已发布且生效（`region_settlement_rule`，默认规则 v1 1000bp=全局等价已由 TP-4 建立，如调整须走发布/版本单调） | 规则回读 + 生效窗 | ☐ |
+| B3 | 具备经审核的合作方：`partner_org` 为 `active`、资质 `approved` 且在有效期（`partner_qualification`，无过期/临期未处理）、DPA 已签（`canViewUserData` 门控） | 合作方详情/资质回读 | ☐ |
+| B4 | `region_org_binding` 存在 `REGION_DEFAULT` 有效绑定（`status=active`、`is_deleted≠true`），明确 `capacity_quota/quota_used`（避免 0/0 或超过饱和度阈值误报） | 绑定回读 | ☐ |
+| B5 | 数据策略（`region_data_policy`）已按业务确认；**导出保持默认关闭**，如需开启须在 G0-3 签署后按角色显式设置并记录审批链 | `data_policy_get` 回读 | ☐ |
+| B6 | 工单 SLA 模板确认（`admin_config.ticket_sla` 默认或自定义版本）；工单存量数据是否带 `region_default` 已确认 | `ticket_sla_get` + 抽样查询 | ☐ |
+| B7 | 配额/告警阈值按 `region_default` 预期量级核对（供给绑定、导出卡单、日导出量） | 配置回读/评审 | ☐ |
+
+### C. 数据基线与 dry-run（扩灰度前必做）
+
+| # | 准入项 | 要求 | 状态 |
+|---|---|---|---|
+| C1 | 明确 `region_default` 对账范围：基于北京昨日窗口 + 区域绑定合作方筛选；确认存量 282 单中哪些落在周期内、是否会产生预期差异 | 基线核对记录 | ☐ |
+| C2 | 存量异常清单 388 条治理状态知悉（`??` 225 条疑似脏数据等），不阻塞 timer 但不得误判为新增差异 | 引用 TP-4 报告 | ☐ |
+| C3 | 备份当前区域配置：记录 `admin_config.region_timer` 当前 version 与配置快照 | 只读回读 + deploy-log 留痕 | ☐ |
+| C4 | 临时开启 `dry_run=true` 对 `region_default`（仅加入区域白名单但不写业务/告警）跑至少 1 个完整对账周期（建议覆盖一次 15 分钟自动触发 + 手工 run 核对） | dry-run 统计记录，零业务写入 | ☐ |
+| C5 | 核对 dry-run 输出：`regions_processed`、各任务计数、预期对账差异/告警基线；确认 `errors=0`、无意外写库/告警 | 核对结论（差异清单/告警预期） | ☐ |
+| C6 | dry-run 后恢复 `dry_run=false`（或保持仅 A/B 灰度），记录配置版本变化与审计 | config 回读 + 审计 P2 | ☐ |
+
+### D. 扩灰度执行与回滚（准入通过后）
+
+| # | 步骤 | 操作/凭证 | 状态 |
+|---|---|---|---|
+| D1 | 用户明确指示「扩展灰度加入 `region_default`」 | 会话签核/指令 | ☐ |
+| D2 | 管理员 `region-timer config_set` patch `{"regions":{"region_default":{"enabled":true}}}`（保留 A/B；默认任务或显式指定任务；reason 写明） | 配置 version+1 + P2 审计 `region_timer_config_set` | ☐ |
+| D3 | 手动 run 验证首轮：`regions_processed:3`、`errors:0`、告警与 dry-run 基线一致；回读 `region_timer_state` 心跳/摘要/retry_queue | run 结果 + state 回读 | ☐ |
+| D4 | 观察至少一个 15 分钟自动触发周期：心跳刷新、无重复报告/告警、幂等跳过正常 | heartbeat 时间戳 + 报告/事件核对 | ☐ |
+| D5 | 记录 deploy-log 配置变更行 + CHANGELOG + 必要时通报干系人 | 文档提交/推送三方一致 | ☐ |
+| D6 | 回滚预案（任一异常）：`config_set` patch `{"regions":{"region_default":null}}` 或总停用 `{"enabled":false}`；核查演练/告警事件与状态 | 执行记录 | ☐ |
+
+---
+
+## 二、当前现状快照（2027-01-02，只读核验）
+
+- 配置：`admin_config.region_timer` version 2，`enabled:true`，四任务默认全开；`regions:{REGION_TEST_A:{enabled:true},REGION_TEST_B:{enabled:true}}`；`REGION_DEFAULT` 未启用。
+- 绑定：`region_org_binding` 仅 `ORG_TEST_1`（A 区）与 `ORG_TEST_2`（B 区），`region_default` 无绑定。
+- 数据：`partner_qualification` 0 条、`export_task` 0 条；`platform_event` 仅 2 条 `region_timer_config_set` 审计 + 2 条原夹具对账报告。
+- 健康：自动触发已验证（`heartbeat_at=1798857016560` 对应北京时间 10:30:16，`last_status=ok`/2 区域/0 告警/0 错误）；最近一次状态 `last_status=ok`、`alerts=0`、`errors=0`、`retry_queue=0`；演练残留 0。
+- 结论：**保持 A+B 灰度继续观察，暂不开启 `region_default`；待本清单 A/B/C 全部满足并经用户指示后按 D 执行。**
+
+## 三、附：执行入口备忘（不改变当前配置）
+
+- 配置读取：管理员调用 `region-timer` `action=status`；或只读查询 `admin_config` 文档 `region_timer` / `region_timer_state`。
+- 配置修改：`region-timer` `action=config_set`（仅平台管理员；须 `reason`；版本递增 + P2 审计 `region_timer_config_set`）；`admin_action` 侧无直写入口。
+- 手动演练：`region-timer` `action=run`（管理员 `mock_openid`）；定时触发由 SCF `regionTimer`（`0 */15 * * * * *`）自动执行。
+- 所有临时演练数据须 `drill_tp8_*` / `is_test:true` 前缀并**点名物理删除**，核对残留 0、既有夹具 `active` 后才算收尾。
