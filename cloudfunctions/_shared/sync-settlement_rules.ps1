@@ -7,7 +7,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot   # cloudfunctions/
 $src  = Join-Path $root '_shared\settlement_rules.js'
 $dsts = @(
-  (Join-Path $root 'admin-action\settlement_rules.js')
+  (Join-Path $root 'admin-action\settlement_rules.js'),
+  (Join-Path $root 'region-timer\settlement_rules.js')
 )
 if (-not (Test-Path $src)) { throw "canonical source missing: $src" }
 foreach ($d in $dsts) {

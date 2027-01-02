@@ -1,0 +1,10 @@
+{
+  "name": "region-timer",
+  "version": "1.0.0",
+  "description": "region-timer cloud function",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "^4.0.3",
+    "sax": "1.8.1"
+  }
+}

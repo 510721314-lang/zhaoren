@@ -1148,6 +1148,17 @@
     "并发 getAccessToken 只发一次 stable_token(in-flight 共享)",
     "in-flight 失败后再次 getAccessToken 可重新请求"
   ],
+  "cloudfunctions/_shared/region-timer.entry.test.js": [
+    "鉴权与配置: 非管理员拒 rt_forbidden; 定时触发器放行; status 默认; config_set 原因/合法性/版本/审计; 总开关停用",
+    "区域灰度: 仅白名单启用且 region 存续未停用的区域执行; 禁用/停用/不存在区域跳过; 区域级任务可关",
+    "周期对账(退款场景): 台账/对账单/退款反向核对平衡; 差异入队 settlement_adjustment + P1 告警; 重跑幂等",
+    "到期提醒: 资质过期自动 expired+合作方 pending_renewal+绑定 suspended; 临期提醒; 工单 SLA 超时; 终止冻结期届满; 重跑幂等",
+    "清理批次: 过期导出 success→expired; 终态超保留期清除结果快照/令牌; 清理旧 region_timer 事件; 重跑幂等",
+    "配额告警: 绑定饱和度≥阈值 + 导出 pending 超时积压 + 日用量超阈值 → P1 告警; 同日重跑幂等",
+    "重试队列: 到期条目优先执行; 可恢复任务成功出队; 未知任务达上限转 P1 task_dead 并出队; 未到期条目保留",
+    "dry-run: 只统计计划量不写业务变更/告警, 仅更新心跳状态",
+    "配置变更: 区域 null 移除灰度, 任务子集覆盖, 配置回读一致"
+  ],
   "cloudfunctions/_shared/region_ops_rules.test.js": [
     "validateDashboardFilters: 默认近 30 天/非法范围/超 366 天拒绝",
     "computeDashboardMetrics: 需求/订单/成单完成率/GMV/退款/台账/供给/SLA 聚合",
@@ -1164,6 +1175,23 @@
     "routeTicket/nextEscalationLevel: 初始路由 R_CS 校验与 SLA 挂载/单向升级序列",
     "validateTicketOp: assign/accept/respond/escalate/resolve 全路径与拒绝分支",
     "projectTicketForView/maskOpenid: openid 脱敏与 SLA 超时投影"
+  ],
+  "cloudfunctions/_shared/region_timer_rules.test.js": [
+    "defaultConfig/normalizeConfig: 缺省白名单空(灰度 fail-closed)+任务全开+未知键丢弃",
+    "validateConfig: 合法配置通过, 非法字段/越界/未知任务拒绝 RT_CONFIG_BAD_FIELD",
+    "mergeConfigPatch: 区域灰度加减/任务子集合并/null 移除/未知字段拒绝",
+    "grayRegionsOf/activeTasksOf: 总开关/区域灰度/全局任务/区域任务 四重与门",
+    "北京日界/日期串: UTC 跨日边界按 +8 正确归属",
+    "computeReconcilePeriod: 默认昨日窗口/多日窗口/非法值回落 1 天",
+    "确定性幂等 ID: 同输入稳定/不同输入区分/长度合法",
+    "对账时间取值/窗口过滤: occTimeOfOrder/occTimeOfLedger/filterRowsInPeriod",
+    "qualificationExpiryState: ok/expiring/expired/无效有效期",
+    "ticketSlaOverdue: 未超时/首响+受理+结单超时/已响应跳过/已结单跳过",
+    "terminationFreezeDue: 仅 in_progress 且冻结期届满才提醒",
+    "exportTaskExpired/exportTaskPurgeable/eventPurgeable 清理判定",
+    "配额判定: bindingSaturationBp/quotaBreached/exportTaskStuck",
+    "重试队列: 指数退避/达上限 dead 出队/dueRetries 到点筛选",
+    "常量完备: TASKS/TASK_LABELS/EVENT_TYPES 覆盖全部任务与告警类型"
   ],
   "cloudfunctions/_shared/safety-report.entry.test.js": [
     "无 OPENID → sr_no_openid",

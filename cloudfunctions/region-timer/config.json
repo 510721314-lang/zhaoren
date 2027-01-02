@@ -1,0 +1,6 @@
+{
+  "timeout": 60,
+  "triggers": [
+    { "name": "regionTimer", "type": "timer", "config": "0 */15 * * * * *" }
+  ]
+}

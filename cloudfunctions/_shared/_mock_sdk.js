@@ -146,6 +146,16 @@ const commandProxy = new Proxy({}, {
             calls.push({ method: 'doc.set', name, id, payload });
             (writes[name] = writes[name] || []).push({ doc: id, set: true, data: payload && payload.data });
             return { stats: { updated: 1 } };
+          },
+          async remove() {
+            calls.push({ method: 'doc.remove', name, id });
+            (writes[name] = writes[name] || []).push({ doc: id, remove: true });
+            // opt-in: docUpdateWritesBack 时同步删除 store 文档(供清理批次类定时器入口测试断言)
+            if (opts.docUpdateWritesBack && store[name] && store[name][id]) {
+              delete store[name][id];
+              return { stats: { removed: 1 } };
+            }
+            return { stats: { removed: 1 } };
           }
         };
       },
