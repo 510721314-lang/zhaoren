@@ -24,6 +24,9 @@ const SYNC_MAP = {
   // 区域联营 TP-6(2027-01-02): 合作方管理纯规则(状态机/资质到期/配置与合同版本化/保证金双人复核/终止 SOP/敏感加密,
   //   规范源 _shared/partner_org_rules.js); 消费方 admin-action(action_region_partner), 副本经 sync-partner_org_rules.ps1 分发
   'partner_org_rules.js': ['admin-action'],
+  // 区域联营 TP-7(2027-01-02): 看板/导出/工单纯规则(看板聚合/导出白名单红线/数据策略/审批链/频控/下载令牌/SLA 路由,
+  //   规范源 _shared/region_ops_rules.js); 消费方 admin-action(action_region_ops), 副本经 sync-region_ops_rules.ps1 分发
+  'region_ops_rules.js': ['admin-action'],
   'test_data.js': ['demand-publish', 'order-create', 'admin-action', 'init-db'],
   'partner_audit.js': ['partner-action', 'admin-action', 'demand-match', 'order-create'],
   'no_show_rules.js': ['order-action', 'admin-action'],

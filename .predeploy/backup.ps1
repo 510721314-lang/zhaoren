@@ -22,6 +22,8 @@ $COLLECTIONS = @(
   'region', 'partner_org', 'partner_qualification', 'region_org_binding', 'region_assignment_override',
   'region_config', 'region_settlement_rule', 'settlement_ledger', 'settlement_statement',
   'settlement_adjustment', 'region_data_policy',
+  # 2027-01-02 TP-7 看板/导出/工单 +1 项 export_task(区域联营 P0b), canonical 51 项
+  'export_task',
   'admin_config', 'admin_web_sessions', 'config_history',
   'user_account', 'partner_profile',
   'demand', 'demand_draft',

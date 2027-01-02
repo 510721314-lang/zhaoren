@@ -48,5 +48,6 @@
   "settlement_ledger",
   "settlement_statement",
   "settlement_adjustment",
-  "region_data_policy"
+  "region_data_policy",
+  "export_task"
 ]

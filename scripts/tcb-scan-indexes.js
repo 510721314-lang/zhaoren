@@ -22,7 +22,9 @@ const COLLECTIONS = [
   // 2027-01-01 TP-1 主数据 11 集合(区域联营 P0a, 与 init-db COLLECTIONS 同步)
   'region', 'partner_org', 'partner_qualification', 'region_org_binding', 'region_assignment_override',
   'region_config', 'region_settlement_rule', 'settlement_ledger', 'settlement_statement',
-  'settlement_adjustment', 'region_data_policy'
+  'settlement_adjustment', 'region_data_policy',
+  // 2027-01-02 TP-7 看板/导出/工单: export_task(异步导出任务, 与 init-db COLLECTIONS 同步)
+  'export_task'
 ];
 const outFile = process.argv[2] || path.join(__dirname, '..', '.tmp-tcb', 'indexes-actual.json');
 

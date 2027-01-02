@@ -168,6 +168,16 @@
     "user_ec_update: 姓名/手机号格式有误 → ec_field",
     "user_ec_update: 手机号加密密钥未配置 → ec_no_key"
   ],
+  "cloudfunctions/_shared/admin-action-region-ops.entry.test.js": [
+    "TP-7 放行表: 看板/策略/导出/工单按矩阵登记(区域导出受能力+策略+审批链约束)",
+    "区域看板: 平台全量/区域按 scope 隔离/跨区拒绝/窗口约束",
+    "工单路由与 SLA: 路由→首响→升级 R_CS→R_ADMIN→P_OPS→结单(超时判定)+跨区/降级/越权拒绝+脱敏",
+    "工单 SLA 配置: 默认模板可读/平台可配版本化+审计/非法顺序拒绝/路由按新模板挂载",
+    "数据策略: 默认导出关可读/平台配置枚举与红线校验/版本单调+回滚追加+原因必填/区域越权拒绝",
+    "导出全链路: 默认关→DPA 门→红线拒绝→创建(同步 task_id)→逐级审批→轮询完成→令牌下载→过期/取消/驳回/自批",
+    "导出频控: 并发/每小时/每日上限 EXPORT_PENDING_LIMIT, 取消释放并发",
+    "看板异步导出: dashboard_export_async 返回 task_id+审批链→轮询产出指标行(带水印), 字段按请求投影"
+  ],
   "cloudfunctions/_shared/admin-action-region-partner.entry.test.js": [
     "TP-6 放行表: 新 action 按矩阵登记(P_OPS 写/R_ADMIN 与 R_REVIEW 本合作方提交审核/P_AUDIT 审核/P_FINANCE 无)",
     "作用域门: 无 token fail-closed; R_FINANCE scope_forbidden; R_ADMIN 跨合作方 get/apply 拒绝; 列表仅见本合作方",
@@ -1137,6 +1147,23 @@
     "errcode!=0 抛错并带 errCode",
     "并发 getAccessToken 只发一次 stable_token(in-flight 共享)",
     "in-flight 失败后再次 getAccessToken 可重新请求"
+  ],
+  "cloudfunctions/_shared/region_ops_rules.test.js": [
+    "validateDashboardFilters: 默认近 30 天/非法范围/超 366 天拒绝",
+    "computeDashboardMetrics: 需求/订单/成单完成率/GMV/退款/台账/供给/SLA 聚合",
+    "dashboardMetricRows: 指标扁平化为 metric/value/unit 行并带窗口归属",
+    "红线字段判定与导出字段白名单: phone/id_card/cert_no/voucher/health/attachment 恒拒绝, 白名单内通过",
+    "projectExportRows: 仅投影请求字段且对象值序列化, 缺字段跳过",
+    "数据策略: 默认导出关/枚举非法拒绝/红线白名单拒绝/审批链与保留期校验",
+    "pickPolicy: (org,role)→(org,默认)→(全局,role)→(全局,默认) 优先级与默认安全档",
+    "checkExportQuota: 每小时/每日/并发上限频控",
+    "validateExportApproval: 逐级审批/超管可任级/角色不匹配/防自批/防同人连批/驳回",
+    "下载校验与取消: 未批/过期/未完成/令牌错误/成功剩余秒数; 终态不可取消",
+    "SLA 配置: 默认 2/24/48/72/5 分; 递增约束/范围/布尔/扣分校验",
+    "computeTicketSla/ticketSlaState: 截止时间计算与 on_track/overdue/met/breached",
+    "routeTicket/nextEscalationLevel: 初始路由 R_CS 校验与 SLA 挂载/单向升级序列",
+    "validateTicketOp: assign/accept/respond/escalate/resolve 全路径与拒绝分支",
+    "projectTicketForView/maskOpenid: openid 脱敏与 SLA 超时投影"
   ],
   "cloudfunctions/_shared/safety-report.entry.test.js": [
     "无 OPENID → sr_no_openid",

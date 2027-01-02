@@ -12,6 +12,8 @@ $COLLECTIONS = @(
   'region', 'partner_org', 'partner_qualification', 'region_org_binding', 'region_assignment_override',
   'region_config', 'region_settlement_rule', 'settlement_ledger', 'settlement_statement',
   'settlement_adjustment', 'region_data_policy',
+  # 2027-01-02 TP-7 看板/导出/工单 +1 项 export_task(区域联营 P0b), canonical 51 项
+  'export_task',
   # 2026-12-02 重建: 以 cloudfunctions/init-db/index.js 的 COLLECTIONS(32) + 运行时集合(7) = 39 为准。
   # 已删除 9 个幽灵集合: user_profile/partner_exam/partner_apply/dispute/withdraw_request/credit_log/report/sms_log/device_bind
   # 已补 10 个缺失集合: pay_transaction/settlement/withdraw_lock/admin_accounts/questions/exam_sessions/certificates/study_records/study_content/service_sop

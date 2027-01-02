@@ -26,7 +26,9 @@ const COLLECTIONS = [
   // export_task 归 TP-7（看板/导出）不在本批；集合仅增量、空集合零行为变化（区域未启用路径恒回全局费率）
   'region', 'partner_org', 'partner_qualification', 'region_org_binding', 'region_assignment_override',
   'region_config', 'region_settlement_rule', 'settlement_ledger', 'settlement_statement',
-  'settlement_adjustment', 'region_data_policy'
+  'settlement_adjustment', 'region_data_policy',
+  // 2027-01-02 TP-7 看板/导出/工单(P0b): export_task 异步导出任务(云端已经 createIndexes 建集合+双索引)
+  'export_task'
 ];
 
 // 索引清单(rules.md 第五节第7条索引设计规范)
@@ -134,7 +136,10 @@ const INDEXES = [
   { coll: 'settlement_statement', name: 'idx_status', keys: { status: 1 } },
   { coll: 'settlement_adjustment', name: 'idx_statement_status', keys: { statement_id: 1, status: 1 } },
   { coll: 'region_data_policy', name: 'uk_policy_version', keys: { policy_id: 1, version: 1 }, unique: true },
-  { coll: 'region_data_policy', name: 'idx_org_scope_status', keys: { org_id: 1, role_scope: 1, status: 1 } }
+  { coll: 'region_data_policy', name: 'idx_org_scope_status', keys: { org_id: 1, role_scope: 1, status: 1 } },
+  // ── 2027-01-02 TP-7 看板/导出/工单（区域联营 P0b，p0-detailed-design §2.1 export_task 索引建议：requester+status、expires_at）──
+  { coll: 'export_task', name: 'idx_requester_status', keys: { requester: 1, status: 1 } },
+  { coll: 'export_task', name: 'idx_expires_at', keys: { expires_at: 1 } }
 ];
 
 // 运营参数种子配置(PRD 附录M / 8.5节 可运营参数 · SSOT)

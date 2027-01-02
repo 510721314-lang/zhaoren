@@ -353,7 +353,9 @@ const HANDLERS = Object.assign(
   // 2027-01-02 TP-5(区域联营 P0b): 虚拟台账/结算规则配置中心/对账单/调整单(演练口径, 不涉真实资金)
   require('./action_region_settlement'),
   // 2027-01-02 TP-6(区域联营 P0b): 合作方管理独立模块(入驻/审核/资质/状态机/配置与合同版本化/保证金双人复核/终止 SOP)
-  require('./action_region_partner')
+  require('./action_region_partner'),
+  // 2027-01-02 TP-7(区域联营 P0b): 看板/导出/工单(区域看板聚合/数据策略与导出任务审批/工单区域路由与 SLA)
+  require('./action_region_ops')
 );
 // 免鉴权前置分组(统一鉴权门之前): claim_admin / config_public / admin_login / admin_logout
 const HANDLERS_PRE = Object.assign(
