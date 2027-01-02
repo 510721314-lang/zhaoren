@@ -29,6 +29,7 @@
             <el-descriptions-item label="待重试队列">{{ timerStatus.state ? timerStatus.state.retry_queue_len : '-' }}</el-descriptions-item>
           </el-descriptions>
           <div v-if="timerWarn" style="font-size:12px;color:#e6a23c;margin-top:6px">待复核提示：{{ (timerStatus.health.warnings || []).join('；') }}</div>
+          <div v-if="!timerHealthy && timerFailedText" style="font-size:12px;color:#f56c6c;margin-top:6px">异常项：{{ timerFailedText }}</div>
           <div style="font-size:12px;color:#909399;margin-top:6px">只读巡检视图：展示 region_timer 配置版本/启用区域/心跳与上轮摘要（演练口径）；不提供写操作，写配置仍走带审计的受控入口。</div>
         </el-card>
         <el-form inline @submit.prevent>
@@ -233,6 +234,20 @@ const timerHealthy = computed(() => !!(timerStatus.value && timerStatus.value.he
 const timerWarn = computed(() => {
   const w = timerStatus.value && timerStatus.value.health && timerStatus.value.health.warnings;
   return Array.isArray(w) && w.length > 0;
+});
+const TIMER_CHECK_LABELS = {
+  heartbeat_fresh: '心跳超时(>30min)',
+  no_run_drift: 'last_run_at 与 heartbeat_at 漂移',
+  last_status_ok: '上轮状态非 ok',
+  no_errors: '上轮 errors>0',
+  no_retry_queue: '待重试队列非空',
+  retries_no_dead: '存在死信(dead)',
+  retries_no_dropped: '存在丢弃(dropped)'
+};
+const timerFailedText = computed(() => {
+  const c = timerStatus.value && timerStatus.value.health && timerStatus.value.health.checks;
+  if (!c) return '';
+  return Object.keys(TIMER_CHECK_LABELS).filter((k) => c[k] === false).map((k) => TIMER_CHECK_LABELS[k]).join('；');
 });
 const timerAgeText = computed(() => {
   const ms = timerStatus.value && timerStatus.value.health && timerStatus.value.health.heartbeat_age_ms;
