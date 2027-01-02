@@ -140,6 +140,50 @@ test('submit: 预置 fund.refunded_fen=2000 → 评价后不触碰 refunded_fen'
   assert.strictEqual(upd.data.fund, undefined, '不应整体覆盖 fund');
 });
 
+// 9c. 实付口径: 加时/补付后 total_fen > fund.paid_fen, 用户评价不得把 paid_fen 覆盖为 total_fen
+test('submit: total_fen=12000/fund.paid_fen=10000 → 评价保留既有实付 paid_fen', async () => {
+  const sdk = makeSdk({ openid: USER, store: baseStore({ total_fen: 12000, fund: { paid_fen: 10000, refunded_fen: 0, settle_state: 'pending', settled_at: 0 } }) });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'submit', order_id: OID, star: 5, mock_openid: USER }, {});
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+  const upd = (sdk.writes.order_main || []).find((w) => w.where && w.where._id === OID);
+  assert.ok(upd);
+  assert.strictEqual(upd.data['fund.paid_fen'], 10000, '不得用 total_fen 覆盖既有实付');
+  assert.strictEqual(upd.data['fund.settle_state'], 'ready');
+  assert.strictEqual(upd.data.status, 'S8');
+});
+
+// 9d. 事务失败补偿: 订单回 S5 并恢复 CAS 前 eval_state / fund 正交位, 不清空既有实付
+test('submit: 事务失败补偿 → 回 S5 并恢复 eval_state/fund 原值', async () => {
+  const sdk = makeSdk({
+    openid: USER,
+    store: baseStore({ total_fen: 12000, fund: { paid_fen: 10000, refunded_fen: 0, settle_state: 'pending', settled_at: 0 } }),
+    txReject: new Error('txn boom')
+  });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'submit', order_id: OID, star: 5, mock_openid: USER }, {});
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, 'ev_submit_fail');
+  const writes = (sdk.writes.order_main || []).filter((w) => w.where && w.where._id === OID);
+  assert.strictEqual(writes.length, 2, '应有 CAS 抢占 + 补偿两次更新');
+  const comp = writes[1];
+  assert.strictEqual(comp.data.status, 'S5');
+  assert.strictEqual(comp.data.eval_state, '');
+  assert.strictEqual(comp.data.evaluated_at, null);
+  assert.strictEqual(comp.data['fund.settle_state'], 'pending');
+  assert.strictEqual(comp.data['fund.settled_at'], 0);
+  assert.strictEqual(comp.data['fund.paid_fen'], 10000);
+});
+
+// 9e. 自动评价统一落 S8+auto_done: 无评价记录时提交仍按已默认评价拒绝(兼容存量 S9)
+test('submit: S8 auto_done 无评价记录 → ev_auto_evaluated', async () => {
+  const sdk = makeSdk({ openid: USER, store: baseStore({ status: 'S8', eval_state: 'auto_done' }) });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'submit', order_id: OID, star: 5, mock_openid: USER }, {});
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, 'ev_auto_evaluated');
+});
+
 // 10. 幂等：已有评价记录 → 直接返回 idempotent
 test('submit: 已有评价 → 幂等返回 idempotent', async () => {
   const sdk = makeSdk({ openid: USER, store: baseStore({}, { evaluation: { e1: { _id: 'e1', order_id: OID, star: 4, is_deleted: false } } }) });

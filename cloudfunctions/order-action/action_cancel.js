@@ -211,6 +211,10 @@ async function cancel_confirm(ctx) {
         refund_fen: 0, refund_no: '', refund_source: '', refund_by: '',
         'fund.refunded_fen': _.inc(-totalRefund),
         'cancel_request.status': 'pending',
+        'cancel_request.refund_fen': 0,
+        'cancel_request.tip_refund_fen': 0,
+        'cancel_request.confirmed_at': 0,
+        'cancel_request.confirmed_by': '',
         frozen: true, updated_at: Date.now()
       }});
     } catch (e2) {

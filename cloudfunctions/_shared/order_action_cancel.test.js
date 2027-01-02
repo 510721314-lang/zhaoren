@@ -343,6 +343,10 @@ test('评审#8: 事务失败 → 补偿路径回退 fund(-n)/status 回滚/cr �
   assert.equal(comp.data.status, 'S2', '主轴应回滚到原状态');
   assert.ok(comp.data['fund.refunded_fen'] && comp.data['fund.refunded_fen'].__sentinel === 'inc' && comp.data['fund.refunded_fen'].args[0] === -10500, 'fund 应增量回退 -10500');
   assert.equal(comp.data['cancel_request.status'], 'pending', 'cr 应恢复 pending');
+  assert.equal(comp.data['cancel_request.refund_fen'], 0, '补偿应清零确认金额残留');
+  assert.equal(comp.data['cancel_request.tip_refund_fen'], 0);
+  assert.equal(comp.data['cancel_request.confirmed_at'], 0);
+  assert.equal(comp.data['cancel_request.confirmed_by'], '');
   assert.equal(comp.data.frozen, true, '应恢复挂起');
   assert.ok(!(sdk.writes.platform_event || []).find((x) => x.data && x.data.type === 'cancel_compensate_fail'), '补偿成功不应留 P0 失败痕');
 });

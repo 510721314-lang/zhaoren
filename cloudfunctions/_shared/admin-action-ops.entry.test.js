@@ -248,6 +248,90 @@ test('dispute_list/detail: 按实付与成功退款流水计算 refundable_fen(�
   assert.strictEqual(dr.data.transactions[0].amount_fen, 3000);
 });
 
+// 退款裁决闭环: 流水补 refund_fen 统一字段 + 保留既有 fund 字段 + 实付上限口径(不按 total_fen 虚高)
+test('dispute_handle refund: 写流水 refund_fen 且保留既有实付/fund 字段', async () => {
+  const store = baseStore('dev', [ADMIN]);
+  store.order_main = {
+    [DOC]: {
+      _id: DOC, order_no: 'ORD-REF1', status: 'S10.5', total_fen: 12000, tip_total_fen: 0,
+      user_openid: 'o_user_1', partner_openid: 'o_partner_1', complaint_from_status: 'S3',
+      fund: { paid_fen: 10000, refunded_fen: 2000, settle_state: 'pending', settled_at: 0, extra_flag: 'keep' }
+    }
+  };
+  store.pay_transaction = {
+    t1: { _id: 't1', order_id: DOC, type: 'refund', status: 'success', amount_fen: 2000, refund_fen: 2000, is_deleted: false }
+  };
+  store.complaint = { c1: { _id: 'c1', order_id: DOC, status: 'pending', is_deleted: false } };
+  const sdk = makeSdk({ openid: '', store });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'dispute_handle', order_id: DOC, decision: 'refund', refund_fen: 3000, note: '部分退款', mock_openid: ADMIN }, {});
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+  assert.strictEqual(r.data.after, 'S7');
+  assert.strictEqual(r.data.refund_fen, 3000);
+  const upd = (sdk.writes.order_main || []).find((w) => w.where && w.where._id === DOC);
+  assert.ok(upd);
+  assert.strictEqual(upd.data.status, 'S7');
+  assert.strictEqual(upd.data.refund_fen, 3000);
+  assert.strictEqual(upd.data.refund_source, 'dispute');
+  assert.strictEqual(upd.data.refund_by, ADMIN);
+  assert.strictEqual(upd.data.fund.paid_fen, 10000, '保留实付不按 total_fen 虚高');
+  assert.strictEqual(upd.data.fund.refunded_fen, 5000, '历史已退 2000 + 本次 3000');
+  assert.strictEqual(upd.data.fund.extra_flag, 'keep', '应保留既有 fund 字段');
+  const tx = (sdk.writes.pay_transaction || []).find((w) => w.add && w.data.type === 'refund');
+  assert.ok(tx);
+  assert.strictEqual(tx.data.amount_fen, 3000);
+  assert.strictEqual(tx.data.refund_fen, 3000);
+  assert.strictEqual(tx.data.source, 'dispute');
+  assert.strictEqual(tx.data.operator_openid, ADMIN);
+  assert.ok((sdk.writes.complaint || []).some((w) => w.data && w.data.status === 'resolved' && w.data.verdict === 'upheld'));
+});
+
+// 退款流水写失败: 全量回滚订单争议/退款摘要/fund 与投诉 pending, 避免假性结案与残留退款摘要
+test('dispute_handle refund: 流水写失败 → 全量回滚并返回 refund_db_fail', async () => {
+  const store = baseStore('dev', [ADMIN]);
+  const prevFund = { paid_fen: 12000, refunded_fen: 2000, settle_state: 'ready', settled_at: 999, extra_flag: 'keep' };
+  store.order_main = {
+    [DOC]: {
+      _id: DOC, order_no: 'ORD-REF2', status: 'S10.5', total_fen: 12000,
+      user_openid: 'o_user_1', partner_openid: 'o_partner_1',
+      admin_note: '原说明', dispute_state: 'open', frozen: true,
+      dispute_handled_by: '', dispute_handled_at: 0,
+      refund_fen: 2000, refund_no: 'REF-OLD', refund_source: 'dispute', refund_by: 'o_old_admin', refunded_at: 111,
+      fund: prevFund
+    }
+  };
+  store.pay_transaction = {
+    t1: { _id: 't1', order_id: DOC, type: 'refund', status: 'success', amount_fen: 2000, is_deleted: false }
+  };
+  store.complaint = { c1: { _id: 'c1', order_id: DOC, status: 'pending', is_deleted: false } };
+  const sdk = makeSdk({
+    openid: '', store,
+    addReject: (name, payload) => (name === 'pay_transaction' && payload && payload.data && payload.data.type === 'refund') ? new Error('txn write fail') : null
+  });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'dispute_handle', order_id: DOC, decision: 'refund', refund_fen: 3000, note: '部分退款', mock_openid: ADMIN }, {});
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, 'refund_db_fail');
+  const orderWrites = (sdk.writes.order_main || []).filter((w) => w.where && w.where._id === DOC);
+  assert.strictEqual(orderWrites.length, 2, '应 CAS + 补偿两次更新');
+  const comp = orderWrites[1];
+  assert.strictEqual(comp.data.status, 'S10.5', '回到争议处理中');
+  assert.strictEqual(comp.data.admin_note, '原说明');
+  assert.strictEqual(comp.data.dispute_handled_by, '');
+  assert.strictEqual(comp.data.dispute_handled_at, 0);
+  assert.strictEqual(comp.data.dispute_state, 'open');
+  assert.strictEqual(comp.data.frozen, true);
+  assert.strictEqual(comp.data.refund_fen, 2000);
+  assert.strictEqual(comp.data.refund_no, 'REF-OLD');
+  assert.strictEqual(comp.data.refund_source, 'dispute');
+  assert.strictEqual(comp.data.refund_by, 'o_old_admin');
+  assert.strictEqual(comp.data.refunded_at, 111);
+  assert.deepStrictEqual(comp.data.fund, prevFund);
+  const complaintWrites = sdk.writes.complaint || [];
+  assert.ok(complaintWrites.some((w) => w.data && w.data.status === 'resolved'), '先回写裁决');
+  assert.ok(complaintWrites.some((w) => w.data && w.data.status === 'pending' && w.data.decision === ''), '补偿应回退投诉为 pending');
+});
+
 // ── no_show_decide ──
 test('no_show_decide: report_id 非法 → ns_bad_id', async () => {
   const sdk = makeSdk({ openid: '', store: baseStore('dev', [ADMIN]) });

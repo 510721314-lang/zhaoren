@@ -52,6 +52,13 @@ async function dispute_handle(ctx) {
     }
     refNo = genPayNo('REF');
   }
+  // 退款失败补偿快照(CAS 前): 记录本动作将改写的全部字段, 流水写失败时精确回滚
+  const prevSnap = {
+    admin_note: order.admin_note, dispute_handled_by: order.dispute_handled_by, dispute_handled_at: order.dispute_handled_at,
+    dispute_state: order.dispute_state, frozen: order.frozen,
+    refund_fen: order.refund_fen, refund_no: order.refund_no, refund_source: order.refund_source,
+    refund_by: order.refund_by, refunded_at: order.refunded_at, fund: order.fund
+  };
   const patch = {
     status: after, admin_note: noteText,
     dispute_handled_by: openid, dispute_handled_at: now, updated_at: now,
@@ -64,7 +71,9 @@ async function dispute_handle(ctx) {
     patch.refund_source = 'dispute';
     patch.refund_by = openid;
     patch.refunded_at = now;
-    patch.fund = { paid_fen: paidFen, refunded_fen: alreadyRefunded + refFen, settle_state: 'pending', settled_at: 0 };
+    patch.fund = Object.assign({}, order.fund || {}, {
+      paid_fen: paidFen, refunded_fen: alreadyRefunded + refFen, settle_state: 'pending', settled_at: 0
+    });
   }
   const dcr = await col('order_main').where({ _id: order_id, status: before }).update({ data: patch });
   if (!dcr.stats || dcr.stats.updated !== 1) {
@@ -91,16 +100,40 @@ async function dispute_handle(ctx) {
     try {
       await col('pay_transaction').add({ data: {
         pay_no: refNo, order_id, order_no: order.order_no, type: 'refund',
-        amount_fen: refFen, channel: 'mock', is_mock: true, status: 'success',
+        amount_fen: refFen, refund_fen: refFen, channel: 'mock', is_mock: true, status: 'success',
         source: 'dispute', operator_openid: openid, note: noteText,
         paid_at: now, created_at: now, updated_at: now, is_deleted: false
       }});
     } catch (e) {
       log.w(`dispute_refund txn write fail: ${e.message}; compensating order ${order_id} → ${before}`);
-      // 补偿须同时把 CAS 已写的已退金额回退到本次退款前(仅保留历史成功退款合计), 否则台账虚高
-      await col('order_main').where({ _id: order_id, status: 'S7' }).update({
-        data: { status: before, refunded_at: 0, refund_fen: 0, refund_no: '', 'fund.refunded_fen': alreadyRefunded, updated_at: Date.now() }
-      }).catch(e2 => log.e(`dispute_refund_compensate_fail order=${order_id}: ${e2.message}`));
+      // 补偿须回滚 CAS 写入的全部字段, 否则订单会假性 resolved / 退款摘要残留, 重试路径失真
+      const compData = {
+        status: before,
+        admin_note: prevSnap.admin_note == null ? '' : prevSnap.admin_note,
+        dispute_handled_by: prevSnap.dispute_handled_by == null ? '' : prevSnap.dispute_handled_by,
+        dispute_handled_at: prevSnap.dispute_handled_at == null ? 0 : prevSnap.dispute_handled_at,
+        dispute_state: prevSnap.dispute_state == null ? (before === 'S10.5' ? 'open' : 'none') : prevSnap.dispute_state,
+        frozen: prevSnap.frozen === undefined ? (before === 'S10.5') : prevSnap.frozen,
+        refunded_at: prevSnap.refunded_at == null ? 0 : prevSnap.refunded_at,
+        refund_fen: prevSnap.refund_fen == null ? 0 : prevSnap.refund_fen,
+        refund_no: prevSnap.refund_no == null ? '' : prevSnap.refund_no,
+        refund_source: prevSnap.refund_source == null ? '' : prevSnap.refund_source,
+        refund_by: prevSnap.refund_by == null ? '' : prevSnap.refund_by,
+        fund: prevSnap.fund == null
+          ? { paid_fen: paidFen, refunded_fen: alreadyRefunded, settle_state: 'pending', settled_at: 0 }
+          : prevSnap.fund,
+        updated_at: Date.now()
+      };
+      await col('order_main').where({ _id: order_id, status: 'S7' }).update({ data: compData })
+        .catch(e2 => log.e(`dispute_refund_compensate_fail order=${order_id}: ${e2.message}`));
+      // 投诉记录同步回退为 pending(仅回退本次裁决写入的那批), 否则退款未落地却显示已裁决
+      try {
+        await col('complaint').where({
+          order_id, status: 'resolved', decision: 'refund', decided_by: openid, decided_at: now, is_deleted: _.neq(true)
+        }).update({ data: {
+          status: 'pending', decision: '', verdict: '', decided_reason: '', decided_by: '', decided_at: 0, updated_at: Date.now()
+        }});
+      } catch (e3) { log.w(`dispute_refund complaint compensate fail: ${e3 && e3.message}`); }
       return fail('refund_db_fail', '退款流水写入失败,请重试');
     }
   }

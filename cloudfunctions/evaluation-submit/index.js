@@ -1,7 +1,7 @@
 // 对应 PRD 章节：3.3.4 评价与默认4星规则 / 附录G 状态机 / 8.1 信用分
 // evaluation-submit 评价提交 · 身份取自 getWXContext().OPENID
 // 2 个 action: submit(用户评价耍伴, S5→S8) / get_default_star(获取默认星数)
-// 规则:S5 完成后 48h 内用户可评价;超时系统默认 4 星转 S9;评价内容过 msgSecCheck。
+// 规则:S5 完成后 48h 内用户可评价;超时系统默认 4 星后落 S8(eval_state=auto_done;存量 S9 仅读兼容);评价内容过 msgSecCheck。
 const cloud = require('wx-server-sdk');
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
@@ -118,7 +118,8 @@ exports.main = async (event, context) => {
         });
         return { ok: true, data: { order_id, status: order.status, star: dup0.data[0].star, idempotent: true, is_system: !!dup0.data[0].is_system } };
       }
-      if (order.status === 'S9') return { ok: false, code: 'ev_auto_evaluated', msg: '已超过评价时限,系统已默认评价' };
+      const autoDone = order.status === 'S9' || (order.status === 'S8' && order.eval_state === 'auto_done');
+      if (autoDone) return { ok: false, code: 'ev_auto_evaluated', msg: '已超过评价时限,系统已默认评价' };
       return { ok: false, code: 'ev_status', msg: `订单当前状态(${order.status})不可评价` };
     }
 
@@ -142,14 +143,22 @@ exports.main = async (event, context) => {
     const now = Date.now();
     // 信用 delta:5星+2, 4星+1, 3星0, 2星-2, 1星-5(规则收敛到 _shared/credit_rules.js 防漂移)
     const delta = starCreditDelta(star);
+    // 实付口径: 评价达成不覆盖既有 fund.paid_fen(加时/补付后的资金基数, 与 order-timer 自动评价一致),
+    // 仅当订单无 fund 或未记 paid_fen 时才回退 total_fen
+    const hasPaidFen = !!(order.fund && order.fund.paid_fen != null && Number.isFinite(Number(order.fund.paid_fen)));
+    const paidFen = hasPaidFen ? Number(order.fund.paid_fen) : (Number(order.total_fen) || 0);
+    const prevEvalState = order.eval_state;
+    const prevEvalAt = order.evaluated_at;
+    const prevSettleState = order.fund ? order.fund.settle_state : undefined;
+    const prevSettledAt = order.fund ? order.fund.settled_at : undefined;
 
     // ① CAS 抢占 S5→S8: 用户评价与 order-timer 自动评价互斥, 并发双提仅一方成功
     let casRes;
     try {
       casRes = await col('order_main').where({ _id: order_id, status: 'S5' }).update({
         data: { status: 'S8', evaluated_at: now, updated_at: now, eval_state: 'user_done',
-          // Wave1 正交位 dual-write(§3.2): 评价达成 → settle_state=ready; 点路径保留 refunded_fen 不被清零
-          'fund.paid_fen': Number(order.total_fen) || 0, 'fund.settle_state': 'ready', 'fund.settled_at': 0 }
+          // Wave1 正交位 dual-write(§3.2): 评价达成 → settle_state=ready; 点路径保留 refunded_fen 与既有 paid_fen 不被覆盖
+          'fund.paid_fen': paidFen, 'fund.settle_state': 'ready', 'fund.settled_at': 0 }
       });
     } catch (e) {
       log.d(`evaluation cas fail: ${e.message}`);
@@ -169,7 +178,8 @@ exports.main = async (event, context) => {
         });
         return { ok: true, data: { order_id, status: latest ? latest.status : 'S8', star: dup.data[0].star, idempotent: true, is_system: !!dup.data[0].is_system } };
       }
-      if (latest && latest.status === 'S9') return { ok: false, code: 'ev_auto_evaluated', msg: '已超过评价时限,系统已默认评价' };
+      const latestAutoDone = !!latest && (latest.status === 'S9' || (latest.status === 'S8' && latest.eval_state === 'auto_done'));
+      if (latestAutoDone) return { ok: false, code: 'ev_auto_evaluated', msg: '已超过评价时限,系统已默认评价' };
       return { ok: false, code: 'ev_status_conflict', msg: '订单状态已变化,请刷新后重试' };
     }
 
@@ -216,10 +226,18 @@ exports.main = async (event, context) => {
         }});
       });
     } catch (e) {
-      // 补偿: 事务失败则订单回 S5, 让用户可重试(极小窗口, 定时器最多再做一次默认评价)
+      // 补偿: 事务失败则订单回 S5 并恢复 CAS 前 eval_state/fund 正交位, 让用户可重试(极小窗口, 定时器最多再做一次默认评价)
       log.d(`evaluation txn fail: ${e.message}; compensating order ${order_id} → S5`);
       await col('order_main').where({ _id: order_id, status: 'S8' }).update({
-        data: { status: 'S5', evaluated_at: null, updated_at: Date.now() }
+        data: {
+          status: 'S5',
+          evaluated_at: prevEvalAt == null ? null : prevEvalAt,
+          eval_state: prevEvalState == null ? '' : prevEvalState,
+          'fund.paid_fen': paidFen,
+          'fund.settle_state': prevSettleState == null ? 'pending' : prevSettleState,
+          'fund.settled_at': prevSettledAt == null ? 0 : prevSettledAt,
+          updated_at: Date.now()
+        }
       }).catch((e2) => { log.w(`evaluation compensate fail: ${(e2 && e2.message) || e2}`); });
       return { ok: false, code: 'ev_submit_fail', msg: '评价提交失败' };
     }
