@@ -20,8 +20,12 @@ function baseInput() {
       }
     },
     regionTimerState: {
-      heartbeat_at: NOW - 5 * 60000, last_status: 'ok',
-      last_summary: { regions_processed: 3, alerts: 0, errors: 0 }, retry_queue: []
+      heartbeat_at: NOW - 5 * 60000, last_run_at: NOW - 5 * 60000, last_status: 'ok',
+      last_summary: {
+        regions_processed: 3, alerts: 0, errors: 0,
+        retries: { processed: 0, recovered: 0, requeued: 0, dead: 0, dropped: 0 }
+      },
+      retry_queue: []
     },
     policyRows: [{
       _id: 'dp_GLOBAL_DEFAULT_v1', org_id: '', role_scope: '', status: 'active', is_deleted: false,
@@ -45,7 +49,11 @@ function baseInput() {
     regionRules: [{ _id: 'rule_region_default_v1', rule_id: 'RULE_REGION_DEFAULT', version: 1, status: 'active', effective_from: null, effective_to: null, is_deleted: false }],
     regionReports: [{
       _id: 'rt_rec_4a9fa45ff27f6a5bde4799b8', type: 'region_timer_reconcile',
-      payload: { region_id: 'region_default', org_id: 'ORG_TEST_DEFAULT_MOCK', period_key: '2027-01-01_1d', ledger_vs_statement_ok: true, refund_ok: true }
+      payload: {
+        region_id: 'region_default', org_id: 'ORG_TEST_DEFAULT_MOCK', period_key: '2027-01-01_1d',
+        ledger_vs_statement_ok: true, refund_ok: true,
+        checks: [{ key: 'ledger_vs_statement', ok: true }, { key: 'withdraw_info', ok: false, informational: true }]
+      }
     }]
   };
 }
@@ -64,15 +72,18 @@ test('region-timer: 基线开发模拟配置 + --expect-p0l9 → OK', () => {
 test('region-timer: 心跳缺失/超时 FAIL，阈值边界含等号', () => {
   const missing = baseInput();
   missing.regionTimerState.heartbeat_at = 0;
+  missing.regionTimerState.last_run_at = 0;
   assert.strictEqual(judgeReadiness(missing, { now: NOW }).ok, false);
   assert.ok(judgeReadiness(missing, { now: NOW }).fails.some((x) => x.includes('缺少 heartbeat_at')));
 
   const stale = baseInput();
   stale.regionTimerState.heartbeat_at = NOW - (THRESHOLD_MIN_DEFAULT + 1) * 60000;
+  stale.regionTimerState.last_run_at = stale.regionTimerState.heartbeat_at;
   assert.ok(judgeReadiness(stale, { now: NOW }).fails.some((x) => x.includes('心跳超时')));
 
   const edge = baseInput();
   edge.regionTimerState.heartbeat_at = NOW - THRESHOLD_MIN_DEFAULT * 60000;
+  edge.regionTimerState.last_run_at = edge.regionTimerState.heartbeat_at;
   assert.strictEqual(judgeReadiness(edge, { now: NOW }).ok, true);
   assert.strictEqual(judgeHeartbeat(0, NOW).reason, 'missing');
 });
@@ -257,6 +268,32 @@ test('region-timer: B4 绑定夹具语义——active/region_default/capacity>0/
   nearFull.fixtures.binding.quota_used = 90;
   const r4 = judgeReadiness(nearFull, { now: NOW, expectP0L9: true });
   assert.ok(r4.fails.some((x) => x.includes('饱和度 90.0% ≥ 90%')));
+});
+
+test('region-timer: 重试死信/丢弃 FAIL、requeued 仅 WARN、last_run_at 漂移 FAIL', () => {
+  const inp = baseInput();
+  inp.regionTimerState.last_run_at = inp.regionTimerState.heartbeat_at - 1;
+  inp.regionTimerState.last_summary.retries = { processed: 2, recovered: 1, requeued: 1, dead: 1, dropped: 1 };
+  const r = judgeReadiness(inp, { now: NOW });
+  assert.strictEqual(r.ok, false);
+  assert.ok(r.fails.some((x) => x.includes('与 heartbeat_at') && x.includes('不一致')));
+  assert.ok(r.fails.some((x) => x.includes('重试死信 dead=1')));
+  assert.ok(r.fails.some((x) => x.includes('重试丢弃 dropped=1')));
+  assert.ok(r.warnings.some((x) => x.includes('重试 requeued=1')));
+});
+
+test('region-timer: 对账报告 org_id 与 mock 绑定不一致/非提示子检查失败 FAIL，informational 失败不拦', () => {
+  const inp = baseInput();
+  inp.regionReports[0].payload.org_id = 'o_other_org';
+  inp.regionReports[0].payload.checks = [
+    { key: 'ledger_vs_statement', ok: false },
+    { key: 'withdraw_info', ok: false, informational: true }
+  ];
+  const r = judgeReadiness(inp, { now: NOW, expectP0L9: true });
+  assert.strictEqual(r.ok, false);
+  assert.ok(r.fails.some((x) => x.includes('org_id=o_other_org') && x.includes('mock 绑定')));
+  assert.ok(r.fails.some((x) => x.includes('子检查失败') && x.includes('ledger_vs_statement')));
+  assert.ok(!r.fails.some((x) => x.includes('withdraw_info')), 'informational 子检查失败不应 FAIL');
 });
 
 test('unwrap: 解包云端 Extended JSON 数值类型', () => {

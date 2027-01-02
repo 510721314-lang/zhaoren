@@ -1514,6 +1514,8 @@
     "region-timer: D3/D4——报告缺失/同周期重复/对账不健康 FAIL",
     "region-timer: B3 夹具语义——合作方 active+DPA、资质 approved 且有效、org_id 一致",
     "region-timer: B4 绑定夹具语义——active/region_default/capacity>0/未越界/饱和度<90%",
+    "region-timer: 重试死信/丢弃 FAIL、requeued 仅 WARN、last_run_at 漂移 FAIL",
+    "region-timer: 对账报告 org_id 与 mock 绑定不一致/非提示子检查失败 FAIL，informational 失败不拦",
     "unwrap: 解包云端 Extended JSON 数值类型"
   ],
   "scripts/check-rule-refs.test.js": [

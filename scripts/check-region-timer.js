@@ -74,6 +74,9 @@ function judgeReadiness(input, opts) {
       else fails.push(`region_timer 心跳超时(${hb.ageMin.toFixed(1)}min > 阈值 ${thresholdMin}min，可能停摆)`);
     }
     if (stateDoc.last_status !== 'ok') fails.push(`last_status=${stateDoc.last_status}（期望 ok）`);
+    if (stateDoc.last_run_at != null && beat && Number(stateDoc.last_run_at) !== beat) {
+      fails.push(`last_run_at(${stateDoc.last_run_at}) 与 heartbeat_at(${beat}) 不一致（心跳/运行时间漂移）`);
+    }
     const sum = stateDoc.last_summary || {};
     const processed = Number(sum.regions_processed) || 0;
     const alerts = Number(sum.alerts) || 0;
@@ -81,6 +84,15 @@ function judgeReadiness(input, opts) {
     info.last_summary = { regions_processed: processed, alerts, errors };
     if (errors > 0) fails.push('last_summary.errors=' + errors + '（应无错误）');
     if (alerts > 0) warnings.push('last_summary.alerts=' + alerts + '（需核对告警是否为预期业务告警）');
+    const retries = sum.retries || {};
+    const retryStat = {
+      processed: Number(retries.processed) || 0, recovered: Number(retries.recovered) || 0,
+      requeued: Number(retries.requeued) || 0, dead: Number(retries.dead) || 0, dropped: Number(retries.dropped) || 0
+    };
+    info.retries = retryStat;
+    if (retryStat.dead > 0) fails.push('重试死信 dead=' + retryStat.dead + '（存在不可恢复区域任务）');
+    if (retryStat.dropped > 0) fails.push('重试丢弃 dropped=' + retryStat.dropped);
+    if (retryStat.requeued > 0) warnings.push('重试 requeued=' + retryStat.requeued + '（需核对是否已恢复）');
     const retryQueue = Array.isArray(stateDoc.retry_queue) ? stateDoc.retry_queue : [];
     info.retry_queue_len = retryQueue.length;
     if (retryQueue.length > 0) fails.push('retry_queue 非空(' + retryQueue.length + ')，存在待重试区域');
@@ -175,12 +187,19 @@ function judgeReadiness(input, opts) {
     if (!reports.length) fails.push('缺少 region_default 对账报告（D3 mock 绑定未产生报告）');
     else {
       const seen = new Map();
+      const mockOrgId = ((input.fixtures && input.fixtures.binding && input.fixtures.binding.org_id)
+        || (input.fixtures && input.fixtures.org && input.fixtures.org.org_id) || '');
       for (const rep of reports) {
         const pl = (rep && rep.payload) || {};
         const key = [pl.org_id || '', pl.period_key || ''].join('|');
         seen.set(key, (seen.get(key) || 0) + 1);
         if (pl.ledger_vs_statement_ok === false) fails.push('对账报告 ledger_vs_statement_ok=false: ' + key);
         if (pl.refund_ok === false) fails.push('对账报告 refund_ok=false: ' + key);
+        if (mockOrgId && pl.org_id && pl.org_id !== mockOrgId) fails.push('对账报告 org_id=' + pl.org_id + ' 与 mock 绑定 org_id=' + mockOrgId + ' 不一致');
+        const badChecks = (Array.isArray(pl.checks) ? pl.checks : [])
+          .filter((c) => c && c.ok === false && c.informational !== true)
+          .map((c) => c.key || 'unknown');
+        if (badChecks.length) fails.push('对账报告子检查失败(' + key + '): ' + badChecks.join(','));
       }
       const dups = [];
       for (const [k, c] of seen.entries()) if (c > 1) dups.push(k + '×' + c);
