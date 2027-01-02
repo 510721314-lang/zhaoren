@@ -168,6 +168,22 @@
     "user_ec_update: 姓名/手机号格式有误 → ec_field",
     "user_ec_update: 手机号加密密钥未配置 → ec_no_key"
   ],
+  "cloudfunctions/_shared/admin-action-region-settlement.entry.test.js": [
+    "TP-5 放行表: 新 action 按矩阵登记(R_FINANCE/ R_ADMIN 只读, P_OPS 只读, P_FINANCE 写, R_FINANCE 调整单)",
+    "作用域门: 无 token(key 模式) → SCOPE_FAIL_CLOSED; R_FINANCE 跨区 → CROSS_REGION_FORBIDDEN; P_OPS 写 → scope_forbidden",
+    "settlement_rule_set: 不平衡拒绝 SETTLEMENT_RULE_UNBALANCED(不落库)",
+    "settlement_rule_set → publish → rollback: 版本单调(draft v2→active 归档 v1→回滚生成 v3 克隆 v1)",
+    "settlement_rule_publish: 跨 rule_id 生效窗重叠 → SETTLEMENT_RULE_OVERLAP; set 亦提前拒绝",
+    "settlement_rule_get: 平台按区域/org 返回版本降序; R_FINANCE 仅本区可读",
+    "statement_generate_async: 订单完成入账(platform_fee)+幂等重放不双记+对账清单平衡",
+    "statement 状态机: draft→confirmed→paid_simulated→closed; closed 不可重算/确认; 已确认不可重算",
+    "statement_confirm: 对账单与台账不平衡 → STATEMENT_NOT_BALANCED(拒绝确认)",
+    "statement 迁移: draft 不可直接 paid_simulated; disputed → confirm → paid_simulated",
+    "退款反向分录: 部分退款生成 refund_reverse 借方(target=platform_fee)冲减台账, 重放不双记",
+    "差异入队: 订单实付≠总额 → reconcile 差异 + settlement_adjustment pending(system_reconcile), 重放幂等",
+    "adjustment: maker≠checker(同人拒绝)→另一账号复核通过 → adjustment_fen/payable 更新 → disputed 可再确认",
+    "ledger_list/statement_list/statement_get: 区域角色仅本区可见 + 水印 simulate_flag 恒 true; 跨区拒绝"
+  ],
   "cloudfunctions/_shared/admin-action-user-mgmt.entry.test.js": [
     "user_freeze: 无 target_openid → freeze_bad_openid",
     "user_unfreeze: 无 target_openid → freeze_bad_openid",
@@ -1132,6 +1148,28 @@
     "白名单非空 + 白名单内调用者 → 不 bootstrap, 放行, 白名单不变",
     "白名单非空 + 非白名单调用者 → 不 bootstrap, 拒绝",
     "bootstrap 并发语义: 两个调用者各自在事务内重读, 仅首个能 bootstrap(模拟两轮顺序决策)"
+  ],
+  "cloudfunctions/_shared/settlement_rules.test.js": [
+    "validateRuleBalance: 默认模板(1000/0/remainder/gmv)通过",
+    "validateRuleBalance: gmv+rate_bp 份额之和须为 10000bp, 否则 SETTLEMENT_RULE_UNBALANCED",
+    "validateRuleBalance: remainder 平台+合作方超 10000bp/负数/非整数 → UNBALANCED",
+    "validateRuleBalance: platform_fee 基数按 share_base 公式校验(platform+provider=10000, partner 为佣金内分润)",
+    "validateRuleBalance: 非法枚举/生效窗/税费字段 → SETTLEMENT_RULE_BAD_FIELD",
+    "validateRuleOverlap: 跨 rule_id 同区域/合作方 active 窗重叠拒绝; 同 rule_id 新版本/归档/别区不冲突",
+    "nextRuleVersion: 版本单调递增(空→1; 1/2→3)",
+    "makeIdempotencyKey: order_id|biz_type|ref_id; 空段/含分隔符返回空串",
+    "computeRuleSplit: 默认规则(1000bp/partner 0)与 splitOrderAmount 逐分等价(边界覆盖)",
+    "computeRuleSplit: gmv+rate_bp 舍入余数归属 rounding_mode(平台/合作方/服务者), 三方和恒等于总额",
+    "computeRuleSplit: platform_fee 基数 partner 从平台佣金内分润, provider 得 gmv 余数",
+    "computeRuleSplit: 不平衡规则拒绝(SETTLEMENT_RULE_UNBALANCED)与负总额拒绝",
+    "refundReversal: proportional 部分退款累计不超原额; 全额退清空; 其他策略优先级",
+    "summarizeLedger: credit/debit 按 target 归属净额; 排除 pending; 收集规则版本",
+    "computePayable: partner 对账单=partner_share+adjustment; platform 对账单=platform_fee+adjustment",
+    "checkStatementBalance: 台账=对账单通过; 不一致 → STATEMENT_NOT_BALANCED(附 diffs)",
+    "canTransitionStatement: 状态机 draft→confirmed→(disputed→confirmed)*→paid_simulated→closed; closed 终态; paid 禁止",
+    "validatePeriod: 合法区间通过; 反序/非整数/过早/超 400 天 → STATEMENT_BAD_PERIOD",
+    "validateAdjustmentReview: maker≠checker 通过; 同人 ADJUSTMENT_SELF_REVIEW; 缺账号 ADJUSTMENT_NEED_ACCOUNT",
+    "buildReconcile: 订单金额/台账=对账单 checks + paid 不等入差异队列 + 服务者应得提示项"
   ],
   "cloudfunctions/_shared/signature_quality.test.js": [
     "空画布 → empty",

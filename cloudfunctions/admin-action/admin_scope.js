@@ -114,7 +114,9 @@ const SCOPE_ACTION_GRANTS = {
     'order_list', 'order_query', 'order_detail',
     'dispute_list', 'dispute_detail', 'dispute_handle',
     'no_show_report_list', 'no_show_decide',
-    'partner_profile_pending_list', 'partner_profile_review', 'review'
+    'partner_profile_pending_list', 'partner_profile_review', 'review',
+    // TP-5: 台账/对账单只读(方案 §6.2 P_OPS 只读; 写/发布/调整均未授)
+    'settlement_rule_get', 'ledger_list', 'statement_list', 'statement_get', 'statement_poll'
   ],
   P_AUDIT: [
     'audit_init', 'audit_query', 'audit_verify', 'evidence_query',
@@ -126,10 +128,19 @@ const SCOPE_ACTION_GRANTS = {
     'dispute_list', 'dispute_detail', 'dispute_handle',
     'no_show_report_list', 'no_show_decide', 'penalty'
   ],
-  P_FINANCE: ['finance_list', 'finance_stats', 'withdraw_list', 'settlement_list', 'order_query'],
+  P_FINANCE: [
+    'finance_list', 'finance_stats', 'withdraw_list', 'settlement_list', 'order_query',
+    // TP-5: 结算规则配置中心(仅结算规则与财务会签, 方案 §6.2)/台账/对账单/双人复核调整单
+    'settlement_rule_get', 'settlement_rule_set', 'settlement_rule_publish', 'settlement_rule_rollback',
+    'ledger_list', 'statement_list', 'statement_generate_async', 'statement_poll', 'statement_get',
+    'statement_confirm', 'statement_dispute', 'statement_simulate_pay', 'statement_close',
+    'adjustment_request', 'adjustment_approve'
+  ],
   R_ADMIN: [
     'partner_list', 'partner_detail', 'user_list', 'user_detail',
-    'order_list', 'order_query', 'order_detail', 'demand_list', 'dispute_list', 'dispute_detail'
+    'order_list', 'order_query', 'order_detail', 'demand_list', 'dispute_list', 'dispute_detail',
+    // TP-5: 本区台账/对账单只读
+    'settlement_rule_get', 'ledger_list', 'statement_list', 'statement_get', 'statement_poll'
   ],
   R_OPS: ['user_list', 'user_detail', 'order_list', 'order_query', 'order_detail', 'demand_list'],
   R_REVIEW: [
@@ -141,7 +152,12 @@ const SCOPE_ACTION_GRANTS = {
     'dispute_list', 'dispute_detail', 'dispute_handle',
     'no_show_report_list', 'no_show_decide'
   ],
-  R_FINANCE: ['finance_list', 'finance_stats', 'withdraw_list', 'settlement_list', 'order_query'],
+  R_FINANCE: [
+    'finance_list', 'finance_stats', 'withdraw_list', 'settlement_list', 'order_query',
+    // TP-5: 本区台账/对账单只读 + 对账差异调整发起/复核(方案 §6.2; 规则配置 P0 未授「按授权」项)
+    'settlement_rule_get', 'ledger_list', 'statement_list', 'statement_poll', 'statement_get',
+    'adjustment_request', 'adjustment_approve'
+  ],
   R_CS: ['kefu_conv_list', 'kefu_conv_reply']
 };
 

@@ -683,6 +683,14 @@ function cleanupBaselineTmp(dirs) {
     'auto_admin_config_get',                    // config_schema 新增 extend_confirm_h / scene_option_display_max · 2026-10-13 每项新增 d 说明文案(运营配置页内嵌) · extend_confirm_h→extend_confirm_min(分钟制默认20, 时间红线加 clock)
     'auto_admin_config_restore', 'auto_admin_import_collection', // 新增备份恢复 action(原 admin_unknown_action; 配合 .predeploy/restore.ps1 闭环 DB 恢复)
     'auto_admin_pilot_status', // 2026-12-12 P0-4: 新增试点用量只读 action(基线 admin_unknown_action) — 供运营配置页「今日订单用量」卡片; 行为口径与 order-create 日闸门一致
+    // 2027-01-02 TP-5(区域联营 P0b): 新增虚拟台账/结算规则配置中心/对账单/调整单 15 个 admin action(基线 admin_unknown_action);
+    //   行为由 admin-action-region-settlement.entry.test.js + settlement_rules.test.js 独立守护(演练口径不涉真实资金)。
+    'auto_admin_settlement_rule_get', 'auto_admin_settlement_rule_set', 'auto_admin_settlement_rule_publish',
+    'auto_admin_settlement_rule_rollback', 'auto_admin_ledger_list',
+    'auto_admin_statement_generate_async', 'auto_admin_statement_poll', 'auto_admin_statement_get',
+    'auto_admin_statement_list', 'auto_admin_statement_confirm', 'auto_admin_statement_dispute',
+    'auto_admin_statement_simulate_pay', 'auto_admin_statement_close',
+    'auto_admin_adjustment_request', 'auto_admin_adjustment_approve',
     'auto_pm_extend_pay', // 2026-12-13 P3-72 阶段1: 新增加时补付脚手架 extend_pay(基线 pay_unknown_action; 总闸 real_pay_enabled 默认 0 → real_pay_disabled); 三态行为由 payment-mock.entry.test.js 新增 3 例独立守护
     'auto_pm_mock_ins', 'pm_ins_ok', 'pm_ins_not_found', // 2026-12-15 合规纠偏: mock_ins 停用(基线返回成功/成功幂等), 现固定返回 insurance_disabled
     'oc_create_build_path', 'auto_oc_create_from_take', // 2026-10-14 修复拆分前既有块作用域越界: create_from_take 成功路径 7 变量提升到 try 外, 基线仍抛 ReferenceError、修复后返回成功(成功路径另由 order_create_take_success.test.js 独立守护)

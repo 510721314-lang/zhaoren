@@ -349,7 +349,9 @@ const HANDLERS = Object.assign(
   require('./action_audit'),
   require('./action_config_set'),
   require('./action_audit_verify'),
-  require('./action_legal_doc')
+  require('./action_legal_doc'),
+  // 2027-01-02 TP-5(区域联营 P0b): 虚拟台账/结算规则配置中心/对账单/调整单(演练口径, 不涉真实资金)
+  require('./action_region_settlement')
 );
 // 免鉴权前置分组(统一鉴权门之前): claim_admin / config_public / admin_login / admin_logout
 const HANDLERS_PRE = Object.assign(

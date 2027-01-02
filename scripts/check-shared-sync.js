@@ -18,6 +18,9 @@ const SYNC_MAP = {
   // 区域联营 TP-2(2027-01-01): 后台账号作用域/数据策略(规范源 _shared/admin_scope.js);
   //   消费方 admin-action(身份链接线 + action_admin_account 扩展), 副本经 sync-admin_scope.ps1 分发
   'admin_scope.js': ['admin-action'],
+  // 区域联营 TP-5(2027-01-02): 虚拟台账纯规则(平衡校验/分摊/幂等键/状态机/对账, 规范源 _shared/settlement_rules.js);
+  //   消费方 admin-action(action_region_settlement), 副本经 sync-settlement_rules.ps1 分发
+  'settlement_rules.js': ['admin-action'],
   'test_data.js': ['demand-publish', 'order-create', 'admin-action', 'init-db'],
   'partner_audit.js': ['partner-action', 'admin-action', 'demand-match', 'order-create'],
   'no_show_rules.js': ['order-action', 'admin-action'],

@@ -104,6 +104,14 @@ const commandProxy = new Proxy({}, {
           : (opts.addReject ? opts.addReject[name] : null);
         if (rej) throw rej;
         const _id = 'mock_id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        // opt-in(默认关闭, 既有用例零影响): addWritesBack 模拟 add 后写入 store(支持 data._id 自定义主键),
+        // 供「先 add 再查询/幂等重放」链路(如 TP-5 虚拟台账 statement_generate_async)构造真值
+        if (opts.addWritesBack && payload && payload.data) {
+          const docId = payload.data._id || _id;
+          store[name] = store[name] || {};
+          store[name][docId] = Object.assign({ _id: docId }, payload.data);
+          return { _id: docId };
+        }
         return { _id };
       },
       aggregate() {
