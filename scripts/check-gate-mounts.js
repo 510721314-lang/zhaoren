@@ -46,6 +46,7 @@ const VERIFY_ONLY = new Set([
     'check-no-desktop-injection.js',     // 桌面注入禁用（2026-11-02 §37）
     'check-silent-catch.js',             // 空 catch 增量门（2026-11-11 代码卫生 A1）
     'check-timer-heartbeat.js',          // 定时器心跳存活（P3-50，2026-12-06；offline 模式宽容不阻断）
+    'check-region-timer.js',             // 区域定时器心跳与 P0-L9 就绪自检（2027-01-02；offline 模式宽容不阻断）
     'check-avatar-binding.js',           // 头像字段禁止文本渲染（2026-12-11 消息页字号爆版事故；image 走属性位）
     'check-dangling-wxss-class.js',      // WXML 引用类必须在 WXSS 有定义（P3-69，2026-12-11 partner-detail 悬空类事故；存量基线禁新增）
 ]);

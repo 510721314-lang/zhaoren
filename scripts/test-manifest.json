@@ -1499,6 +1499,18 @@
     "注释中的 API 名不误报",
     "门禁自身与自测文件豁免"
   ],
+  "scripts/check-region-timer.test.js": [
+    "region-timer: 基线开发模拟配置 + --expect-p0l9 → OK",
+    "region-timer: 心跳缺失/超时 FAIL，阈值边界含等号",
+    "region-timer: last_status/errors/retry_queue/processed 不足均 FAIL；alerts 仅 WARN",
+    "region-timer: 配置缺失/未启用/无区域 FAIL",
+    "region-timer: 显式全局策略 export_allowed=true 始终 FAIL（安全红线）",
+    "region-timer: 显式策略缺失——默认模式允许回退，--expect-p0l9 FAIL；字段不一致同理",
+    "region-timer: 显式 SLA 缺失/字段不一致/版本非法——--expect-p0l9 FAIL",
+    "region-timer: 清理后常规态（仅 A+B/dry_run=false）默认模式 PASS，--expect-p0l9 报 region_default 未启用",
+    "region-timer: --expect-p0l9 捕获 dry_run=true 与夹具缺失",
+    "unwrap: 解包云端 Extended JSON 数值类型"
+  ],
   "scripts/check-rule-refs.test.js": [
     "基线夹具应 PASS",
     "D1 [REF] 引用不存在的已有节（§5 被删）",
