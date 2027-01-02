@@ -11,12 +11,16 @@
         <el-card v-if="timerStatus" shadow="never" style="margin-bottom:12px">
           <template #header>
             <b>区域定时器健康（只读）</b>
-            <el-tag :type="timerHealthy ? 'success' : 'danger'" size="small" style="float:right">{{ timerHealthy ? '健康' : '异常/需复核' }}</el-tag>
+            <span style="float:right">
+              <el-tag v-if="timerStatus.config.scope_limited" type="info" size="small" style="margin-right:6px">仅本作用域区域</el-tag>
+              <el-tag :type="timerHealthy ? 'success' : 'danger'" size="small" style="margin-right:6px">{{ timerHealthy ? '健康' : '异常/需复核' }}</el-tag>
+              <el-button size="small" text type="primary" @click="loadTimerStatus">刷新</el-button>
+            </span>
           </template>
           <el-descriptions :column="3" border size="small">
             <el-descriptions-item label="配置版本">v{{ timerStatus.config.version }}（{{ timerStatus.config.dry_run ? '干跑' : '正式模拟' }}，{{ timerStatus.config.enabled ? '已启用' : '已停用' }}）</el-descriptions-item>
             <el-descriptions-item label="启用区域">{{ (timerStatus.config.gray_regions || []).join(' / ') || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="最近心跳">{{ fmt(timerStatus.state && timerStatus.state.heartbeat_at) }}</el-descriptions-item>
+            <el-descriptions-item label="最近心跳">{{ fmt(timerStatus.state && timerStatus.state.heartbeat_at) }}（{{ timerAgeText }}）</el-descriptions-item>
             <el-descriptions-item label="上轮状态">{{ (timerStatus.state && timerStatus.state.last_status) || '-' }}</el-descriptions-item>
             <el-descriptions-item label="处理区域/告警/错误">
               {{ timerStatus.state && timerStatus.state.last_summary
@@ -224,12 +228,11 @@ async function askReason(title, required) {
 }
 
 const timerStatus = ref(null);
-const timerHealthy = computed(() => {
-  const s = timerStatus.value && timerStatus.value.state;
-  if (!s) return false;
-  const beat = Number(s.heartbeat_at) || 0;
-  return s.last_status === 'ok' && Number(s.last_summary && s.last_summary.errors || 0) === 0
-    && Number(s.retry_queue_len || 0) === 0 && beat > 0 && (Date.now() - beat) <= 30 * 60000;
+const timerHealthy = computed(() => !!(timerStatus.value && timerStatus.value.health && timerStatus.value.health.ok));
+const timerAgeText = computed(() => {
+  const ms = timerStatus.value && timerStatus.value.health && timerStatus.value.health.heartbeat_age_ms;
+  if (ms == null) return '-';
+  return Math.round(ms / 6000) / 10 + ' 分钟前';
 });
 async function loadTimerStatus() {
   const r = await call('region_timer_status', {}).catch(() => null);

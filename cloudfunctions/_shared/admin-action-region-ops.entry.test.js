@@ -258,6 +258,9 @@ test('region_timer_status: 只读返回配置/心跳状态(无 PII)、无作用�
   assert.deepStrictEqual(rp.data.config.gray_regions, ['REGION_TEST_A', 'REGION_TEST_B', 'region_default']);
   assert.strictEqual(rp.data.config.scope_limited, false);
   assert.strictEqual(r.data.config.tasks.quota_alert, true);
+  assert.strictEqual(r.data.health.ok, true);
+  assert.strictEqual(r.data.health.checks.heartbeat_fresh, true);
+  assert.ok(r.data.health.heartbeat_age_ms >= 0);
   assert.strictEqual(r.data.state.last_status, 'ok');
   assert.strictEqual(r.data.state.retry_queue_len, 0);
   assert.strictEqual(r.data.state.last_summary.errors, 0);
@@ -266,6 +269,30 @@ test('region_timer_status: 只读返回配置/心跳状态(无 PII)、无作用�
   const rForbid = await call(main, 'tok_rcs', 'region_timer_status', {});
   assert.strictEqual(rForbid.ok, false);
   assert.strictEqual(rForbid.code, 'scope_forbidden');
+});
+
+test('region_timer_status: 服务端健康判定——心跳超时/状态失败/错误/死信/重试队列均标记异常', async () => {
+  const store = makeStore();
+  store.admin_config.region_timer = {
+    _id: 'region_timer', version: 11, is_deleted: false,
+    config: { enabled: true, dry_run: false, regions: { REGION_TEST_A: { enabled: true } }, tasks: {} }
+  };
+  store.admin_config.region_timer_state = {
+    _id: 'region_timer_state', heartbeat_at: NOW - 2 * HOUR, last_run_at: NOW - 2 * HOUR, last_status: 'failed',
+    last_summary: { regions_processed: 1, alerts: 1, errors: 2, retries: { processed: 1, recovered: 0, requeued: 1, dead: 1, dropped: 1 } },
+    retry_queue: [{ region_id: 'REGION_TEST_A' }], is_deleted: false
+  };
+  const { main } = boot(store);
+  const r = await call(main, 'tok_ops1', 'region_timer_status', {});
+  assert.strictEqual(r.ok, true, r.msg);
+  assert.strictEqual(r.data.health.ok, false);
+  assert.ok(r.data.health.heartbeat_age_ms >= 2 * HOUR && r.data.health.heartbeat_age_ms < 2 * HOUR + 60000);
+  assert.strictEqual(r.data.health.checks.heartbeat_fresh, false);
+  assert.strictEqual(r.data.health.checks.last_status_ok, false);
+  assert.strictEqual(r.data.health.checks.no_errors, false);
+  assert.strictEqual(r.data.health.checks.no_retry_queue, false);
+  assert.strictEqual(r.data.health.checks.retries_no_dead, false);
+  assert.strictEqual(r.data.health.checks.retries_no_dropped, false);
 });
 
 // ───────── 3. 工单路由/SLA/升级/作用域 ─────────
