@@ -1509,6 +1509,9 @@
     "region-timer: 显式 SLA 缺失/字段不一致/版本非法——--expect-p0l9 FAIL",
     "region-timer: 清理后常规态（仅 A+B/dry_run=false）默认模式 PASS，--expect-p0l9 报 region_default 未启用",
     "region-timer: --expect-p0l9 捕获 dry_run=true 与夹具缺失",
+    "region-timer: B1/B2——region_default 文档缺失/非 active、无生效规则/多条 active/过期均 FAIL",
+    "region-timer: B7——四任务未全开或阈值被改写 FAIL",
+    "region-timer: D3/D4——报告缺失/同周期重复/对账不健康 FAIL",
     "unwrap: 解包云端 Extended JSON 数值类型"
   ],
   "scripts/check-rule-refs.test.js": [

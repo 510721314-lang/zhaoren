@@ -11,7 +11,12 @@ function baseInput() {
       version: 11,
       config: {
         enabled: true, dry_run: false,
-        regions: { REGION_TEST_A: { enabled: true }, REGION_TEST_B: { enabled: true }, region_default: { enabled: true } }
+        tasks: { reconcile: true, expire_remind: true, cleanup: true, quota_alert: true },
+        regions: { REGION_TEST_A: { enabled: true }, REGION_TEST_B: { enabled: true }, region_default: { enabled: true } },
+        remind: { qualification_days: 30 },
+        quota: { saturation_pct: 90, export_pending_max_age_min: 30, export_daily_max: 200 },
+        cleanup: { export_purge_days: 30, run_log_days: 30, batch: 200 },
+        reconcile: { window_days: 1, max_orgs: 50, alert_on_diff: true }
       }
     },
     regionTimerState: {
@@ -27,7 +32,13 @@ function baseInput() {
       version: 1,
       config: { first_response_h: 2, accept_h: 24, escalate_h: 48, close_h: 72, overdue_remind: true, penalty_score: 5 }
     },
-    fixtures: { mockOrg: true, mockQual: true, mockBinding: true }
+    fixtures: { mockOrg: true, mockQual: true, mockBinding: true },
+    regionDoc: { _id: 'region_default', region_id: 'region_default', status: 'active', is_deleted: false },
+    regionRules: [{ _id: 'rule_region_default_v1', rule_id: 'RULE_REGION_DEFAULT', version: 1, status: 'active', effective_from: null, effective_to: null, is_deleted: false }],
+    regionReports: [{
+      _id: 'rt_rec_4a9fa45ff27f6a5bde4799b8', type: 'region_timer_reconcile',
+      payload: { region_id: 'region_default', org_id: 'ORG_TEST_DEFAULT_MOCK', period_key: '2027-01-01_1d', ledger_vs_statement_ok: true, refund_ok: true }
+    }]
   };
 }
 
@@ -146,6 +157,58 @@ test('region-timer: --expect-p0l9 捕获 dry_run=true 与夹具缺失', () => {
   assert.ok(r.fails.some((x) => x.includes('dry_run=true')));
   assert.ok(r.fails.some((x) => x.includes('q_mock_default')));
   assert.ok(r.fails.some((x) => x.includes('fx_mock_binding_default')));
+});
+
+test('region-timer: B1/B2——region_default 文档缺失/非 active、无生效规则/多条 active/过期均 FAIL', () => {
+  const noRegion = baseInput();
+  noRegion.regionDoc = null;
+  assert.ok(judgeReadiness(noRegion, { now: NOW, expectP0L9: true }).fails.some((x) => x.includes('缺少 region_default 区域文档')));
+  const inactive = baseInput();
+  inactive.regionDoc.status = 'disabled';
+  assert.ok(judgeReadiness(inactive, { now: NOW, expectP0L9: true }).fails.some((x) => x.includes('status=disabled')));
+
+  const noRule = baseInput();
+  noRule.regionRules = [];
+  assert.ok(judgeReadiness(noRule, { now: NOW, expectP0L9: true }).fails.some((x) => x.includes('无生效中的 active 结算规则')));
+
+  const dupRule = baseInput();
+  dupRule.regionRules.push({ rule_id: 'RULE_REGION_DEFAULT', version: 2, status: 'active', effective_from: null, effective_to: null });
+  assert.ok(judgeReadiness(dupRule, { now: NOW, expectP0L9: true }).fails.some((x) => x.includes('多条 active 结算规则')));
+
+  const expired = baseInput();
+  expired.regionRules[0].effective_to = NOW - 1;
+  assert.ok(judgeReadiness(expired, { now: NOW, expectP0L9: true }).fails.some((x) => x.includes('无生效中的 active 结算规则')));
+});
+
+test('region-timer: B7——四任务未全开或阈值被改写 FAIL', () => {
+  const offTask = baseInput();
+  offTask.regionTimer.config.tasks.cleanup = false;
+  const r1 = judgeReadiness(offTask, { now: NOW, expectP0L9: true });
+  assert.ok(r1.fails.some((x) => x.includes('tasks(四任务应全开)')));
+
+  const badTh = baseInput();
+  badTh.regionTimer.config.quota.saturation_pct = 80;
+  badTh.regionTimer.config.retry = { max_attempts: 3 };
+  const r2 = judgeReadiness(badTh, { now: NOW, expectP0L9: true });
+  assert.ok(r2.fails.some((x) => x.includes('quota.saturation_pct=80')));
+});
+
+test('region-timer: D3/D4——报告缺失/同周期重复/对账不健康 FAIL', () => {
+  const noRep = baseInput();
+  noRep.regionReports = [];
+  assert.ok(judgeReadiness(noRep, { now: NOW, expectP0L9: true }).fails.some((x) => x.includes('缺少 region_default 对账报告')));
+
+  const dup = baseInput();
+  dup.regionReports.push(JSON.parse(JSON.stringify(dup.regionReports[0])));
+  dup.regionReports[1]._id = 'rt_rec_dup';
+  assert.ok(judgeReadiness(dup, { now: NOW, expectP0L9: true }).fails.some((x) => x.includes('重复对账报告')));
+
+  const bad = baseInput();
+  bad.regionReports[0].payload.ledger_vs_statement_ok = false;
+  bad.regionReports[0].payload.refund_ok = false;
+  const r = judgeReadiness(bad, { now: NOW, expectP0L9: true });
+  assert.ok(r.fails.some((x) => x.includes('ledger_vs_statement_ok=false')));
+  assert.ok(r.fails.some((x) => x.includes('refund_ok=false')));
 });
 
 test('unwrap: 解包云端 Extended JSON 数值类型', () => {

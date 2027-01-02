@@ -3,9 +3,11 @@
 //       此前仅靠人工 tcb 查询留证，本脚本固化为可重复门禁（异常边界/自动触发停摆/配置缺失可复现判定）。
 // 判据（默认）：region_timer 配置存在且 enabled；region_timer_state 心跳新鲜（默认 30min）、last_status=ok、
 //       errors=0、retry_queue 空、regions_processed ≥ 已启用区域数；若存在显式全局数据策略则 export_allowed 必须 false。
-// 判据（--expect-p0l9）：额外校验开发阶段模拟 P0-L9 显式配置——region_default 已启用且 dry_run=false；
+// 判据（--expect-p0l9）：额外校验开发阶段模拟 P0-L9 显式配置——region_default 文档 active（B1）且已启用、dry_run=false；
+//       region_default 仅一条生效中的 active 结算规则（B2）；B7 四任务与阈值与确认默认一致；
 //       存在显式全局安全默认策略 dp_GLOBAL_DEFAULT_v1 字段一致；存在显式 admin_config.ticket_sla v1 默认模板；
-//       存在三条 is_test:true mock 夹具（fx_mock_org_default/q_mock_default/fx_mock_binding_default）。
+//       存在三条 is_test:true mock 夹具（fx_mock_org_default/q_mock_default/fx_mock_binding_default）；
+//       region_default 对账报告存在、ledger_vs_statement_ok/refund_ok 非 false、同 org+period_key 无重复（D3/D4 幂等）。
 // 模式：默认严格（读不到云端即 FAIL，供 verify / 手动 check）；--offline 宽容（读不到仅 WARN，供 verify:offline）。
 const { execTcbCommands } = require('./tcb-exec');
 
@@ -137,6 +139,53 @@ function judgeReadiness(input, opts) {
 
   // 5. P0-L9 开发阶段模拟显式配置
   if (expectP0L9) {
+    // B1: region_default 区域文档存在且 active
+    if (!input || !input.regionDoc) fails.push('缺少 region_default 区域文档（B1）');
+    else if (input.regionDoc.status !== 'active') fails.push('region_default 区域文档 status=' + input.regionDoc.status + '（期望 active）');
+
+    // B2: region_default 结算规则有且仅一条生效中的 active
+    const rules = (Array.isArray(input && input.regionRules) ? input.regionRules : []).filter((r) => r && r.is_deleted !== true);
+    const activeRules = rules.filter((r) => r.status === 'active'
+      && (r.effective_from == null || Number(r.effective_from) <= now)
+      && (r.effective_to == null || Number(r.effective_to) > now));
+    info.region_active_rules = activeRules.map((r) => ({ rule_id: r.rule_id || '', version: Number(r.version) || 0 }));
+    if (!activeRules.length) fails.push('region_default 无生效中的 active 结算规则（B2）');
+    else if (activeRules.length > 1) fails.push('region_default 存在多条 active 结算规则(' + activeRules.length + '，版本单调应仅一条)');
+
+    // B7: 四任务全开 + 确认阈值未被静默改写
+    const getCfg = (path) => path.split('.').reduce((a, k) => (a && a[k] != null ? a[k] : undefined), cfg);
+    const badCfg = [];
+    if (!cfg.tasks || cfg.tasks.reconcile !== true || cfg.tasks.expire_remind !== true
+      || cfg.tasks.cleanup !== true || cfg.tasks.quota_alert !== true) badCfg.push('tasks(四任务应全开)');
+    const expectThresholds = [
+      ['reconcile.window_days', 1], ['reconcile.max_orgs', 50], ['reconcile.alert_on_diff', true],
+      ['quota.saturation_pct', 90], ['quota.export_pending_max_age_min', 30], ['quota.export_daily_max', 200],
+      ['cleanup.export_purge_days', 30], ['cleanup.run_log_days', 30], ['cleanup.batch', 200],
+      ['remind.qualification_days', 30]
+    ];
+    for (const [path, expected] of expectThresholds) {
+      if (getCfg(path) !== expected) badCfg.push(path + '=' + getCfg(path));
+    }
+    if (badCfg.length) fails.push('B7 四任务/阈值与确认默认不一致: ' + badCfg.join(','));
+
+    // D3/D4: region_default 对账报告存在、健康、无同周期重复
+    const reports = Array.isArray(input && input.regionReports) ? input.regionReports : [];
+    info.region_reconcile_reports = reports.length;
+    if (!reports.length) fails.push('缺少 region_default 对账报告（D3 mock 绑定未产生报告）');
+    else {
+      const seen = new Map();
+      for (const rep of reports) {
+        const pl = (rep && rep.payload) || {};
+        const key = [pl.org_id || '', pl.period_key || ''].join('|');
+        seen.set(key, (seen.get(key) || 0) + 1);
+        if (pl.ledger_vs_statement_ok === false) fails.push('对账报告 ledger_vs_statement_ok=false: ' + key);
+        if (pl.refund_ok === false) fails.push('对账报告 refund_ok=false: ' + key);
+      }
+      const dups = [];
+      for (const [k, c] of seen.entries()) if (c > 1) dups.push(k + '×' + c);
+      if (dups.length) fails.push('region_default 存在重复对账报告(幂等异常): ' + dups.join(','));
+    }
+
     if (enabledRegions.indexOf('region_default') < 0) fails.push('region_default 未启用（期望开发阶段模拟启用）');
     if (cfg.dry_run === true) fails.push('region_timer dry_run=true（期望 false）');
     const fx = (input && input.fixtures) || {};
@@ -181,6 +230,12 @@ function readCloud(needFixtures) {
       mockQual: quals.some((d) => d && d.is_test === true && d.is_deleted !== true),
       mockBinding: binds.some((d) => d && d.is_test === true && d.is_deleted !== true)
     };
+    const regionRows = query('region', { region_id: 'region_default' }, 2) || [];
+    out.regionDoc = regionRows.map(unwrap).find((d) => d && d.region_id === 'region_default' && d.is_deleted !== true) || null;
+    const ruleRows = query('region_settlement_rule', { region_id: 'region_default' }, 20) || [];
+    out.regionRules = ruleRows.map(unwrap);
+    const reportRows = query('platform_event', { type: 'region_timer_reconcile' }, 200) || [];
+    out.regionReports = reportRows.map(unwrap).filter((d) => d && d.payload && d.payload.region_id === 'region_default');
   }
   return out;
 }
