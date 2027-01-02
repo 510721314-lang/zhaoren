@@ -2,10 +2,10 @@
 
 | 项目 | 内容 |
 |---|---|
-| 版本/状态 | v1.0 / 2027-01-02 / **归档审计清单**（只读盘点，不新增决策、不改代码/配置；后续以实际推进批次为准） |
+| 版本/状态 | v1.1 / 2027-01-02 / **归档审计清单**（只读盘点，不新增决策；后续以实际推进批次为准）；**2027-01-02 回写：P0-L1~L4 ✅（后端 15 actions，Step 1）与 P0-L6 ✅（admin-web 三页前端接线，Step 2）已完成，剩余 P0-L5/L7/L8/L9 按门禁延后** |
 | 审计快照 | 代码/文档 HEAD `282b14d3`（本地=origin=mirror）；`verify:offline` EXIT=0（A/B 518 EQUIVALENT / 1464 用例 / 161 known） |
 | 核对依据 | [技术方案 v1.7](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec.md)、[最终执行方案 v1.0](file:///c:/zhaoren/docs/specs/region-joint-operation-final-execution-plan-v1.0.md)、[P0 详细设计 v1.0](file:///c:/zhaoren/docs/specs/region-joint-operation-p0-detailed-design-v1.0.md)、[执行 roadmap v1.0](file:///c:/zhaoren/docs/specs/region-joint-operation-execution-roadmap-v1.0.md)、[Gate P0a 报告](file:///c:/zhaoren/docs/specs/region-joint-operation-gate-p0a-report-v1.0.md)、[Gate P0b 报告](file:///c:/zhaoren/docs/specs/region-joint-operation-gate-p0b-report-v1.0.md)、[TP-4 回填报告](file:///c:/zhaoren/docs/specs/region-joint-operation-tp4-backfill-report-v1.0.md)、[决策台账 v3.2](file:///c:/zhaoren/docs/specs/region-joint-operation-decisions.md) |
-| 总体结论 | **P0a/P0b 已落地并签核**：TP-1~TP-8 全部完成、Gate P0a/P0b 签核通过、`region-timer` 自动触发与演练闭环、云端残留 0。**未完结事项集中在**：Gate 0 合规/决策未关（外部输入）、P0 范围遗留（接口/前端/真实导出/开关）、P1/P2（TP-9/TP-10 冻结）、TP-4 存量数据治理、两项独立立项 |
+| 总体结论 | **P0a/P0b 已落地并签核**：TP-1~TP-8 全部完成、Gate P0a/P0b 签核通过、`region-timer` 自动触发与演练闭环、云端残留 0。**P0 技术遗留进展**：L1~L4 后端 actions 已于 2027-01-02 补齐并部署（code `57efafe6`）；L6 admin-web 前端页面接线已补齐并部署（code `eb0628e9`）；L5/L7/L8/L9 按 P1/门禁/G0-3/可选补证延后。**其余未完结集中在**：Gate 0 合规/决策未关（外部输入）、P1/P2（TP-9/TP-10 冻结）、TP-4 存量数据治理、两项独立立项 |
 
 ---
 
@@ -32,7 +32,7 @@
 | P0-L3 | 改派审批：`region_assignment_override` 及对应 actions | ✅ **已完成（2027-01-02 后端补齐）**：新增 `region_override_request/approve/list`；申请（平台/区域本机构）→平台审批（防自批 maker≠checker）→通过校验目标 active 绑定+订单资金锁定并应用 order_main/demand org_id 改派；驳回原因必填；已支付/已结算硬拒 `ORDER_PAID_LOCKED`；重复 pending/并发 CAS/跨区拒绝；P2 审计 | 后续批次/P1（前端接线见 P0-L6） | code `57efafe6`；入口测试覆盖已支付锁定/防自批/审批应用/驳回/审批时资金变化锁定 |
 | P0-L4 | 区域配置中心 actions：`region_config_get/set/publish/rollback` | ✅ **已完成（2027-01-02 后端补齐）**：追加式版本 `region_id+version`；set→draft（原因必填+overrides 白名单/大小/枚举校验+effective 窗口）；publish draft→active 归档旧 active（幂等）；rollback 生成新 active 版本+`rolled_back_from` 归档旧 active；区域配置写仅 P_SUPER（能力 `region.config.write`），读按作用域（跨区拒绝） | 后续批次/P1（前端接线见 P0-L6） | code `57efafe6`；入口测试覆盖版本化/发布归档/回滚/能力与跨区门控 |
 | P0-L5 | `region_enforcement` 影子→强制开关 | 未实施/未开启；当前快照字段写入已落地，强制路由/过滤未上线 | P1（TP-9 阶段） | Gate P0a §五；Gate P0b §五 |
-| P0-L6 | admin-web 前端页面接线：合作方管理模块、区域看板/导出审批/工单/SLA 配置页等 | 未接线；仅后台 actions + 测试入口就绪 | 后续批次（当前仅后台/云端调用验证） | Gate P0b §五 |
+| P0-L6 | admin-web 前端页面接线：合作方管理模块、区域看板/导出审批/工单/SLA 配置页等 | ✅ **已完成（2027-01-02 前端接线 Step 2）**：新增 `RegionAdmin.vue`（区域主数据/绑定路由/配置中心/改派审批）、`PartnerAdmin.vue`（合作方列表/入驻申请/审核/状态/资质提交审核到期扫描/参数与合同版本化回滚/终止 SOP）、`RegionOpsCenter.vue`（区域看板/数据策略/异步导出任务与审批下载取消/工单路由与 SLA 配置）；路由 `/region-admin`、`/partner-admin`、`/region-ops` + 左侧「区域联营」菜单；前端调用 action 名称与后端 44 个 action 对齐（构建通过）；无登录态由既有 fail-closed 路由守卫跳转登录；后端作用域/能力门控仍为最终权限边界 | 后续批次（已完成前端接线） | code `eb0628e9`；`npm run build` 成功（3.46s，新 chunk `RegionAdmin`/`PartnerAdmin`/`RegionOpsCenter`）；`tcb hosting deploy ./dist --safe --verify --env-id cloud1-...` 成功 54 文件+发布前备份 `.cloudbase-backup/1798859491552/`；线上 index 资产 hash 与本地一致、3 个新 chunk HTTP 200 |
 | P0-L7 | 真实导出文件存储 | 仍为模拟引用 `export://p0-sim/...`+随机令牌+水印+过期；无真实对象存储签名 URL | P1/后续（须 G0-3 合规确认后） | Gate P0b §五 |
 | P0-L8 | 双端真机 P0b 复跑 | 未复跑（双端零改动，沿用 TP-3/TP-4 ALL PASS 证据） | 可选补证；如要求可在后续批次补跑并附证据 | Gate P0b §一/§五 |
 | P0-L9 | `region_default` 扩灰度 | 未开启（仅 `REGION_TEST_A`+`REGION_TEST_B` 灰度，version 2）；准入清单 A/B/C/D 门禁未触发（当前无绑定将空跑） | 保持 A+B 观察；待清单门禁满足+用户明确指示后按 D 执行 | [region_default readiness checklist](file:///c:/zhaoren/docs/specs/region-joint-operation-region-default-gray-readiness-checklist-v1.0.md) |
