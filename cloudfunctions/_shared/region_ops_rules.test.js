@@ -355,3 +355,44 @@ test('projectTicketForView/maskOpenid: openid 脱敏与 SLA 超时投影', () =>
   assert.strictEqual(v.initiator_openid, undefined);
   assert.strictEqual(v.ticket_history.length, 1);
 });
+
+test('导出 CSV/对象路径: BOM+水印/模拟标记注释行/字段转义/对象序列化/缺列空值/UTC+8 日期分桶', () => {
+  assert.strictEqual(R.csvCell(null), '');
+  assert.strictEqual(R.csvCell(undefined), '');
+  assert.strictEqual(R.csvCell(12), '12');
+  assert.strictEqual(R.csvCell('a,b'), '"a,b"');
+  assert.strictEqual(R.csvCell('he said "hi"'), '"he said ""hi"""');
+  assert.strictEqual(R.csvCell('line1\nline2'), '"line1\nline2"');
+  assert.strictEqual(R.csvCell({ a: 1 }), '"{""a"":1}"');
+
+  const csv = R.buildExportCsv({
+    rows: [{ ledger_id: 'l1', amount_fen: 100, note: 'a,b' }, { ledger_id: 'l2', extra: { x: 2 } }],
+    fields: ['ledger_id', 'amount_fen', 'note', 'extra'],
+    watermark: '区域联营演练导出 水印-1',
+    taskId: 'EXP_TEST_1',
+    simulateFlag: true
+  });
+  assert.strictEqual(csv.charCodeAt(0), 0xFEFF);
+  assert.ok(csv.indexOf('\r\n') > 0);
+  const lines = csv.slice(1).split('\r\n');
+  assert.strictEqual(lines[0], '# 区域联营演练导出 水印-1');
+  assert.strictEqual(lines[1], '# task_id=EXP_TEST_1; simulate_flag=true');
+  assert.strictEqual(lines[2], 'ledger_id,amount_fen,note,extra');
+  assert.strictEqual(lines[3], 'l1,100,"a,b",');
+  assert.strictEqual(lines[4], 'l2,,,"{""x"":2}"');
+  assert.strictEqual(lines[5], '');
+
+  const inferred = R.buildExportCsv({ rows: [{ b: 2 }, { a: 1 }], fields: [], taskId: 'T', simulateFlag: false });
+  const infLines = inferred.slice(1).split('\r\n');
+  assert.strictEqual(infLines[0], '# ' + R.EXPORT_WATERMARK);
+  assert.strictEqual(infLines[1], '# task_id=T; simulate_flag=false');
+  assert.strictEqual(infLines[2], 'b,a');
+  assert.strictEqual(infLines[3], '2,');
+  assert.strictEqual(infLines[4], ',1');
+
+  // UTC+8 日期分桶: 2027-01-01 16:30Z = 2027-01-02 00:30 +08
+  const boundary = Date.UTC(2027, 0, 1, 16, 30, 0);
+  assert.strictEqual(R.exportObjectPath('EXP/A B', boundary), 'region_exports/20270102/EXP_A_B.csv');
+  assert.strictEqual(R.exportObjectPath('', boundary), 'region_exports/20270102/task.csv');
+  assert.strictEqual(R.exportObjectPath('EXP_1', Date.UTC(2027, 0, 1, 15, 59, 59)), 'region_exports/20270101/EXP_1.csv');
+});

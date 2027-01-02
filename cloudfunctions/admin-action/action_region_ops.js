@@ -176,6 +176,7 @@ function projectTask(task, summary) {
     row_count: Number(t.row_count) || 0, watermark: t.watermark || R.EXPORT_WATERMARK,
     expires_at: t.expires_at == null ? null : t.expires_at,
     file_ref: (t.approve_status === 'approved' && t.status === 'success') ? (t.file_ref || '') : '',
+    storage: t.storage || 'sim',
     simulate_flag: true, created_at: t.created_at || null, updated_at: t.updated_at || null
   };
   if (!summary) {
@@ -503,22 +504,39 @@ async function export_task_poll(ctx) {
     const rows = await runExportRows(ctx, task, adminScope);
     const token = crypto.randomBytes(16).toString('hex');
     const expiresAt = now + (Number(task.retention_days) || R.DEFAULT_RETENTION_DAYS) * DAY_MS;
-    const fileRef = R.makeFileRef(taskId, expiresAt, token);
+    const watermark = task.watermark || R.EXPORT_WATERMARK;
+    // P0-L7 真实导出存储: 云存储可用时上传 CSV(含水印/模拟标记) 并持久化 fileID 为 file_ref;
+    //   上传失败/无云存储环境降级为演练模拟引用(任务仍成功, 下载返回 storage='sim'), 不阻断演练。
+    let fileRef = R.makeFileRef(taskId, expiresAt, token);
+    let storage = 'sim';
+    if (ctx.cloud && typeof ctx.cloud.uploadFile === 'function') {
+      try {
+        const csv = R.buildExportCsv({ rows, fields: task.fields || [], watermark, taskId, simulateFlag: true });
+        const cloudPath = R.exportObjectPath(taskId, now);
+        const uploaded = await ctx.cloud.uploadFile({ cloudPath, fileContent: Buffer.from(csv, 'utf8') });
+        const fid = uploaded && (uploaded.fileID || uploaded.fileId);
+        if (fid) { fileRef = String(fid); storage = 'cloud'; }
+      } catch (e) {
+        if (ctx.log && typeof ctx.log.w === 'function') ctx.log.w('export upload fallback sim:', e && e.message);
+        fileRef = R.makeFileRef(taskId, expiresAt, token);
+        storage = 'sim';
+      }
+    }
     const preview = rows.slice(0, 50);
     const up = await col('export_task').where({ _id: task._id, status: 'running', approve_status: 'approved' }).update({
       data: {
-        status: 'success', file_ref: fileRef, download_token: token, expires_at: expiresAt,
+        status: 'success', file_ref: fileRef, storage, download_token: token, expires_at: expiresAt,
         row_count: rows.length, result_preview: preview, completed_at: now, updated_at: now
       }
     });
     if (up && up.stats && up.stats.updated === 1) {
       task = Object.assign({}, task, {
-        status: 'success', file_ref: fileRef, download_token: token, expires_at: expiresAt,
+        status: 'success', file_ref: fileRef, storage, download_token: token, expires_at: expiresAt,
         row_count: rows.length, result_preview: preview, completed_at: now, updated_at: now
       });
       await logEvent('P2', 'region_export_task_completed', openid, {
         task_id: taskId, type: task.type, row_count: rows.length, expires_at: expiresAt,
-        watermark: task.watermark || R.EXPORT_WATERMARK,
+        watermark, storage,
         change_before: { status: 'running' }, change_after: { status: 'success' },
         by: actorOf(ctx)
       });
@@ -590,13 +608,25 @@ async function export_task_download(ctx) {
     }
     return fail(v.code, v.msg);
   }
+  // 云存储文件: 下载时换取短期签名 URL(不落库); 失败降级返回 file_ref 本身; 模拟引用原样返回
+  let fileUrl = task.file_ref;
+  if (task.storage === 'cloud' && typeof task.file_ref === 'string' && task.file_ref.indexOf('cloud://') === 0 && ctx.cloud && typeof ctx.cloud.getTempFileURL === 'function') {
+    try {
+      const ur = await ctx.cloud.getTempFileURL({ fileList: [task.file_ref] });
+      const f0 = ur && ur.fileList && ur.fileList[0];
+      if (f0 && f0.tempFileURL) fileUrl = f0.tempFileURL;
+    } catch (e) {
+      if (ctx.log && typeof ctx.log.w === 'function') ctx.log.w('export getTempFileURL fail:', e && e.message);
+    }
+  }
   await logEvent('P2', 'region_export_download', openid, {
     task_id: taskId, type: task.type, row_count: Number(task.row_count) || 0,
     expires_at: task.expires_at, watermark: task.watermark || R.EXPORT_WATERMARK,
-    reason: '导出下载', by: actorOf(ctx)
+    storage: task.storage || 'sim', reason: '导出下载', by: actorOf(ctx)
   });
   return ok({
-    task_id: taskId, file_url: task.file_ref, expires_at: task.expires_at, expires_in_s: v.expires_in_s,
+    task_id: taskId, file_url: fileUrl, storage: task.storage || 'sim',
+    expires_at: task.expires_at, expires_in_s: v.expires_in_s,
     watermark: task.watermark || R.EXPORT_WATERMARK,
     row_count: Number(task.row_count) || 0,
     result_columns: Array.isArray(task.fields) ? task.fields : [],

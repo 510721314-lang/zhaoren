@@ -184,7 +184,8 @@
     "数据策略: 默认导出关可读/平台配置枚举与红线校验/版本单调+回滚追加+原因必填/区域越权拒绝",
     "导出全链路: 默认关→DPA 门→红线拒绝→创建(同步 task_id)→逐级审批→轮询完成→令牌下载→过期/取消/驳回/自批",
     "导出频控: 并发/每小时/每日上限 EXPORT_PENDING_LIMIT, 取消释放并发",
-    "看板异步导出: dashboard_export_async 返回 task_id+审批链→轮询产出指标行(带水印), 字段按请求投影"
+    "看板异步导出: dashboard_export_async 返回 task_id+审批链→轮询产出指标行(带水印), 字段按请求投影",
+    "导出云存储适配器: 有 cloud 时上传含水印 CSV 并持久化 fileID/storage=cloud, 下载换签名 URL; 上传失败自动降级 sim"
   ],
   "cloudfunctions/_shared/admin-action-region-partner.entry.test.js": [
     "TP-6 放行表: 新 action 按矩阵登记(P_OPS 写/R_ADMIN 与 R_REVIEW 本合作方提交审核/P_AUDIT 审核/P_FINANCE 无)",
@@ -1203,7 +1204,8 @@
     "computeTicketSla/ticketSlaState: 截止时间计算与 on_track/overdue/met/breached",
     "routeTicket/nextEscalationLevel: 初始路由 R_CS 校验与 SLA 挂载/单向升级序列",
     "validateTicketOp: assign/accept/respond/escalate/resolve 全路径与拒绝分支",
-    "projectTicketForView/maskOpenid: openid 脱敏与 SLA 超时投影"
+    "projectTicketForView/maskOpenid: openid 脱敏与 SLA 超时投影",
+    "导出 CSV/对象路径: BOM+水印/模拟标记注释行/字段转义/对象序列化/缺列空值/UTC+8 日期分桶"
   ],
   "cloudfunctions/_shared/region_timer_rules.test.js": [
     "defaultConfig/normalizeConfig: 缺省白名单空(灰度 fail-closed)+任务全开+未知键丢弃",

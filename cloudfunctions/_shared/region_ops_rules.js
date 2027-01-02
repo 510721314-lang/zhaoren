@@ -604,6 +604,41 @@ function projectTicketForView(ticket, opts) {
   };
 }
 
+// ───────── 导出文件(CSV) 生成与对象存储路径(2027-01-02 P0-L7) ─────────
+// 水印/模拟标记写入文件首两行注释, 不可通过 fields 关闭; Excel 兼容 UTF-8 BOM + CRLF。
+function csvCell(v) {
+  if (v === null || v === undefined) return '';
+  let s = typeof v === 'object' ? JSON.stringify(v) : String(v);
+  if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function buildExportCsv(opts) {
+  const inp = opts || {};
+  const rows = Array.isArray(inp.rows) ? inp.rows : [];
+  let cols = Array.isArray(inp.fields) && inp.fields.length > 0 ? inp.fields.slice() : [];
+  if (cols.length === 0) {
+    const seen = [];
+    for (const r of rows.slice(0, 50)) {
+      for (const k of Object.keys(r || {})) if (seen.indexOf(k) < 0) seen.push(k);
+    }
+    cols = seen;
+  }
+  const watermark = String(inp.watermark || EXPORT_WATERMARK);
+  const taskId = String(inp.taskId || '');
+  const lines = [];
+  lines.push('# ' + watermark);
+  lines.push('# task_id=' + taskId + '; simulate_flag=' + (inp.simulateFlag === false ? 'false' : 'true'));
+  lines.push(cols.map(csvCell).join(','));
+  for (const r of rows) lines.push(cols.map((c) => csvCell(r ? r[c] : '')).join(','));
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}
+function exportObjectPath(taskId, now) {
+  const t = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+  const day = new Date(t + 8 * HOUR_MS).toISOString().slice(0, 10).replace(/-/g, '');
+  const safe = String(taskId || 'task').replace(/[^A-Za-z0-9_\-]/g, '_');
+  return 'region_exports/' + day + '/' + safe + '.csv';
+}
+
 module.exports = {
   DAY_MS, HOUR_MS, EXPORT_TYPES, EXPORT_TASK_STATUSES, EXPORT_APPROVE_STATUSES, EXPORT_APPROVAL_ROLES,
   DEFAULT_APPROVAL_CHAIN, DEFAULT_EXPORT_LIMITS, DEFAULT_RETENTION_DAYS, EXPORT_WATERMARK,
@@ -615,5 +650,6 @@ module.exports = {
   defaultDataPolicy, mergePolicy, validatePolicyConfig, pickPolicy, approvalChainOf,
   checkExportQuota, validateExportApproval, canCancelTask, isTaskExpired, makeFileRef, verifyDownload,
   defaultSlaConfig, validateSlaConfig, computeTicketSla, ticketSlaState, nextEscalationLevel,
-  routeTicket, validateTicketOp, maskOpenid, projectTicketForView
+  routeTicket, validateTicketOp, maskOpenid, projectTicketForView,
+  csvCell, buildExportCsv, exportObjectPath
 };

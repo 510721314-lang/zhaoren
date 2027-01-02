@@ -562,3 +562,66 @@ test('看板异步导出: dashboard_export_async 返回 task_id+审批链→轮�
   assert.strictEqual(rows.find((r) => r.metric === 'order_total').value, 2);
   assert.strictEqual(poll.data.watermark.indexOf('区域联营演练导出') === 0, true);
 });
+
+// ───────── 9. 真实导出文件存储适配器(云存储上传/签名 URL/失败降级 sim) ─────────
+test('导出云存储适配器: 有 cloud 时上传含水印 CSV 并持久化 fileID/storage=cloud, 下载换签名 URL; 上传失败自动降级 sim', async () => {
+  const store = makeStore();
+  const { sdk, main } = boot(store);
+  await enableRegionExport(main, 'tok_ops1', 'ORG_TEST_1', 'R_ADMIN');
+  await signDpa(main, 'tok_ops1', 'ORG_TEST_1');
+  const uploads = [];
+  sdk.uploadFile = async (p) => {
+    uploads.push(p);
+    return { fileID: 'cloud://test-env.7465/region_exports/' + p.cloudPath };
+  };
+  sdk.getTempFileURL = async (p) => ({ fileList: [{ fileID: p.fileList[0], tempFileURL: 'https://signed.example/export.csv?sign=1' }] });
+  const cr = await call(main, 'tok_radm', 'export_task_create', { type: 'ledger', fields: ['ledger_id', 'order_id', 'amount_fen', 'biz_type'] });
+  assert.strictEqual(cr.ok, true, cr.msg);
+  const taskId = cr.data.task_id;
+  const ap1 = await call(main, 'tok_ops1', 'export_approve', { task_id: taskId, decision: 'approve' });
+  const ap2 = await call(main, 'tok_fin', 'export_approve', { task_id: taskId, decision: 'approve' });
+  assert.strictEqual(ap1.ok && ap2.ok, true, 'approve failed');
+  const poll = await call(main, 'tok_radm', 'export_task_poll', { task_id: taskId });
+  assert.strictEqual(poll.ok, true, poll.msg);
+  const t = poll.data.task;
+  assert.strictEqual(t.status, 'success');
+  assert.strictEqual(t.storage, 'cloud');
+  assert.ok(/^cloud:\/\//.test(t.file_ref), t.file_ref);
+  assert.strictEqual(uploads.length, 1);
+  assert.ok(/^region_exports\/\d{8}\/EXP_.*\.csv$/.test(uploads[0].cloudPath), uploads[0].cloudPath);
+  const csv = uploads[0].fileContent.toString('utf8');
+  assert.strictEqual(csv.charCodeAt(0), 0xFEFF);
+  assert.ok(csv.slice(1).indexOf('# 区域联营演练导出') === 0);
+  assert.ok(csv.indexOf('# task_id=' + taskId + '; simulate_flag=true') > 0);
+  assert.ok(csv.indexOf('ledger_id,order_id,amount_fen,biz_type') > 0);
+  assert.ok(/\r\nl1,o1,1000,platform_fee\r\n/.test(csv));
+  assert.strictEqual(store.export_task[taskId].storage, 'cloud');
+  assert.strictEqual(store.export_task[taskId].file_ref, t.file_ref);
+
+  const dl = await call(main, 'tok_radm', 'export_task_download', { task_id: taskId, download_token: t.download_token });
+  assert.strictEqual(dl.ok, true, dl.msg);
+  assert.strictEqual(dl.data.storage, 'cloud');
+  assert.strictEqual(dl.data.file_url, 'https://signed.example/export.csv?sign=1');
+  assert.strictEqual(t.file_ref, 'cloud://test-env.7465/region_exports/' + uploads[0].cloudPath);
+
+  // 上传失败 → 自动降级 sim, 任务仍成功且下载返回模拟引用
+  const store2 = makeStore();
+  const b2 = boot(store2);
+  await enableRegionExport(b2.main, 'tok_ops1', 'ORG_TEST_1', 'R_ADMIN');
+  await signDpa(b2.main, 'tok_ops1', 'ORG_TEST_1');
+  b2.sdk.uploadFile = async () => { throw new Error('mock upload fail'); };
+  b2.sdk.getTempFileURL = async () => ({ fileList: [] });
+  const cr2 = await call(b2.main, 'tok_radm', 'export_task_create', { type: 'ledger', fields: ['ledger_id', 'amount_fen'] });
+  const id2 = cr2.data.task_id;
+  await call(b2.main, 'tok_ops1', 'export_approve', { task_id: id2, decision: 'approve' });
+  await call(b2.main, 'tok_fin', 'export_approve', { task_id: id2, decision: 'approve' });
+  const p2 = await call(b2.main, 'tok_radm', 'export_task_poll', { task_id: id2 });
+  assert.strictEqual(p2.ok, true, p2.msg);
+  assert.strictEqual(p2.data.task.status, 'success');
+  assert.strictEqual(p2.data.task.storage, 'sim');
+  assert.ok(/^export:\/\/p0-sim\//.test(p2.data.task.file_ref));
+  const d2 = await call(b2.main, 'tok_radm', 'export_task_download', { task_id: id2, download_token: p2.data.task.download_token });
+  assert.strictEqual(d2.ok, true, d2.msg);
+  assert.strictEqual(d2.data.storage, 'sim');
+  assert.strictEqual(d2.data.file_url, p2.data.task.file_ref);
+});
