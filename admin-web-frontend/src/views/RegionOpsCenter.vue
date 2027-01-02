@@ -13,7 +13,7 @@
             <b>区域定时器健康（只读）</b>
             <span style="float:right">
               <el-tag v-if="timerStatus.config.scope_limited" type="info" size="small" style="margin-right:6px">仅本作用域区域</el-tag>
-              <el-tag :type="timerHealthy ? 'success' : 'danger'" size="small" style="margin-right:6px">{{ timerHealthy ? '健康' : '异常/需复核' }}</el-tag>
+              <el-tag :type="!timerHealthy ? 'danger' : (timerWarn ? 'warning' : 'success')" size="small" style="margin-right:6px">{{ !timerHealthy ? '异常/需复核' : (timerWarn ? '健康（有提示）' : '健康') }}</el-tag>
               <el-button size="small" text type="primary" @click="loadTimerStatus">刷新</el-button>
             </span>
           </template>
@@ -28,6 +28,7 @@
             </el-descriptions-item>
             <el-descriptions-item label="待重试队列">{{ timerStatus.state ? timerStatus.state.retry_queue_len : '-' }}</el-descriptions-item>
           </el-descriptions>
+          <div v-if="timerWarn" style="font-size:12px;color:#e6a23c;margin-top:6px">待复核提示：{{ (timerStatus.health.warnings || []).join('；') }}</div>
           <div style="font-size:12px;color:#909399;margin-top:6px">只读巡检视图：展示 region_timer 配置版本/启用区域/心跳与上轮摘要（演练口径）；不提供写操作，写配置仍走带审计的受控入口。</div>
         </el-card>
         <el-form inline @submit.prevent>
@@ -229,6 +230,10 @@ async function askReason(title, required) {
 
 const timerStatus = ref(null);
 const timerHealthy = computed(() => !!(timerStatus.value && timerStatus.value.health && timerStatus.value.health.ok));
+const timerWarn = computed(() => {
+  const w = timerStatus.value && timerStatus.value.health && timerStatus.value.health.warnings;
+  return Array.isArray(w) && w.length > 0;
+});
 const timerAgeText = computed(() => {
   const ms = timerStatus.value && timerStatus.value.health && timerStatus.value.health.heartbeat_age_ms;
   if (ms == null) return '-';

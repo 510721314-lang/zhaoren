@@ -194,7 +194,10 @@ async function region_timer_status(ctx) {
     retries_no_dead: Number(retries.dead || 0) === 0,
     retries_no_dropped: Number(retries.dropped || 0) === 0
   };
-  const health = { ok: Object.keys(checks).every((k) => checks[k] === true), heartbeat_age_ms: hbAgeMs, checks };
+  // 与 CLI WARN 口径一致：requeued>0 不判失败但需复核提示
+  const warnings = [];
+  if (Number(retries.requeued || 0) > 0) warnings.push('retries_requeued:' + Number(retries.requeued));
+  const health = { ok: Object.keys(checks).every((k) => checks[k] === true), heartbeat_age_ms: hbAgeMs, checks, warnings };
   return ok({
     config: {
       version: Number(cfgDoc && cfgDoc.version) || 0,

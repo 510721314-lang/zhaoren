@@ -259,6 +259,7 @@ test('region_timer_status: 只读返回配置/心跳状态(无 PII)、无作用�
   assert.strictEqual(rp.data.config.scope_limited, false);
   assert.strictEqual(r.data.config.tasks.quota_alert, true);
   assert.strictEqual(r.data.health.ok, true);
+  assert.deepStrictEqual(r.data.health.warnings, []);
   assert.strictEqual(r.data.health.checks.heartbeat_fresh, true);
   assert.strictEqual(r.data.health.checks.no_run_drift, true);
   assert.ok(r.data.health.heartbeat_age_ms >= 0);
@@ -287,6 +288,7 @@ test('region_timer_status: 服务端健康判定——心跳超时/状态失败/
   const r = await call(main, 'tok_ops1', 'region_timer_status', {});
   assert.strictEqual(r.ok, true, r.msg);
   assert.strictEqual(r.data.health.ok, false);
+  assert.ok(r.data.health.warnings.includes('retries_requeued:1'));
   assert.ok(r.data.health.heartbeat_age_ms >= 2 * HOUR && r.data.health.heartbeat_age_ms < 2 * HOUR + 60000);
   assert.strictEqual(r.data.health.checks.heartbeat_fresh, false);
   assert.strictEqual(r.data.health.checks.no_run_drift, false);
