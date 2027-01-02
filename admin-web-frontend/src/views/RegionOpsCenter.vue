@@ -186,10 +186,13 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { call } from '../api/admin.js';
 
-const tab = ref('dashboard');
+const route = useRoute();
+const TAB_NAMES = ['dashboard', 'policy', 'export', 'ticket'];
+const tab = ref(TAB_NAMES.indexOf(String(route.query.tab || '')) >= 0 ? String(route.query.tab) : 'dashboard');
 const busy = ref(false);
 const roles = ['P_SUPER', 'P_OPS', 'P_AUDIT', 'P_FINANCE', 'R_ADMIN', 'R_OPS', 'R_REVIEW', 'R_FINANCE', 'R_CS'];
 function err(r) { ElMessage.error(r.msg || r.code || '操作失败'); }

@@ -42,6 +42,7 @@ const routes = [
       { path: 'region-admin', component: () => import('../views/RegionAdmin.vue'), meta: { title: '区域运营' } },
       { path: 'partner-admin', component: () => import('../views/PartnerAdmin.vue'), meta: { title: '合作方管理（区域联营）' } },
       { path: 'region-ops', component: () => import('../views/RegionOpsCenter.vue'), meta: { title: '区域看板/导出/工单' } },
+      { path: 'region-settlement', component: () => import('../views/RegionSettlement.vue'), meta: { title: '区域结算与对账' } },
 
       // ── 7. 运营配置 ──
       { path: 'config', redirect: '/operations' },  // 旧入口跳转

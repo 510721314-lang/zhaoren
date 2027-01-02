@@ -27,7 +27,9 @@ const READ_ONLY_ACTIONS = new Set([
   'safety_log_list', 'partner_list', 'no_show_report_list',
   'export_collection', 'export_admin_config',
   // 2026-12-14: 试点用量卡片只读; 网关冷启动 504 时允许安全重试一次(否则卡片静默消失)
-  'pilot_status'
+  'pilot_status',
+  // 2027-01-02 TP-5 区域结算与对账只读查询(504 时安全重试一次)
+  'settlement_rule_get', 'ledger_list', 'statement_list', 'statement_get', 'statement_poll'
 ]);
 
 // 规则: 始终直打 CloudBase HTTP 网关（HTTPS + CORS 已配置, 跨域无问题）

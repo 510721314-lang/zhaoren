@@ -52,6 +52,7 @@
           <el-menu-item index="/region-admin">区域运营</el-menu-item>
           <el-menu-item index="/partner-admin">合作方管理</el-menu-item>
           <el-menu-item index="/region-ops">区域看板/导出/工单</el-menu-item>
+          <el-menu-item index="/region-settlement">区域结算与对账</el-menu-item>
         </el-sub-menu>
 
         <!-- 7. 运营配置(已拆为独立模块) -->
