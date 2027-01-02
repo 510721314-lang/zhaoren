@@ -2,9 +2,9 @@
 
 | 项目 | 内容 |
 |---|---|
-| 版本/状态 | v1.0 / 2027-01-02 / 正式通报（已归档，可转发） |
+| 版本/状态 | v1.1 / 2027-01-02 / 正式通报（已归档，可转发；v1.1 补充定时自动触发核验 + 工单 SLA/日导出量补演练，原 v1.0 结果与清理结论不变） |
 | 演练对象 | `region-timer` 定时任务（P0b TP-8 交付物，独立轻量云函数 + 15 分钟触发器 `regionTimer`） |
-| 演练时间 | 2027-01-02 北京时间约 10:17（`ran_at=1798856277768`，手动管理员 run，非定时触发） |
+| 演练时间 | 2027-01-02 北京时间约 10:17（`ran_at=1798856277768`，手动管理员 run）；补演练 10:36（`ran_at=1798857377563`）；自动触发核验点 10:30:16（`heartbeat_at=1798857016560`） |
 | 演练环境 | 生产云环境 `cloud1-d9gkefwcp5c777088`（仅灰度区域 `REGION_TEST_A`、`REGION_TEST_B`；`region_default` 未开启） |
 | 演练结论 | **✅ 通过**——5 类场景全部按预期生效，`alerts:5`、`errors:0`，演练数据已全部点名清理，残留 0，既有夹具与生产数据未受影响 |
 | 依据记录 | [deploy-log](file:///c:/zhaoren/docs/deploy-log.md)（演练记录行）、[CHANGELOG](file:///c:/zhaoren/docs/CHANGELOG.md)（三十七）、[roadmap](file:///c:/zhaoren/docs/specs/region-joint-operation-execution-roadmap-v1.0.md)（§五 TP-8 段）、代码提交 `14ebbd20` |
@@ -71,7 +71,19 @@
 - `REGION_TEST_B`：`binding_alerts:1`、`export_stuck:1`、`volume_alerts:0`、`alerts:2`：
   - P1 `region_timer_quota_alert`（`rt_quota_alert_0de6700ffb907a8053ff6231`）：`ORG_TP8_DRILL_B` 绑定 `BIND_TP8_DRILL_B` 配额 95/100，饱和度 9500bp≥阈值 90%，日键 `2027-01-02`；
   - P1 `region_timer_export_stuck`（`rt_export_stuck_741c420d1c597ef56dc07d14`）：卡单 `drill_tp8_exp_stuck` pending 121 分钟。
-- 说明：日导出量告警（默认阈值 200）因当日仅 1 条未在云端触发，该分支由离线单测覆盖。
+- 说明：日导出量告警（默认阈值 200）在首轮演练中因当日仅 1 条未触发，已在补充演练中云端实测通过（见 6️⃣/7️⃣）。
+
+### 6️⃣ 定时自动触发核验 ✅（补验）
+
+- 在无人工调用的条件下，15 分钟定时触发器自动执行并刷新 `region_timer_state`：`heartbeat_at=1798857016560`（北京时间 10:30:16，恰为 15 分钟窗口后约 16s；上一次手动 run 早于北京时间 10:20:23），`last_run_at` 同步更新、`last_status=ok`、`regions_processed=2`、`alerts=0`、`errors=0`、`retry_queue=0`；既有报告幂等跳过、无重复报告/告警。
+
+### 7️⃣ 补充云端演练：工单 SLA 超时 + 日导出量告警 ✅（补验）
+
+- **临时夹具**（`drill_tp8_*` + `is_test:true`）：A 区临时工单 `drill_tp8_ticket_sla`（`open`，首响/受理已超时、结单未到期）；B 区 200 条当日 success 导出任务（`drill_tp8_vol_001`~`200`，未过期、未卡单，不带真实结果）。
+- **手动 run**（`ran_at=1798857377563`，北京时间约 10:36）：`regions_processed:2`、`alerts:2`、`errors:0`、retries 0；既有对账报告幂等跳过。
+  - **工单 SLA 超时**：`REGION_TEST_A` `sla_overdue_tickets:1`、`alerts:1` → P2 `region_timer_ticket_sla_overdue`（`rt_ticket_sla_overdue_3ffb387c0b065e229bacd431`）：`ticket_id=drill_tp8_ticket_sla`、`ticket_status=open`、`stages=["first_response","accept"]`、`overdue_ms=10886707`、`day=2027-01-02`。
+  - **日导出量告警**：`REGION_TEST_B` `volume_alerts:1`、`alerts:1` → P1 `region_timer_export_volume`（`rt_export_volume_741066a4b264c93673cc77c1`）：`region_id=REGION_TEST_B`、`day=2027-01-02`、`count=200`、`threshold=200`。
+- **点名清理**：删除 1 条临时工单 + 200 条临时导出任务 + 2 条演练事件（上述两个事件 ID），残留核验：`ticket_residual=0`、`vol_residual=0`、`extra_event_residual=0`、`export_task` 总数 0；随后空跑重置状态 `alerts=0`/`errors=0`/`retry_queue=0`、`last_status=ok`；`fx_org_1`、`fx_binding_a` 仍 `active`。
 
 ## 四、清理与终态确认 ✅
 
@@ -87,7 +99,7 @@
 - **无生产数据/资金影响**：演练仅在灰度夹具区临时数据上执行，已全部清理；`region_default`（成都默认区域）未开启；全程模拟支付/虚拟台账，不涉真实资金。
 - **灰度状态不变**：`region-timer` 仍仅对 `REGION_TEST_A`、`REGION_TEST_B` 开启（配置 version 2），15 分钟触发器继续自动执行；如需扩大到 `region_default` 或其他区域，需管理员显式 `config_set`。
 - **回滚方式**：配置级 `config_set` patch `{"regions":{"REGION_TEST_B":null}}` 或 `{"regions":{"REGION_TEST_A":null}}`；总停用 `{"enabled":false}`。
-- **未覆盖项说明**：日导出量告警（volume）未在云端触发（由离线单测覆盖）；工单 SLA 超时提醒本次无带 `region_id` 的工单数据故计数为 0（由离线单测覆盖）；定时触发器的自动周期执行沿用 15 分钟窗口，不依赖本次手动 run。
+- **覆盖项说明（v1.1 更新）**：首轮演练时「工单 SLA 超时」因无带 `region_id` 工单、「日导出量告警」因当日仅 1 单未触发；两者均已在补充演练中完成云端实测并通过、数据点名清理（见 6️⃣/7️⃣）。定时触发器自动执行也已通过 10:30:16 心跳独立核验（见 6️⃣），不依赖手动 run。
 - **后续建议**：①保留灰度 A+B 继续观察自动周期运行；②P1/TP-9 真实支付仍按用户约束暂缓（须 G0-2+D-B 硬门禁）；③如后续上线真实区域，按区域逐个灰度并在扩灰度前重复本演练清单。
 
 ## 六、附：技术证据索引
@@ -96,7 +108,8 @@
 |---|---|
 | 演练代码版本 | `549f705b`（演练前 HEAD）；记录提交 `14ebbd20` |
 | 配置 | `admin_config.region_timer` version 2：`enabled:true`、默认四任务全开、`regions:{REGION_TEST_A:{enabled:true},REGION_TEST_B:{enabled:true}}` |
-| 演练 run 结果 | `ok:true`、`ran_at:1798856277768`、`alerts:5`、`errors:0` |
-| 清理后状态 | `region_timer_state` `last_status:ok`、`alerts:0`、`errors:0`、`retry_queue:0` |
+| 演练 run 结果 | 首轮：`ok:true`、`ran_at:1798856277768`、`alerts:5`、`errors:0`；补演练：`ok:true`、`ran_at:1798857377563`、`alerts:2`、`errors:0` |
+| 自动触发信号 | `heartbeat_at:1798857016560`（10:30:16 自动；`last_status:ok`、`regions_processed:2`、`alerts:0`、`errors:0`） |
+| 清理后状态 | `region_timer_state` `last_status:ok`、`alerts:0`、`errors:0`、`retry_queue:0`；首轮 15 文档+7 事件残留 0；补演练 1 工单+200 导出任务+2 事件残留 0 |
 | 文档留痕 | [deploy-log](file:///c:/zhaoren/docs/deploy-log.md) 演练记录行、[CHANGELOG](file:///c:/zhaoren/docs/CHANGELOG.md) 三十七、[roadmap](file:///c:/zhaoren/docs/specs/region-joint-operation-execution-roadmap-v1.0.md) TP-8 段 |
 | 离线测试门禁 | `verify:offline` EXIT=0（A/B 518 EQUIVALENT / 1464 用例 / 161 known） |
