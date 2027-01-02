@@ -125,7 +125,7 @@ const SCOPE_ACTION_GRANTS = {
     'partner_manage_config_set', 'partner_manage_config_rollback',
     'partner_contract_set', 'partner_contract_rollback',
     // TP-7: 看板/导出/工单(平台运营: 看板/策略/导出任务与审批/下载/取消/工单路由/SLA)
-    'region_dashboard', 'dashboard_export_async',
+    'region_dashboard', 'region_timer_status', 'dashboard_export_async',
     'data_policy_get', 'data_policy_set', 'data_policy_rollback',
     'export_task_create', 'export_task_list', 'export_task_poll', 'export_approve', 'export_task_download', 'export_task_cancel',
     'ticket_route', 'ticket_list', 'ticket_sla_get', 'ticket_sla_set',
@@ -147,7 +147,7 @@ const SCOPE_ACTION_GRANTS = {
     // TP-6: 合作方审核域只读+审核(CAPABILITY_GRANTS partner.review; 写配置/状态未授)
     'partner_org_list', 'partner_org_get', 'partner_org_review', 'partner_qualification_review',
     // TP-7: 看板/策略/导出只读与下载/工单只读(审核域, 不授审批与平台写配置)
-    'region_dashboard', 'data_policy_get',
+    'region_dashboard', 'region_timer_status', 'data_policy_get',
     'export_task_list', 'export_task_poll', 'export_task_download',
     'ticket_list', 'ticket_sla_get',
     // P0 技术遗留补齐: 区域/配置/改派只读
@@ -175,7 +175,7 @@ const SCOPE_ACTION_GRANTS = {
     'partner_org_list', 'partner_org_get', 'partner_org_apply', 'partner_org_review',
     'partner_qualification_submit', 'partner_qualification_review',
     // TP-7: 本区看板/导出申请(默认关, 需策略开启+DPA 签署, 审批链通过方可下载)/工单路由与列表/SLA 只读
-    'region_dashboard', 'dashboard_export_async', 'data_policy_get',
+    'region_dashboard', 'region_timer_status', 'dashboard_export_async', 'data_policy_get',
     'export_task_create', 'export_task_list', 'export_task_poll', 'export_task_download', 'export_task_cancel',
     'ticket_route', 'ticket_list', 'ticket_sla_get',
     // P0 技术遗留补齐: 本区配置只读 + 改派申请(本合作方)/列表
@@ -184,7 +184,7 @@ const SCOPE_ACTION_GRANTS = {
   R_OPS: [
     'user_list', 'user_detail', 'order_list', 'order_query', 'order_detail', 'demand_list',
     // TP-7: 本区看板/导出申请/工单只读
-    'region_dashboard', 'data_policy_get',
+    'region_dashboard', 'region_timer_status', 'data_policy_get',
     'export_task_create', 'export_task_list', 'export_task_poll', 'export_task_download', 'export_task_cancel',
     'ticket_list', 'ticket_sla_get',
     // P0 技术遗留补齐: 本区配置只读 + 改派申请/列表
@@ -201,7 +201,7 @@ const SCOPE_ACTION_GRANTS = {
     // TP-6: 合作方/资质审核只读+审核(本合作方; CAPABILITY_GRANTS partner.review)
     'partner_org_list', 'partner_org_get', 'partner_org_review', 'partner_qualification_review',
     // TP-7: 看板/策略只读(审核域, 无导出能力)
-    'region_dashboard', 'data_policy_get', 'ticket_sla_get',
+    'region_dashboard', 'region_timer_status', 'data_policy_get', 'ticket_sla_get',
     // P0 技术遗留补齐: 本区配置只读
     'region_config_get'
   ],
@@ -211,7 +211,7 @@ const SCOPE_ACTION_GRANTS = {
     'settlement_rule_get', 'ledger_list', 'statement_list', 'statement_poll', 'statement_get',
     'adjustment_request', 'adjustment_approve',
     // TP-7: 本区看板/导出申请(受策略+DPA+审批链约束; 无审批权)
-    'region_dashboard', 'data_policy_get',
+    'region_dashboard', 'region_timer_status', 'data_policy_get',
     'export_task_create', 'export_task_list', 'export_task_poll', 'export_task_download', 'export_task_cancel',
     'ticket_sla_get',
     // P0 技术遗留补齐: 本区配置只读

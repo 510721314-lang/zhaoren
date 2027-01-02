@@ -161,6 +161,34 @@ async function region_dashboard(ctx) {
   });
 }
 
+// ───────── P0-L9 区域定时器只读健康巡检（RegionOpsCenter 顶部健康卡; 无 PII, 仅平台/区域看板角色可读） ─────────
+async function region_timer_status(ctx) {
+  const { ok, fail, adminScope, now } = ctx;
+  if (!adminScope) return fail('scope_fail_closed', '账号无有效权限作用域, 已拒绝(fail-closed)');
+  const cfgDoc = await getDoc(ctx, 'admin_config', 'region_timer');
+  const stDoc = await getDoc(ctx, 'admin_config', 'region_timer_state');
+  const cfg = (cfgDoc && cfgDoc.config) || {};
+  const grayRegions = Object.keys(cfg.regions || {}).filter((k) => cfg.regions[k] && cfg.regions[k].enabled === true);
+  const st = stDoc ? {
+    heartbeat_at: stDoc.heartbeat_at || 0,
+    last_run_at: stDoc.last_run_at || 0,
+    last_status: stDoc.last_status || '',
+    last_summary: stDoc.last_summary || null,
+    retry_queue_len: Array.isArray(stDoc.retry_queue) ? stDoc.retry_queue.length : 0
+  } : null;
+  return ok({
+    config: {
+      version: Number(cfgDoc && cfgDoc.version) || 0,
+      enabled: cfg.enabled === true,
+      dry_run: cfg.dry_run === true,
+      gray_regions: grayRegions,
+      tasks: cfg.tasks || {}
+    },
+    state: st,
+    generated_at: now
+  });
+}
+
 // ───────── 导出任务公共创建(export_task_create / dashboard_export_async 复用) ─────────
 function projectTask(task, summary) {
   const t = task || {};
@@ -828,6 +856,7 @@ async function ticket_sla_set(ctx) {
 }
 
 module.exports = {
+  region_timer_status,
   region_dashboard, dashboard_export_async,
   data_policy_get, data_policy_set, data_policy_rollback,
   export_task_create, export_task_list, export_task_poll, export_approve, export_task_download, export_task_cancel,

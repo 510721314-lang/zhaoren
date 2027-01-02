@@ -8,6 +8,24 @@
     <el-tabs v-model="tab">
       <!-- 看板 -->
       <el-tab-pane label="区域看板" name="dashboard">
+        <el-card v-if="timerStatus" shadow="never" style="margin-bottom:12px">
+          <template #header>
+            <b>区域定时器健康（只读）</b>
+            <el-tag :type="timerHealthy ? 'success' : 'danger'" size="small" style="float:right">{{ timerHealthy ? '健康' : '异常/需复核' }}</el-tag>
+          </template>
+          <el-descriptions :column="3" border size="small">
+            <el-descriptions-item label="配置版本">v{{ timerStatus.config.version }}（{{ timerStatus.config.dry_run ? '干跑' : '正式模拟' }}，{{ timerStatus.config.enabled ? '已启用' : '已停用' }}）</el-descriptions-item>
+            <el-descriptions-item label="启用区域">{{ (timerStatus.config.gray_regions || []).join(' / ') || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="最近心跳">{{ fmt(timerStatus.state && timerStatus.state.heartbeat_at) }}</el-descriptions-item>
+            <el-descriptions-item label="上轮状态">{{ (timerStatus.state && timerStatus.state.last_status) || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="处理区域/告警/错误">
+              {{ timerStatus.state && timerStatus.state.last_summary
+                ? `${timerStatus.state.last_summary.regions_processed ?? 0} / ${timerStatus.state.last_summary.alerts ?? 0} / ${timerStatus.state.last_summary.errors ?? 0}` : '-' }}
+            </el-descriptions-item>
+            <el-descriptions-item label="待重试队列">{{ timerStatus.state ? timerStatus.state.retry_queue_len : '-' }}</el-descriptions-item>
+          </el-descriptions>
+          <div style="font-size:12px;color:#909399;margin-top:6px">只读巡检视图：展示 region_timer 配置版本/启用区域/心跳与上轮摘要（演练口径）；不提供写操作，写配置仍走带审计的受控入口。</div>
+        </el-card>
         <el-form inline @submit.prevent>
           <el-form-item label="区域"><el-input v-model="df.region_id" clearable placeholder="REGION_ID" style="width:140px" /></el-form-item>
           <el-form-item label="合作方"><el-input v-model="df.org_id" clearable placeholder="ORG_ID" style="width:140px" /></el-form-item>
@@ -205,6 +223,19 @@ async function askReason(title, required) {
   } catch (e) { return null; }
 }
 
+const timerStatus = ref(null);
+const timerHealthy = computed(() => {
+  const s = timerStatus.value && timerStatus.value.state;
+  if (!s) return false;
+  const beat = Number(s.heartbeat_at) || 0;
+  return s.last_status === 'ok' && Number(s.last_summary && s.last_summary.errors || 0) === 0
+    && Number(s.retry_queue_len || 0) === 0 && beat > 0 && (Date.now() - beat) <= 30 * 60000;
+});
+async function loadTimerStatus() {
+  const r = await call('region_timer_status', {}).catch(() => null);
+  if (r && r.ok) timerStatus.value = r.data;
+}
+
 const df = reactive({ region_id: '', org_id: '', start_at: '', end_at: '' });
 const metrics = ref(null);
 const metricCards = computed(() => {
@@ -396,7 +427,7 @@ async function saveSla() {
   } finally { busy.value = false; }
 }
 
-onMounted(() => { loadDashboard(); loadTasks(); loadTickets(); loadSla(); });
+onMounted(() => { loadTimerStatus(); loadDashboard(); loadTasks(); loadTickets(); loadSla(); });
 </script>
 
 <style scoped>

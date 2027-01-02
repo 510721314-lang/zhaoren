@@ -140,6 +140,7 @@ async function signDpa(main, token, orgId) {
 test('TP-7 放行表: 看板/策略/导出/工单按矩阵登记(区域导出受能力+策略+审批链约束)', () => {
   const ops = resolveScope({ scope_role: 'P_OPS' });
   assert.strictEqual(canScopeAccess(ops, 'region_dashboard'), true);
+  assert.strictEqual(canScopeAccess(ops, 'region_timer_status'), true);
   assert.strictEqual(canScopeAccess(ops, 'data_policy_set'), true);
   assert.strictEqual(canScopeAccess(ops, 'export_approve'), true);
   assert.strictEqual(canScopeAccess(ops, 'ticket_sla_set'), true);
@@ -160,6 +161,7 @@ test('TP-7 放行表: 看板/策略/导出/工单按矩阵登记(区域导出受
   assert.strictEqual(canScopeAccess(rcs, 'ticket_route'), true);
   assert.strictEqual(canScopeAccess(rcs, 'ticket_list'), true);
   assert.strictEqual(canScopeAccess(rcs, 'export_task_create'), false);
+  assert.strictEqual(canScopeAccess(rcs, 'region_timer_status'), false);
   const rrev = resolveScope({ scope_role: 'R_REVIEW', org_id: 'ORG_TEST_1', region_ids: [REG_A] });
   assert.strictEqual(canScopeAccess(rrev, 'region_dashboard'), true);
   assert.strictEqual(canScopeAccess(rrev, 'export_task_create'), false);
@@ -217,6 +219,43 @@ test('区域看板: 平台全量/区域按 scope 隔离/跨区拒绝/窗口约�
   const r5 = await call(main, 'tok_ops1', 'region_dashboard', { start_at: 0, end_at: NOW });
   assert.strictEqual(r5.ok, false);
   assert.strictEqual(r5.code, 'DASHBOARD_BAD_FILTER');
+});
+
+// ───────── 2b. P0-L9 区域定时器只读健康巡检（admin-web 健康卡） ─────────
+test('region_timer_status: 只读返回配置/心跳状态(无 PII)、无作用域 fail-closed、非看板角色拒绝且零写库', async () => {
+  const store = makeStore();
+  store.admin_config.region_timer = {
+    _id: 'region_timer', version: 11, is_deleted: false,
+    config: {
+      enabled: true, dry_run: false,
+      regions: { REGION_TEST_A: { enabled: true }, REGION_TEST_B: { enabled: true }, region_default: { enabled: true } },
+      tasks: { reconcile: true, expire_remind: true, cleanup: true, quota_alert: true }
+    }
+  };
+  store.admin_config.region_timer_state = {
+    _id: 'region_timer_state', heartbeat_at: NOW - 60000, last_run_at: NOW - 60000, last_status: 'ok',
+    last_summary: { regions_processed: 3, alerts: 0, errors: 0, retries: { processed: 0, recovered: 0, requeued: 0, dead: 0, dropped: 0 } },
+    retry_queue: [], is_deleted: false
+  };
+  const { sdk, main } = boot(store);
+  const d0 = await call(main, null, 'region_timer_status', {});
+  assert.strictEqual(d0.ok, false);
+  assert.strictEqual(d0.code, 'scope_fail_closed');
+  const r = await call(main, 'tok_radm', 'region_timer_status', {});
+  assert.strictEqual(r.ok, true, r.msg);
+  assert.strictEqual(r.data.config.version, 11);
+  assert.strictEqual(r.data.config.enabled, true);
+  assert.strictEqual(r.data.config.dry_run, false);
+  assert.deepStrictEqual(r.data.config.gray_regions, ['REGION_TEST_A', 'REGION_TEST_B', 'region_default']);
+  assert.strictEqual(r.data.config.tasks.quota_alert, true);
+  assert.strictEqual(r.data.state.last_status, 'ok');
+  assert.strictEqual(r.data.state.retry_queue_len, 0);
+  assert.strictEqual(r.data.state.last_summary.errors, 0);
+  assert.strictEqual((sdk.writes.admin_config || []).length, 0);
+  assert.strictEqual((sdk.writes.platform_event || []).length, 0);
+  const rForbid = await call(main, 'tok_rcs', 'region_timer_status', {});
+  assert.strictEqual(rForbid.ok, false);
+  assert.strictEqual(rForbid.code, 'scope_forbidden');
 });
 
 // ───────── 3. 工单路由/SLA/升级/作用域 ─────────

@@ -701,6 +701,9 @@ function cleanupBaselineTmp(dirs) {
     'auto_admin_partner_contract_set', 'auto_admin_partner_contract_rollback',
     // 2027-01-02 TP-7(区域联营 P0b): 新增看板/数据策略/异步导出/工单+SLA 15 个 admin action(基线 admin_unknown_action);
     //   行为由 admin-action-region-ops.entry.test.js(8 例) + region_ops_rules.test.js(15 例) 独立守护(作用域隔离/审批链/频控/红线/版本化).
+    // 2027-01-02 P0-L9: 新增 region_timer_status 只读健康巡检(基线 admin_unknown_action);
+    //   行为由 admin-action-region-ops.entry.test.js 新增 1 例独立守护(只读无 PII/fail-closed/非看板角色拒绝/零写库).
+    'auto_admin_region_timer_status',
     'auto_admin_region_dashboard', 'auto_admin_dashboard_export_async',
     'auto_admin_data_policy_get', 'auto_admin_data_policy_set', 'auto_admin_data_policy_rollback',
     'auto_admin_export_task_create', 'auto_admin_export_task_list', 'auto_admin_export_task_poll',
