@@ -4,7 +4,7 @@
 > - 按用户 2027-01-02 指令：「当前处于内部开发阶段，为避免阻塞开发进程，所有需要提供真实材料的地方均通过系统提供模拟临时资料替代」。
 > - 本包**不构成真实法律/财税/支付意见、不构成真实签署/拍板/任命、不关闭真实提审门禁**；所有主体、签章、责任人、参数占位均为虚构/临时占位。
 > - 真实支付/分账的代码与外部服务接入不在本次模拟资料范围，**TP-9 真实支付仍按用户既有约束「目前只能采取模拟支付」暂缓**，不被本包解锁。
-> - **提审前清零/替换**：本包及派生模拟标记须按 [提审前清零待办 v1.5](file:///c:/zhaoren/docs/specs/region-joint-operation-pre-submission-cleanup-todo-v1.0.md) 替换为真实材料或移除，不得随提审材料提交。
+> - **提审前清零/替换**：本包及派生模拟标记须按 [提审前清零待办 v1.6](file:///c:/zhaoren/docs/specs/region-joint-operation-pre-submission-cleanup-todo-v1.0.md) 替换为真实材料或移除，不得随提审材料提交。
 
 | 项目 | 内容 |
 |---|---|
@@ -55,4 +55,4 @@
 
 - 本包替代的是“真实材料缺失”，**不替代**真实合规审核、真实电子签章、真实支付机构接入或真实合作方主数据；不用于真实收费、真实分润、真实导出或对外经营。
 - 当前云端仍为开发阶段模拟状态（`region-timer` config v11，`region_default` 仅 mock `is_test` 夹具），详见 [checklist v1.11](file:///c:/zhaoren/docs/specs/region-joint-operation-region-default-gray-readiness-checklist-v1.0.md)。
-- 提审前须按 [清零待办 v1.5](file:///c:/zhaoren/docs/specs/region-joint-operation-pre-submission-cleanup-todo-v1.0.md)：①移除本包及三份模拟件/模拟标记；②替换真实材料（隐私稿/DPA、律所财税支付意见、真实合作方/资质/绑定、正式参数与决策/任命）；③完成云端 mock 夹具/报告与测试扩灰度清零并回读归零；④真实 A1/A3/B3/B4/G0 门禁按正式材料重新核验。
+- 提审前须按 [清零待办 v1.6](file:///c:/zhaoren/docs/specs/region-joint-operation-pre-submission-cleanup-todo-v1.0.md)：①移除本包及三份模拟件/模拟标记；②替换真实材料（隐私稿/DPA、律所财税支付意见、真实合作方/资质/绑定、正式参数与决策/任命）；③完成云端 mock 夹具/报告与测试扩灰度清零并回读归零；④真实 A1/A3/B3/B4/G0 门禁按正式材料重新核验。
