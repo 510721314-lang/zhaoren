@@ -27,10 +27,10 @@
 
 | 编号 | 事项 | 现状 | 归属/建议 | 证据 |
 |---|---|---|---|---|
-| P0-L1 | 区域主数据/状态管理员 actions：`region_list/create/update/set_status` | 未实现（按代码检索无对应 action） | 后续批次/P1；含 `city_enabled` 派生写回+缓存失效 | P0 详细设计 §5.2；Gate P0a §五 |
-| P0-L2 | 分区绑定与路由配置 actions：`region_org_bind/unbind/set_status/routing_config_set` | 未实现 | 后续批次/P1 | P0 详细设计 §5.2 |
-| P0-L3 | 改派审批：`region_assignment_override` 及对应 actions | 集合已在 canonical/init-db 登记，但无审批 action 实现 | P1（TP-10 路由/配额落地时） | P0 详细设计 §2.1/§5.2 |
-| P0-L4 | 区域配置中心 actions：`region_config_get/set/publish/rollback` | 未实现（现有已实现为结算规则、数据策略、合作方参数/合同等） | 后续批次/P1 | P0 详细设计 §5.2 |
+| P0-L1 | 区域主数据/状态管理员 actions：`region_list/create/update/set_status` | ✅ **已完成（2027-01-02 后端补齐）**：`action_region_admin.js` + `region_admin_rules.js`；状态机 draft/active/suspended/closed+CAS+原因+closed 终态；`city_enabled` 按受影响城市增量派生写回+缓存失效（无区域文档城市保留原值、排除 is_test 夹具）；P2 审计 | 后续批次/P1（前端接线见 P0-L6） | code `57efafe6`；[action_region_admin.js](file:///c:/zhaoren/cloudfunctions/admin-action/action_region_admin.js)；部署回读 SHA 一致；单测 11 例+入口 6 例 |
+| P0-L2 | 分区绑定与路由配置 actions：`region_org_bind/unbind/set_status/routing_config_set` | ✅ **已完成（2027-01-02 后端补齐）**：一区多合作方；binding_id 主键+region/org 活跃唯一；active/suspended/terminated 状态机+CAS；priority/weight/scene_whitelist/capacity_quota/quota_used/quota_period/cursor/random_seed/effective 窗口校验；routing_config_set 仅 CAS 更新 active 配置路由字段并审计 | 后续批次/P1（前端接线见 P0-L6） | code `57efafe6`；同文件；入口测试覆盖唯一冲突/状态流转/解绑/终止不可逆 |
+| P0-L3 | 改派审批：`region_assignment_override` 及对应 actions | ✅ **已完成（2027-01-02 后端补齐）**：新增 `region_override_request/approve/list`；申请（平台/区域本机构）→平台审批（防自批 maker≠checker）→通过校验目标 active 绑定+订单资金锁定并应用 order_main/demand org_id 改派；驳回原因必填；已支付/已结算硬拒 `ORDER_PAID_LOCKED`；重复 pending/并发 CAS/跨区拒绝；P2 审计 | 后续批次/P1（前端接线见 P0-L6） | code `57efafe6`；入口测试覆盖已支付锁定/防自批/审批应用/驳回/审批时资金变化锁定 |
+| P0-L4 | 区域配置中心 actions：`region_config_get/set/publish/rollback` | ✅ **已完成（2027-01-02 后端补齐）**：追加式版本 `region_id+version`；set→draft（原因必填+overrides 白名单/大小/枚举校验+effective 窗口）；publish draft→active 归档旧 active（幂等）；rollback 生成新 active 版本+`rolled_back_from` 归档旧 active；区域配置写仅 P_SUPER（能力 `region.config.write`），读按作用域（跨区拒绝） | 后续批次/P1（前端接线见 P0-L6） | code `57efafe6`；入口测试覆盖版本化/发布归档/回滚/能力与跨区门控 |
 | P0-L5 | `region_enforcement` 影子→强制开关 | 未实施/未开启；当前快照字段写入已落地，强制路由/过滤未上线 | P1（TP-9 阶段） | Gate P0a §五；Gate P0b §五 |
 | P0-L6 | admin-web 前端页面接线：合作方管理模块、区域看板/导出审批/工单/SLA 配置页等 | 未接线；仅后台 actions + 测试入口就绪 | 后续批次（当前仅后台/云端调用验证） | Gate P0b §五 |
 | P0-L7 | 真实导出文件存储 | 仍为模拟引用 `export://p0-sim/...`+随机令牌+水印+过期；无真实对象存储签名 URL | P1/后续（须 G0-3 合规确认后） | Gate P0b §五 |
