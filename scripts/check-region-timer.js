@@ -6,7 +6,8 @@
 // 判据（--expect-p0l9）：额外校验开发阶段模拟 P0-L9 显式配置——region_default 文档 active（B1）且已启用、dry_run=false；
 //       region_default 仅一条生效中的 active 结算规则（B2）；B7 四任务与阈值与确认默认一致；
 //       存在显式全局安全默认策略 dp_GLOBAL_DEFAULT_v1 字段一致；存在显式 admin_config.ticket_sla v1 默认模板；
-//       存在三条 is_test:true mock 夹具（fx_mock_org_default/q_mock_default/fx_mock_binding_default）；
+//       存在三条 is_test:true mock 夹具（fx_mock_org_default/q_mock_default/fx_mock_binding_default），且 B3/B4 语义成立
+//       （合作方 active+DPA 已签、资质 approved 且在有效期、绑定 active+容量>0 且饱和度<90%）；
 //       region_default 对账报告存在、ledger_vs_statement_ok/refund_ok 非 false、同 org+period_key 无重复（D3/D4 幂等）。
 // 模式：默认严格（读不到云端即 FAIL，供 verify / 手动 check）；--offline 宽容（读不到仅 WARN，供 verify:offline）。
 const { execTcbCommands } = require('./tcb-exec');
@@ -190,8 +191,28 @@ function judgeReadiness(input, opts) {
     if (cfg.dry_run === true) fails.push('region_timer dry_run=true（期望 false）');
     const fx = (input && input.fixtures) || {};
     if (!fx.mockOrg) fails.push('缺少 is_test:true 合作方夹具 fx_mock_org_default');
+    else if (fx.org) {
+      if (fx.org.status !== 'active') fails.push('mock 合作方夹具 status=' + fx.org.status + '（期望 active，B3）');
+      if (fx.org.dpa_signed !== true) fails.push('mock 合作方夹具 dpa_signed 非 true（B3）');
+    }
     if (!fx.mockQual) fails.push('缺少 is_test:true 资质夹具 q_mock_default');
+    else if (fx.qual) {
+      if (fx.qual.status !== 'approved') fails.push('mock 资质夹具 status=' + fx.qual.status + '（期望 approved，B3）');
+      if (fx.qual.valid_to != null && Number(fx.qual.valid_to) <= now) fails.push('mock 资质夹具已过有效期（B3）');
+      if (fx.org && fx.org.org_id && fx.qual.org_id && fx.qual.org_id !== fx.org.org_id) fails.push('mock 资质夹具 org_id 与 mock 合作方不一致（B3）');
+    }
     if (!fx.mockBinding) fails.push('缺少 region_default is_test:true 绑定夹具 fx_mock_binding_default');
+    else if (fx.binding) {
+      const b = fx.binding;
+      if (b.status !== 'active') fails.push('mock 绑定夹具 status=' + b.status + '（期望 active，B4）');
+      if (b.region_id !== 'region_default') fails.push('mock 绑定夹具 region_id=' + b.region_id + '（期望 region_default，B4）');
+      const cap = Number(b.capacity_quota) || 0;
+      const used = Number(b.quota_used) || 0;
+      if (!(cap > 0)) fails.push('mock 绑定夹具 capacity_quota 须 >0（避免 0/0 误报，B4）');
+      else if (used < 0 || used > cap) fails.push('mock 绑定夹具 quota_used 越界(' + used + '/' + cap + '，B4)');
+      else if ((used / cap) * 100 >= 90) fails.push('mock 绑定夹具饱和度 ' + ((used / cap) * 100).toFixed(1) + '% ≥ 90%（B7 将触发 quota 告警）');
+      if (fx.org && fx.org.org_id && b.org_id && b.org_id !== fx.org.org_id) fails.push('mock 绑定夹具 org_id 与 mock 合作方不一致（B4）');
+    }
   }
 
   return { ok: fails.length === 0, fails, warnings, info };
@@ -222,13 +243,15 @@ function readCloud(needFixtures) {
     fixtures: {}
   };
   if (needFixtures) {
-    const orgs = query('partner_org', { _id: 'fx_mock_org_default' }, 1) || [];
-    const quals = query('partner_qualification', { _id: 'q_mock_default' }, 1) || [];
-    const binds = query('region_org_binding', { _id: 'fx_mock_binding_default', region_id: 'region_default' }, 1) || [];
+    const orgs = (query('partner_org', { _id: 'fx_mock_org_default' }, 1) || []).map(unwrap);
+    const quals = (query('partner_qualification', { _id: 'q_mock_default' }, 1) || []).map(unwrap);
+    const binds = (query('region_org_binding', { _id: 'fx_mock_binding_default', region_id: 'region_default' }, 1) || []).map(unwrap);
+    const orgDoc = orgs.find((d) => d && d.is_test === true && d.is_deleted !== true) || null;
+    const qualDoc = quals.find((d) => d && d.is_test === true && d.is_deleted !== true) || null;
+    const bindDoc = binds.find((d) => d && d.is_test === true && d.is_deleted !== true) || null;
     out.fixtures = {
-      mockOrg: orgs.some((d) => d && d.is_test === true && d.is_deleted !== true),
-      mockQual: quals.some((d) => d && d.is_test === true && d.is_deleted !== true),
-      mockBinding: binds.some((d) => d && d.is_test === true && d.is_deleted !== true)
+      mockOrg: !!orgDoc, mockQual: !!qualDoc, mockBinding: !!bindDoc,
+      org: orgDoc, qual: qualDoc, binding: bindDoc
     };
     const regionRows = query('region', { region_id: 'region_default' }, 2) || [];
     out.regionDoc = regionRows.map(unwrap).find((d) => d && d.region_id === 'region_default' && d.is_deleted !== true) || null;

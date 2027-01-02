@@ -1512,6 +1512,8 @@
     "region-timer: B1/B2——region_default 文档缺失/非 active、无生效规则/多条 active/过期均 FAIL",
     "region-timer: B7——四任务未全开或阈值被改写 FAIL",
     "region-timer: D3/D4——报告缺失/同周期重复/对账不健康 FAIL",
+    "region-timer: B3 夹具语义——合作方 active+DPA、资质 approved 且有效、org_id 一致",
+    "region-timer: B4 绑定夹具语义——active/region_default/capacity>0/未越界/饱和度<90%",
     "unwrap: 解包云端 Extended JSON 数值类型"
   ],
   "scripts/check-rule-refs.test.js": [

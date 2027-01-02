@@ -32,7 +32,15 @@ function baseInput() {
       version: 1,
       config: { first_response_h: 2, accept_h: 24, escalate_h: 48, close_h: 72, overdue_remind: true, penalty_score: 5 }
     },
-    fixtures: { mockOrg: true, mockQual: true, mockBinding: true },
+    fixtures: {
+      mockOrg: true, mockQual: true, mockBinding: true,
+      org: { _id: 'fx_mock_org_default', org_id: 'ORG_TEST_DEFAULT_MOCK', status: 'active', dpa_signed: true, is_test: true, is_deleted: false },
+      qual: { _id: 'q_mock_default', org_id: 'ORG_TEST_DEFAULT_MOCK', status: 'approved', valid_to: NOW + 86400000, is_test: true, is_deleted: false },
+      binding: {
+        _id: 'fx_mock_binding_default', region_id: 'region_default', org_id: 'ORG_TEST_DEFAULT_MOCK', status: 'active',
+        capacity_quota: 100, quota_used: 0, is_test: true, is_deleted: false
+      }
+    },
     regionDoc: { _id: 'region_default', region_id: 'region_default', status: 'active', is_deleted: false },
     regionRules: [{ _id: 'rule_region_default_v1', rule_id: 'RULE_REGION_DEFAULT', version: 1, status: 'active', effective_from: null, effective_to: null, is_deleted: false }],
     regionReports: [{
@@ -209,6 +217,46 @@ test('region-timer: D3/D4——报告缺失/同周期重复/对账不健康 FAIL
   const r = judgeReadiness(bad, { now: NOW, expectP0L9: true });
   assert.ok(r.fails.some((x) => x.includes('ledger_vs_statement_ok=false')));
   assert.ok(r.fails.some((x) => x.includes('refund_ok=false')));
+});
+
+test('region-timer: B3 夹具语义——合作方 active+DPA、资质 approved 且有效、org_id 一致', () => {
+  const badOrg = baseInput();
+  badOrg.fixtures.org.status = 'suspended';
+  badOrg.fixtures.org.dpa_signed = false;
+  const r1 = judgeReadiness(badOrg, { now: NOW, expectP0L9: true });
+  assert.ok(r1.fails.some((x) => x.includes('mock 合作方夹具 status=suspended')));
+  assert.ok(r1.fails.some((x) => x.includes('dpa_signed 非 true')));
+
+  const badQual = baseInput();
+  badQual.fixtures.qual.status = 'pending';
+  badQual.fixtures.qual.valid_to = NOW - 1;
+  badQual.fixtures.qual.org_id = 'o_other';
+  const r2 = judgeReadiness(badQual, { now: NOW, expectP0L9: true });
+  assert.ok(r2.fails.some((x) => x.includes('mock 资质夹具 status=pending')));
+  assert.ok(r2.fails.some((x) => x.includes('已过有效期')));
+  assert.ok(r2.fails.some((x) => x.includes('org_id 与 mock 合作方不一致')));
+});
+
+test('region-timer: B4 绑定夹具语义——active/region_default/capacity>0/未越界/饱和度<90%', () => {
+  const inactive = baseInput();
+  inactive.fixtures.binding.status = 'paused';
+  inactive.fixtures.binding.region_id = 'region_other';
+  const r1 = judgeReadiness(inactive, { now: NOW, expectP0L9: true });
+  assert.ok(r1.fails.some((x) => x.includes('mock 绑定夹具 status=paused')));
+  assert.ok(r1.fails.some((x) => x.includes('region_id=region_other')));
+
+  const zeroCap = baseInput();
+  zeroCap.fixtures.binding.capacity_quota = 0;
+  assert.ok(judgeReadiness(zeroCap, { now: NOW, expectP0L9: true }).fails.some((x) => x.includes('capacity_quota 须 >0')));
+
+  const over = baseInput();
+  over.fixtures.binding.quota_used = 101;
+  assert.ok(judgeReadiness(over, { now: NOW, expectP0L9: true }).fails.some((x) => x.includes('quota_used 越界')));
+
+  const nearFull = baseInput();
+  nearFull.fixtures.binding.quota_used = 90;
+  const r4 = judgeReadiness(nearFull, { now: NOW, expectP0L9: true });
+  assert.ok(r4.fails.some((x) => x.includes('饱和度 90.0% ≥ 90%')));
 });
 
 test('unwrap: 解包云端 Extended JSON 数值类型', () => {
