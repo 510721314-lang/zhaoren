@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 版本/状态 | v1.0 / 2027-01-02 / **AI 核验完成，待用户签核** |
+| 版本/状态 | v1.0 / 2027-01-02 / **✅ 用户已签核通过（放行 P0b，2027-01-02，§六）** |
 | Gate 定义 | [roadmap](file:///c:/zhaoren/docs/specs/region-joint-operation-execution-roadmap-v1.0.md) §四 Gate P0a 行：跨区越权全拒 + A/B 475 全绿 + 旧链路（发布→接单→四确认→mock 支付→履约→提现）真机回归；[最终执行方案](file:///c:/zhaoren/docs/specs/region-joint-operation-final-execution-plan-v1.0.md) 细化为 4 项：①夹具 REGION_TEST_A/B、ORG_TEST_1/2 隔离/越权测试 ②成都旧链路 verify:offline+双端真机 ③数据策略/导出拒绝测试 ④迁移 dry-run 通过；**通过后才允许进入 P0b；不通过停在 P0a，不影响现有线上** |
 | 快照 | 代码/文档 HEAD=`5dcc6e74`（本地=origin=mirror，2027-01-02 三方核一致）；`verify:offline` attest head=`5dcc6e74` at=2027-01-02T00:00:17Z |
 | 核验人 | AI（GLM 会话，2027-01-01~02 执行 TP-2/TP-4/补录批次全过程留痕于 CHANGELOG 二十三~二十五 + 决策台账 v2.1~v2.3） |
@@ -71,6 +71,7 @@
 
 | 签核项 | 内容 |
 |---|---|
-| 签核意见 | ☐ 通过，放行 P0b　☐ 有条件通过（条件：＿＿＿）　☐ 驳回（原因：＿＿＿） |
-| 签字/日期 | ＿＿＿＿＿＿（2027-01-＿＿） |
-| 附加指令 | ＿＿＿＿＿＿ |
+| 签核意见 | **☑ 通过，放行 P0b**　☐ 有条件通过　☐ 驳回 |
+| 签字/日期 | 用户（会话内签核，2027-01-02，原文「通过，放行 P0b」；签核动作由 AI 会话代录，push 三方核 SHA 为凭） |
+| 附加指令 | — |
+| Gate 状态 | **✅ Gate P0a 通过（2027-01-02），P0b 放行**——TP-5 虚拟台账 → TP-6 合作方模块 → TP-7 看板/导出/工单 → TP-8 region-timer → Gate P0b；G0-3（01-10）签署前 TP-7 导出不开放（export_allowed=false 维持）；D-B/G0-2 为 P1 TP-9 硬门禁不变 |
