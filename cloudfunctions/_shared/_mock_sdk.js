@@ -58,7 +58,9 @@ const commandProxy = new Proxy({}, {
         cur = cur[segs[i]];
       }
       const last = segs[segs.length - 1];
-      if (v && typeof v === 'object' && v.__sentinel === 'inc') {
+      if (v && typeof v === 'object' && v.__sentinel === 'set') {
+        cur[last] = v.args[0]; // db.command.set: 整值替换对象/数组(防真实 CloudBase update 深层合并保留旧键)
+      } else if (v && typeof v === 'object' && v.__sentinel === 'inc') {
         cur[last] = (typeof cur[last] === 'number' ? cur[last] : 0) + (v.args[0] || 0);
       } else {
         cur[last] = v;

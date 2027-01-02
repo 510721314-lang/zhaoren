@@ -514,16 +514,18 @@ async function handleConfigSet(event, openidIn) {
     { version, reason, changed_by: openidIn || 'admin', changed_at: now, config: v.fields }
   ]);
   const trimmed = hist.length > 20 ? hist.slice(hist.length - 20) : hist;
-  const data = { config: v.fields, version, history: trimmed, changed_by: openidIn || 'admin', reason, updated_at: now };
+  const meta = { version, history: trimmed, changed_by: openidIn || 'admin', reason, updated_at: now };
   if (doc) {
     const cas = { _id: 'region_timer', version: doc.version === undefined ? _.exists(false) : doc.version };
-    const up = await col('admin_config').where(cas).update({ data });
+    // P0-L9 预演发现: CloudBase update 对普通对象会深层合并, 用 null 移除区域/任务时旧键会残留;
+    // 故 config 须用 _.set 整对象替换, 确保 regions/tasks 删除真实生效。
+    const up = await col('admin_config').where(cas).update({ data: Object.assign({}, meta, { config: _.set(v.fields) }) });
     if (!up || !up.stats || up.stats.updated !== 1) {
       return { ok: false, code: 'RT_CONFIG_VERSION_CONFLICT', msg: '配置版本冲突(并发更新), 请刷新重试' };
     }
   } else {
     try {
-      await col('admin_config').add({ data: Object.assign({ _id: 'region_timer', created_at: now, is_deleted: false }, data) });
+      await col('admin_config').add({ data: Object.assign({ _id: 'region_timer', created_at: now, is_deleted: false }, meta, { config: v.fields }) });
     } catch (e) {
       if (isDupKeyErr(e)) return { ok: false, code: 'RT_CONFIG_VERSION_CONFLICT', msg: '配置版本并发冲突, 请刷新重试' };
       return { ok: false, code: 'RT_CONFIG_WRITE_FAILED', msg: '配置写入失败: ' + ((e && e.message) || e) };

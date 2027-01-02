@@ -471,7 +471,7 @@ test('dry-run: 只统计计划量不写业务变更/告警, 仅更新心跳状�
 // ───────── 9. 区域灰度增删与配置回读 ─────────
 test('配置变更: 区域 null 移除灰度, 任务子集覆盖, 配置回读一致', async () => {
   const store = makeStore();
-  const { main } = boot(store);
+  const { sdk, main } = boot(store);
   const s1 = await callAdmin(main, 'config_set', { patch: { regions: { [REG_A]: { enabled: true }, [REG_B]: { enabled: true, tasks: { cleanup: false } } } }, reason: '灰度 A/B' });
   assert.strictEqual(s1.ok, true, s1.msg);
   assert.strictEqual(s1.data.version, 1);
@@ -484,6 +484,11 @@ test('配置变更: 区域 null 移除灰度, 任务子集覆盖, 配置回读�
   const g = await callAdmin(main, 'config_get', {});
   assert.strictEqual(g.data.version, 2);
   assert.deepStrictEqual(g.data.gray_regions, [REG_B]);
+  // 真实 CloudBase update 对普通对象深层合并会保留被移除区域, config 必须以 _.set 整对象替换
+  const cfgUpd = (sdk.writes.admin_config || []).filter((w) => w.where && w.where._id === 'region_timer').pop();
+  assert.ok(cfgUpd && cfgUpd.data && cfgUpd.data.config && cfgUpd.data.config.__sentinel === 'set', 'config_set 须用 _.set 整对象替换 config');
+  assert.strictEqual(cfgUpd.data.config.args[0].regions[REG_A], undefined);
+  assert.ok(store.admin_config.region_timer.config.regions[REG_A] === undefined);
   const hist = store.admin_config.region_timer.history;
   assert.strictEqual(hist.length, 2);
   assert.strictEqual(hist[1].version, 2);
