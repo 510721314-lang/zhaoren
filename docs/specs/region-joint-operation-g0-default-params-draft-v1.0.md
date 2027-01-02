@@ -1,6 +1,6 @@
 # 区域联营 G0-6 业务默认参数模板（初稿）v1.0
 
-| 版本/状态 | v1.0 / 2027-01-01 / **AI 起草初稿**（占位值供财务/运营/用户确认；确认后录入 P0 详细设计并回写台账） |
+| 版本/状态 | v1.1 / 2027-01-02 / **部分确认**（AI 起草初稿；2027-01-02 用户确认 P0-L9/timer 相关非占位默认参数：SLA 2/24/48/72h+penalty 5、quota 90%/30min/200、cleanup/事件日志 30d/批次 200、reconcile 1d/50、remind 30d、`region_data_policy` 默认安全档；保证金/保险/发票主体等占位项仍待 G0-2/财务/运营，G0-6 全量关闭待补齐） |
 |---|---|
 | 服务门禁 | G0-6（业务默认参数，截止 2027-01-08）：D-4/D-5/D-6/D-7 默认模板确认 |
 | 依据 | [决策台账 v1.8](file:///c:/zhaoren/docs/specs/region-joint-operation-decisions.md) §3 D-4~D-7；[方案 v1.7](file:///c:/zhaoren/docs/specs/region-joint-operation-enhancement-spec.md) §7/§9/§10；P0 详细设计 §数据模型 |
@@ -40,7 +40,7 @@
 | 他区/他合作方数据 | `own_region_masked` 之外一律不可见 | 永久禁止 |
 | 导出频控 | 每账号每日 ≤5 次 | 审批链（D-8） |
 
-依据方案 §6 红线清单——红线项**不因任何配置放宽**；本表待法务（G0-3 审定后）复核一次。
+依据方案 §6 红线清单——红线项**不因任何配置放宽**；本表待法务（G0-3 审定后）复核一次。**2027-01-02 用户确认按默认安全档**：`order_detail_level=summary`、`user_info_level=masked_only`、`complaint_visibility=own_region_masked`、`export_allowed=false`、审批链 `P_OPS→P_FINANCE`、保留期 7 天；云端 `region_data_policy` 仍 0 条（回退默认），显式策略文档与导出限制待扩灰度前/G0-3 签署后再落库。
 
 ## 四、`partner_org` 入驻与治理默认参数（D-7 · 法务先审，财务口径待确认）
 
@@ -49,7 +49,7 @@
 | 必选资质清单 | 营业执照、法人身份证、对公账户、培训认证记录 | R-07 | 待法务（G0-2 L6） |
 | 保证金金额 | 占位 20000 元/区 | 专户/存管方式依 G0-2 L3 结论 | 待 G0-2 |
 | 保险要求 | 占位：履约责任险，保额 ≥50 万/年 | 待法务确认必要性 | 待 G0-2 |
-| SLA 默认 | 首响≤2h / 受理≤24h / 升级≤48h / 结单≤72h | 方案 §11；后台可配 | 待运营确认 |
+| SLA 默认 | 首响≤2h / 受理≤24h / 升级≤48h / 结单≤72h | 方案 §11；后台可配 | 用户确认采用默认（2027-01-02）；财务/运营后补如有调整走变更 |
 | 扣罚上限 | 单笔违约金 ≤ 订单 10% 且 ≤2000 分；月累计 ≤ 保证金 20% | 与冲抵规则对齐 | 待法务+财务 |
 | 终止冻结期 | 30 天（结算冻结期，保证金退还前置） | 方案 §10 终止 SOP | 待法务（G0-2 L6） |
 
@@ -58,3 +58,4 @@
 1. 财务确认第一表（结算/周期/冲抵/发票主体）→ 运营确认第二表（路由/场景/配额/SLA）→ 法务复核第三表 + 第四表资质/扣罚/终止 → 用户终审拍板。
 2. 全部确认后：本文件状态升「已确认」，参数录入 [P0 详细设计](file:///c:/zhaoren/docs/specs/region-joint-operation-p0-detailed-design-v1.0.md) 数据模型草案，台账 G0-6 转关闭。
 3. 占位值（保证金/保险/发票主体）依赖 G0-2 外部意见，允许 G0-6 先以"除占位项外确认"部分关闭。
+4. **2027-01-02 用户确认（P0-L9 timer 相关）**：SLA 默认 2/24/48/72h + `penalty_score=5`；region-timer 阈值 `quota.saturation_pct=90`、`export_pending_max_age_min=30`、`export_daily_max=200`、`cleanup.export_purge_days=30/run_log_days=30/batch=200`、`reconcile.window_days=1/max_orgs=50/alert_on_diff=true`、`remind.qualification_days=30`；`region_data_policy` 默认安全档且 `export_allowed=false`。以上作为门禁 A2/B6/B7/B5 的确认依据；保证金/保险/发票主体等占位项与财务/运营/法务会签仍待补齐，G0-6 全量关闭以补齐为准。

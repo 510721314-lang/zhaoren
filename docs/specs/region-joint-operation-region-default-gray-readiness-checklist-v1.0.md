@@ -2,9 +2,9 @@
 
 | 项目 | 内容 |
 |---|---|
-| 版本/状态 | v1.3 / 2027-01-02 / **待触发（未开启）**——`region_default` 维持关闭；已完成 C 组 C1~C6（C1/C2 基线与异常口径核对 + C3~C6 dry-run 空跑预演并修复 config_set 移除区域失效缺陷 code `c74c6246`），最终配置 version 6 恢复仅 A/B 灰度/dry_run=false；B1/B2 ✅，A1/A2/A3 与 B3/B4/B5/B6/B7 仍未满足，不扩灰度 |
+| 版本/状态 | v1.4 / 2027-01-02 / **待触发（未开启）**——`region_default` 维持关闭；C 组 6/6 完成（C1/C2 基线 + C3~C6 dry-run 空跑预演 + config_set 移除区域缺陷修复 code `c74c6246`）；B1/B2 ✅；**2027-01-02 用户确认默认参数/安全策略**：A2/B5/B6/B7 ✅（SLA/配额/保留期默认值、`region_data_policy` 默认安全档且导出关闭）；A1/A3 与 B3/B4 仍未满足（用户选择维持关闭等待真实合作方），不扩灰度 |
 | 背景 | 当前 `region-timer` 灰度=`REGION_TEST_A`+`REGION_TEST_B`（最终配置 version 6，2027-01-02 dry-run 预演后恢复；预演前 version 2），`region_default` 仍关闭；自动触发心跳与四任务+补演练均已通过（见 [TP-8 演练通报 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-tp8-drill-notice-v1.0.md)） |
-| 评估结论 | **当前无必要扩展到 `region_default`**：云端 `region_org_binding` 仅有 A/B 夹具绑定，`region_default` 无绑定合作方，开启后四任务均空跑；且 G0-3 DPA 未签、G0-6 参数未确认、导出默认关闭。待下列门禁全部满足后再由用户明确指示扩灰度 |
+| 评估结论 | **当前无必要扩展到 `region_default`**：云端 `region_org_binding` 仅有 A/B 夹具绑定，`region_default` 无绑定合作方，开启后四任务均空跑；A2/B5/B6/B7 默认参数/安全策略已由用户确认，但 G0-3 DPA 未签、G0-2/G0-4 书面意见未回收、无真实合规合作方/已审资质/绑定（B3/B4），导出默认关闭。待剩余门禁满足后再由用户明确指示扩灰度 |
 | 关联约束 | 模拟支付口径不变（用户 2027-01-02「目前只能采取模拟支付」）；`region_default` 存量数据：demand 6023（回填后）/ order_main 282 等，参见 [TP-4 批次报告](file:///c:/zhaoren/docs/specs/region-joint-operation-tp4-backfill-report-v1.0.md) |
 
 ---
@@ -16,7 +16,7 @@
 | # | 准入项 | 关闭凭证 | 责任 | 状态 |
 |---|---|---|---|---|
 | A1 | G0-3 用户告知同意与 DPA 签署（涉及合作方数据/导出时必过；签署前导出保持 `export_allowed=false`） | 隐私改版稿 + 签署版 DPA | 用户→法务 | ☐ |
-| A2 | G0-6 业务默认参数确认：SLA 阈值（默认首响 2h/受理 24h/升级 48h/结单 72h）、配额告警阈值（饱和度 90%、卡单 2h、日导出量 200）、保留期等 | 模板升「已确认」 | 用户+财务+运营 | ☐ |
+| A2 | G0-6 业务默认参数确认：SLA 阈值（默认首响 2h/受理 24h/升级 48h/结单 72h）、配额告警阈值（饱和度 90%、卡单 2h、日导出量 200）、保留期等 | 模板升「已确认」 | 用户+财务+运营 | ☑（2027-01-02 用户拍板确认默认值：SLA 2/24/48/72h+penalty 5；quota 90%/卡单 30min/日导出 200；cleanup/日志保留 30d/批次 200；reconcile 1d/50；remind 30d；[G0-6 草稿 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-g0-default-params-draft-v1.0.md) 非占位项已登记；财务/运营后补如有调整走变更，占位项随 G0-2） |
 | A3 | G0-2/G0-4 书面意见回收并关闭台账（若触及真实支付/发票/分账，保持 TP-9 暂缓） | 台账 §4 已关闭 | 用户→AI | ☐ |
 | A4 | D-B（R-06 支付分账路径）仅真实支付需要；当前模拟支付口径下不阻塞本灰度，但真实支付仍冻结 | 拍板记录 | 用户 | ☐（P1 前置） |
 
@@ -26,11 +26,11 @@
 |---|---|---|---|
 | B1 | `region` 文档 `region_default` 存在且 `status=active`、`is_deleted≠true` | 只读查询回读 | ☑（2027-01-02 回读 active；dry-run 加载 region_default 正常、无 region 缺失错误） |
 | B2 | `region_default` 结算规则已发布且生效（`region_settlement_rule`，默认规则 v1 1000bp=全局等价已由 TP-4 建立，如调整须走发布/版本单调） | 规则回读 + 生效窗 | ☑（2027-01-02 回读 `rule_region_default_v1` active，1000bp/ORG_PLATFORM_SELF） |
-| B3 | 具备经审核的合作方：`partner_org` 为 `active`、资质 `approved` 且在有效期（`partner_qualification`，无过期/临期未处理）、DPA 已签（`canViewUserData` 门控） | 合作方详情/资质回读 | ☐（2027-01-02 复核：active 合作方仅 `ORG_TEST_1/2` 两个 `is_test` 夹具，已审资质 0 条；需真实合规合作方） |
-| B4 | `region_org_binding` 存在 `REGION_DEFAULT` 有效绑定（`status=active`、`is_deleted≠true`），明确 `capacity_quota/quota_used`（避免 0/0 或超过饱和度阈值误报） | 绑定回读 | ☐（2027-01-02 复核 0 条；无绑定开启即空跑） |
-| B5 | 数据策略（`region_data_policy`）已按业务确认；**导出保持默认关闭**，如需开启须在 G0-3 签署后按角色显式设置并记录审批链 | `data_policy_get` 回读 | ☐（`region_data_policy` 0 条；待业务确认） |
-| B6 | 工单 SLA 模板确认（`admin_config.ticket_sla` 默认或自定义版本）；工单存量数据是否带 `region_default` 已确认 | `ticket_sla_get` + 抽样查询 | ☐（技术现状已核：无 `admin_config.ticket_sla` 文档→默认模板首响 2h/受理 24h/升级 48h/结单 72h、`overdue_remind=true`、`penalty_score=5`；`complaint` 存量 2 条均无 `region_id`、`region_default` 工单 0；待用户/运营确认模板） |
-| B7 | 配额/告警阈值按 `region_default` 预期量级核对（供给绑定、导出卡单、日导出量） | 配置回读/评审 | ☐（技术缺省已核：`reconcile.window_days=1/max_orgs=50/alert_on_diff=true`、`quota.saturation_pct=90/export_pending_max_age_min=30/export_daily_max=200`、`cleanup.export_purge_days=30/run_log_days=30/batch=200`、`remind.qualification_days=30`；默认区无绑定/无导出，待业务确认阈值） |
+| B3 | 具备经审核的合作方：`partner_org` 为 `active`、资质 `approved` 且在有效期（`partner_qualification`，无过期/临期未处理）、DPA 已签（`canViewUserData` 门控） | 合作方详情/资质回读 | ☐（2027-01-02 复核：active 合作方仅 `ORG_TEST_1/2` 两个 `is_test` 夹具，已审资质 0 条；用户选择「维持关闭等待真实合作方」，不伪造数据） |
+| B4 | `region_org_binding` 存在 `REGION_DEFAULT` 有效绑定（`status=active`、`is_deleted≠true`），明确 `capacity_quota/quota_used`（避免 0/0 或超过饱和度阈值误报） | 绑定回读 | ☐（2027-01-02 复核 0 条；用户选择「维持关闭等待真实合作方」） |
+| B5 | 数据策略（`region_data_policy`）已按业务确认；**导出保持默认关闭**，如需开启须在 G0-3 签署后按角色显式设置并记录审批链 | `data_policy_get` 回读 | ☑（2027-01-02 用户确认按默认安全档：`order_detail_level=summary`、`user_info_level=masked_only`、`complaint_visibility=own_region_masked`、`export_allowed=false`、审批链 `P_OPS→P_FINANCE`、保留期 7d；云端 `region_data_policy` 仍 0 条回退默认，显式文档待扩灰度前写入；G0-3 签署前导出保持关闭） |
+| B6 | 工单 SLA 模板确认（`admin_config.ticket_sla` 默认或自定义版本）；工单存量数据是否带 `region_default` 已确认 | `ticket_sla_get` + 抽样查询 | ☑（2027-01-02 用户确认默认模板：首响 2h/受理 24h/升级 48h/结单 72h、`overdue_remind=true`、`penalty_score=5`；无 `admin_config.ticket_sla` 文档→默认生效；`region_default` 工单 0，存量 `complaint` 2 条均无 `region_id` 不纳入默认区） |
+| B7 | 配额/告警阈值按 `region_default` 预期量级核对（供给绑定、导出卡单、日导出量） | 配置回读/评审 | ☑（2027-01-02 用户确认默认阈值：`reconcile.window_days=1/max_orgs=50/alert_on_diff=true`、`quota.saturation_pct=90/export_pending_max_age_min=30/export_daily_max=200`、`cleanup.export_purge_days=30/run_log_days=30/batch=200`、`remind.qualification_days=30`；默认区当前无绑定/无导出，绑定就绪后按实际量级复核） |
 
 ### C. 数据基线与 dry-run（扩灰度前必做）
 
@@ -64,6 +64,7 @@
 - 健康：自动触发已验证（`heartbeat_at=1798857016560` 对应北京时间 10:30:16，`last_status=ok`/2 区域/0 告警/0 错误）；最近一次状态 `last_status=ok`、`alerts=0`、`errors=0`、`retry_queue=0`；演练残留 0。
 - 结论：**保持 A+B 灰度继续观察，暂不开启 `region_default`；待本清单 A/B/C 全部满足并经用户指示后按 D 执行。**
 - **2027-01-02 只读复核（find-only，未改任何配置）**：`admin_config.region_timer` version=2（仅 A+B）、`region_timer_state` `last_status=ok`/`heartbeat_at=1798860610357`/`retry_queue=[]`；`region_default` active 存在 + `rule_region_default_v1` active(1000bp/ORG_PLATFORM_SELF) → B1/B2 满足；`region_org_binding(region_default)` **0 条**（B4 不满足，开启即空跑）；`partner_org` active 仅 `ORG_TEST_1/ORG_TEST_2` 两个 `is_test` 夹具、`partner_qualification` approved **0 条**（B3 不满足）；默认 `region_data_policy` **0 条**（B5 未确认）；A1/A2/A3 合规与参数门禁未关闭；C 组 dry-run 未执行。**用户选择「维持关闭并登记复核」，不做 dry-run/不扩灰度；待 G0 门禁关闭且 `region_default` 有有效合作方绑定与已审资质后重新评估。**
+- **2027-01-02 用户确认（剩余门禁推进）**：用户明确选择：①确认采用默认参数（A2/G0-6 timer 相关、B6 SLA 模板 2/24/48/72h+penalty 5、B7 配额 90%/30min/200、cleanup/日志 30d/批次 200、reconcile 1d/50、remind 30d）；②按默认安全档确认 B5（summary/masked_only/own_region_masked、`export_allowed=false`、审批链 P_OPS→P_FINANCE、保留期 7d；云端策略文档 0 条仍回退默认，未写库）；③B3/B4 选择「维持关闭等待真实合作方」，不伪造合作方/资质/绑定。结果：A2/B5/B6/B7 ✅；A1/A3（G0-3 DPA、G0-2/G0-4 书面意见）与 B3/B4 仍待外部补齐；**未修改云端配置/数据、未扩灰度**。
 - **2027-01-02 C1/C2 基线核对与 B6/B7 技术现状（只读，无配置变更）**：C1 基线见 `C:\zhaoren-bak\p0-l9-20270102\c1-baseline.json`（282 原始/238 active/44 已删；昨日窗口 `2027-01-01_1d` 内 0 单可对账；绑定 0）；C2 引用 TP-4 §五 388 条构成（50/226/112），均不纳入默认区绑定对账；B6 `ticket_sla` 无自定义文档→默认 2/24/48/72h+penalty 5，`complaint` 2 条均无 region_id；B7 阈值均为默认值（配额 90%/卡单 30min/日导出 200 等）；证据 `b6-b7-baseline.json`。**B1/B2 ✅；B6/B7 待业务确认，B3/B4/B5 与 A 组仍需外部补齐。**
 - **2027-01-02 C3~C6 dry-run 空跑预演（用户确认执行；未扩灰度）**：备份 version 2 配置/状态/业务基线；`config_set` version 3 临时加入 `region_default` 且 `dry_run=true` → 手动 run 实测 `regions_processed=3`、`region_default` 四任务全 0（`orgs_total=0`）、`alerts=0`/`errors=0`、`retry_queue=[]`，`settlement_adjustment`/`export_task`/`partner_qualification` 均 0 写入；恢复时发现 **CloudBase `update` 深层合并**导致 `regions.region_default=null` 仅响应/历史移除、文档顶层仍残留启用键（version 4）→ 立即 `$unset config.regions.region_default` 修正；根因修复 code `c74c6246`（`region-timer` `config_set` 改用 `_.set(v.fields)` 整对象替换 config + 回归断言，已部署/冷启动/回读 SHA 一致）；部署后 `REGION_TEST_Z` 加白/移除烟测 version 5→6 验证移除真实生效；最终 version 6：`dry_run=false`、仅 `REGION_TEST_A/B`、normalize 配置与预演前等价、`region_timer_state` `last_status=ok`/`regions_processed=2`/`alerts=0`/`errors=0`/`retry_queue=[]`、业务集合零写入（`region_timer_config_set` 审计 6 条、`region_timer_*` 事件 8 条均为配置/既有报告）；**仍保持关闭，A/B 类门槛未满足，待主数据就绪后按 D 执行（C1/C2 需在正式扩灰度前补齐）。**
 
