@@ -168,6 +168,14 @@
     "user_ec_update: 姓名/手机号格式有误 → ec_field",
     "user_ec_update: 手机号加密密钥未配置 → ec_no_key"
   ],
+  "cloudfunctions/_shared/admin-action-region-admin.entry.test.js": [
+    "P0 遗留放行表: 区域/绑定/配置/改派按矩阵(区域配置写仅 P_SUPER, 配置读按作用域)",
+    "区域主数据: 创建/重复/校验 → 更新 → 状态机(CAS+原因) → city_enabled 派生与缓存失效",
+    "区域合作方绑定: 校验/唯一冲突/CAS 状态机/解绑/终止不可逆",
+    "区域配置中心: 版本化 set/publish/rollback + routing_config_set + 能力/作用域门控",
+    "改派审批: 申请校验/已支付锁定/防自批/审批应用/驳回/作用域",
+    "审计与只读列表: 平台/审核读取, 区域跨区拒绝"
+  ],
   "cloudfunctions/_shared/admin-action-region-ops.entry.test.js": [
     "TP-7 放行表: 看板/策略/导出/工单按矩阵登记(区域导出受能力+策略+审批链约束)",
     "区域看板: 平台全量/区域按 scope 隔离/跨区拒绝/窗口约束",
@@ -1158,6 +1166,19 @@
     "重试队列: 到期条目优先执行; 可恢复任务成功出队; 未知任务达上限转 P1 task_dead 并出队; 未到期条目保留",
     "dry-run: 只统计计划量不写业务变更/告警, 仅更新心跳状态",
     "配置变更: 区域 null 移除灰度, 任务子集覆盖, 配置回读一致"
+  ],
+  "cloudfunctions/_shared/region_admin_rules.test.js": [
+    "validateRegionCreate: 合法/缺字段/非法ID/status/geo_policy 校验",
+    "validateRegionUpdate: 部分字段/空更新/非法值",
+    "canTransitionRegion: 状态机 draft/active/suspended/closed 与终态 closed",
+    "nextCityEnabled: 仅受影响城市增量派生; 无区域文档保留原值; active 增/全非active 删; 忽略 is_deleted",
+    "validateBindingFields: 新建默认/非法 priority/weight/effective 窗口/直接 terminated 拒绝",
+    "canTransitionBinding: active/suspended/terminated 与终态",
+    "validateOverrides/validateEffectiveWindow/validateRoutingPatch: 对象/字段名/大小/routing 枚举",
+    "nextConfigVersion/configDocId: 最大值+1 与确定性文档 ID",
+    "validateOverrideRequest: 必填/同机构拒绝/非法ID/原因长度",
+    "overrideOrderLock: 未支付可改派; 已支付/已结算/资金字段锁定",
+    "validateOverrideDecision: 审批/驳回原因规则"
   ],
   "cloudfunctions/_shared/region_ops_rules.test.js": [
     "validateDashboardFilters: 默认近 30 天/非法范围/超 366 天拒绝",

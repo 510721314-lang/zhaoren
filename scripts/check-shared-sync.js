@@ -27,6 +27,9 @@ const SYNC_MAP = {
   // 区域联营 TP-7(2027-01-02): 看板/导出/工单纯规则(看板聚合/导出白名单红线/数据策略/审批链/频控/下载令牌/SLA 路由,
   //   规范源 _shared/region_ops_rules.js); 消费方 admin-action(action_region_ops), 副本经 sync-region_ops_rules.ps1 分发
   'region_ops_rules.js': ['admin-action'],
+  // 区域联营 P0 技术遗留补齐(2027-01-02): 区域主数据/绑定/配置中心/改派审批纯规则(规范源 _shared/region_admin_rules.js);
+  //   消费方 admin-action(action_region_admin), 副本经 sync-region_admin_rules.ps1 分发
+  'region_admin_rules.js': ['admin-action'],
   // 区域联营 TP-8(2027-01-02): 定时器纯规则(灰度/配置校验/北京日界/到期判定/幂等ID/重试队列,
   //   规范源 _shared/region_timer_rules.js); 消费方 region-timer, 副本经 sync-region_timer_rules.ps1 分发
   'region_timer_rules.js': ['region-timer'],

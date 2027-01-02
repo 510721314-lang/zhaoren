@@ -79,8 +79,9 @@ const ORDER_SUMMARY_KEEP = [
 
 // ───────── 权限矩阵(方案 §6.2, 能力 → 允许的 scope_role) ─────────
 // P_OPS 的「按授权」项(区域配置发布/暂停开关细授权)P0 未授, 待授权机制落地再声明
+// 2027-01-02 P0 技术遗留补齐: 区域主数据 CRUD/绑定/路由按详细设计 §5.2 平台 P_SUPER/P_OPS 放行(区域配置版本写仍仅 P_SUPER)
 const CAPABILITY_GRANTS = {
-  'region.manage': ['P_SUPER'],
+  'region.manage': ['P_SUPER', 'P_OPS'],
   'partner.review': ['P_SUPER', 'P_OPS', 'P_AUDIT', 'R_ADMIN', 'R_REVIEW'],
   'partner.config.read': ['P_SUPER', 'P_OPS', 'R_ADMIN'],
   'partner.config.write': ['P_SUPER', 'P_OPS'],
@@ -127,7 +128,12 @@ const SCOPE_ACTION_GRANTS = {
     'region_dashboard', 'dashboard_export_async',
     'data_policy_get', 'data_policy_set', 'data_policy_rollback',
     'export_task_create', 'export_task_list', 'export_task_poll', 'export_approve', 'export_task_download', 'export_task_cancel',
-    'ticket_route', 'ticket_list', 'ticket_sla_get', 'ticket_sla_set'
+    'ticket_route', 'ticket_list', 'ticket_sla_get', 'ticket_sla_set',
+    // P0 技术遗留补齐: 区域主数据 CRUD/状态、绑定/路由、配置只读、改派申请/审批/列表
+    'region_list', 'region_create', 'region_update', 'region_set_status',
+    'region_org_bind', 'region_org_unbind', 'region_org_set_status', 'routing_config_set',
+    'region_config_get',
+    'region_override_request', 'region_override_approve', 'region_override_list'
   ],
   P_AUDIT: [
     'audit_init', 'audit_query', 'audit_verify', 'evidence_query',
@@ -143,7 +149,9 @@ const SCOPE_ACTION_GRANTS = {
     // TP-7: 看板/策略/导出只读与下载/工单只读(审核域, 不授审批与平台写配置)
     'region_dashboard', 'data_policy_get',
     'export_task_list', 'export_task_poll', 'export_task_download',
-    'ticket_list', 'ticket_sla_get'
+    'ticket_list', 'ticket_sla_get',
+    // P0 技术遗留补齐: 区域/配置/改派只读
+    'region_list', 'region_config_get', 'region_override_list'
   ],
   P_FINANCE: [
     'finance_list', 'finance_stats', 'withdraw_list', 'settlement_list', 'order_query',
@@ -154,7 +162,9 @@ const SCOPE_ACTION_GRANTS = {
     'adjustment_request', 'adjustment_approve',
     // TP-7: 导出审批链财务会签/导出只读下载/策略只读(不授策略写与看板/工单)
     'data_policy_get', 'export_task_list', 'export_task_poll', 'export_approve', 'export_task_download',
-    'ticket_sla_get'
+    'ticket_sla_get',
+    // P0 技术遗留补齐: 区域配置只读
+    'region_config_get'
   ],
   R_ADMIN: [
     'partner_list', 'partner_detail', 'user_list', 'user_detail',
@@ -167,14 +177,18 @@ const SCOPE_ACTION_GRANTS = {
     // TP-7: 本区看板/导出申请(默认关, 需策略开启+DPA 签署, 审批链通过方可下载)/工单路由与列表/SLA 只读
     'region_dashboard', 'dashboard_export_async', 'data_policy_get',
     'export_task_create', 'export_task_list', 'export_task_poll', 'export_task_download', 'export_task_cancel',
-    'ticket_route', 'ticket_list', 'ticket_sla_get'
+    'ticket_route', 'ticket_list', 'ticket_sla_get',
+    // P0 技术遗留补齐: 本区配置只读 + 改派申请(本合作方)/列表
+    'region_config_get', 'region_override_request', 'region_override_list'
   ],
   R_OPS: [
     'user_list', 'user_detail', 'order_list', 'order_query', 'order_detail', 'demand_list',
     // TP-7: 本区看板/导出申请/工单只读
     'region_dashboard', 'data_policy_get',
     'export_task_create', 'export_task_list', 'export_task_poll', 'export_task_download', 'export_task_cancel',
-    'ticket_list', 'ticket_sla_get'
+    'ticket_list', 'ticket_sla_get',
+    // P0 技术遗留补齐: 本区配置只读 + 改派申请/列表
+    'region_config_get', 'region_override_request', 'region_override_list'
   ],
   R_REVIEW: [
     'audit_init', 'audit_query', 'audit_verify', 'evidence_query',
@@ -187,7 +201,9 @@ const SCOPE_ACTION_GRANTS = {
     // TP-6: 合作方/资质审核只读+审核(本合作方; CAPABILITY_GRANTS partner.review)
     'partner_org_list', 'partner_org_get', 'partner_org_review', 'partner_qualification_review',
     // TP-7: 看板/策略只读(审核域, 无导出能力)
-    'region_dashboard', 'data_policy_get', 'ticket_sla_get'
+    'region_dashboard', 'data_policy_get', 'ticket_sla_get',
+    // P0 技术遗留补齐: 本区配置只读
+    'region_config_get'
   ],
   R_FINANCE: [
     'finance_list', 'finance_stats', 'withdraw_list', 'settlement_list', 'order_query',
@@ -197,7 +213,9 @@ const SCOPE_ACTION_GRANTS = {
     // TP-7: 本区看板/导出申请(受策略+DPA+审批链约束; 无审批权)
     'region_dashboard', 'data_policy_get',
     'export_task_create', 'export_task_list', 'export_task_poll', 'export_task_download', 'export_task_cancel',
-    'ticket_sla_get'
+    'ticket_sla_get',
+    // P0 技术遗留补齐: 本区配置只读
+    'region_config_get'
   ],
   R_CS: [
     'kefu_conv_list', 'kefu_conv_reply',

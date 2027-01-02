@@ -706,6 +706,12 @@ function cleanupBaselineTmp(dirs) {
     'auto_admin_export_task_create', 'auto_admin_export_task_list', 'auto_admin_export_task_poll',
     'auto_admin_export_approve', 'auto_admin_export_task_download', 'auto_admin_export_task_cancel',
     'auto_admin_ticket_route', 'auto_admin_ticket_list', 'auto_admin_ticket_sla_get', 'auto_admin_ticket_sla_set',
+    // 2027-01-02 P0 技术遗留补齐(P0-L1~L4): 新增区域主数据/绑定/区域配置中心/改派审批 15 个 admin action(基线 admin_unknown_action);
+    //   行为由 admin-action-region-admin.entry.test.js(6 例) + region_admin_rules.test.js(11 例) 独立守护(状态机/CAS/city_enabled/版本化/防自批/已支付锁定).
+    'auto_admin_region_list', 'auto_admin_region_create', 'auto_admin_region_update', 'auto_admin_region_set_status',
+    'auto_admin_region_org_bind', 'auto_admin_region_org_unbind', 'auto_admin_region_org_set_status', 'auto_admin_routing_config_set',
+    'auto_admin_region_config_get', 'auto_admin_region_config_set', 'auto_admin_region_config_publish', 'auto_admin_region_config_rollback',
+    'auto_admin_region_override_request', 'auto_admin_region_override_approve', 'auto_admin_region_override_list',
     'auto_pm_extend_pay', // 2026-12-13 P3-72 阶段1: 新增加时补付脚手架 extend_pay(基线 pay_unknown_action; 总闸 real_pay_enabled 默认 0 → real_pay_disabled); 三态行为由 payment-mock.entry.test.js 新增 3 例独立守护
     'auto_pm_mock_ins', 'pm_ins_ok', 'pm_ins_not_found', // 2026-12-15 合规纠偏: mock_ins 停用(基线返回成功/成功幂等), 现固定返回 insurance_disabled
     'oc_create_build_path', 'auto_oc_create_from_take', // 2026-10-14 修复拆分前既有块作用域越界: create_from_take 成功路径 7 变量提升到 try 外, 基线仍抛 ReferenceError、修复后返回成功(成功路径另由 order_create_take_success.test.js 独立守护)
