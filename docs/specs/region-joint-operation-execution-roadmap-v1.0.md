@@ -3,7 +3,7 @@
 | 版本/状态 | v1.0 / 2027-01-01 / **调度视图**：里程碑与触发条件随台账动态回写；决策以 [决策台账 v1.8](file:///c:/zhaoren/docs/specs/region-joint-operation-decisions.md) 为准，任务定义以 [最终执行方案](file:///c:/zhaoren/docs/specs/region-joint-operation-final-execution-plan-v1.0.md) 为准，技术实证以 [TP-0 报告 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-tp0-verification-v1.0.md) 为准 |
 |---|---|
 | 原则 | **门槛控制不承诺工期**；每个 Gate/决策点未过即冻结不跳步 |
-| 基线 | 本地=origin=mirror=Gate P0b 签核批次（2027-01-02）；P0a 全闭环：TP-1 `036c24db`/TP-2 `bb358f4b`/TP-3 `0f27ef6f`/TP-4 `a84d74d5`~`5dcc6e74`/Gate P0a ✅ 签核（2027-01-02）；TP-5 虚拟台账 ✅（code `ee8ca10b`/tech-debt `6b684133`/docs `80e8d528`）；TP-6 合作方模块 ✅（code `dfec3d99`/tech-debt `f6bdd1c8`/docs `4c590b05`）；TP-7 看板/导出/工单 ✅（code `00d1a1d0`/tech-debt `8bbed2c3`/docs `8726e80f`）；TP-8 region-timer ✅（code `9747156a`/tech-debt `46b858dd`/docs `007d781c`）；**Gate P0b ✅ 用户签核通过（2027-01-02，放行 P0 试点内部演练，不对外真实结算；docs 本批）**；下一步 P1 TP-9 真实支付（硬门禁 G0-2+D-B；G0-3 签署前导出维持不开放） |
+| 基线 | 本地=origin=mirror=Gate P0b 签核批次（2027-01-02）；P0a 全闭环：TP-1 `036c24db`/TP-2 `bb358f4b`/TP-3 `0f27ef6f`/TP-4 `a84d74d5`~`5dcc6e74`/Gate P0a ✅ 签核（2027-01-02）；TP-5 虚拟台账 ✅（code `ee8ca10b`/tech-debt `6b684133`/docs `80e8d528`）；TP-6 合作方模块 ✅（code `dfec3d99`/tech-debt `f6bdd1c8`/docs `4c590b05`）；TP-7 看板/导出/工单 ✅（code `00d1a1d0`/tech-debt `8bbed2c3`/docs `8726e80f`）；TP-8 region-timer ✅（code `9747156a`/tech-debt `46b858dd`/docs `007d781c`）；**Gate P0b ✅ 用户签核通过（2027-01-02，放行 P0 试点内部演练，不对外真实结算；docs 本批）**；**用户 2027-01-02 明确「目前只能采取模拟支付」**：TP-9 真实支付暂缓（仍须 G0-2+D-B 硬门禁），P0 试点内部演练继续走模拟支付/虚拟台账（`simulate_flag:true`、`paid_simulated`），不接真实资金；G0-3 签署前导出维持不开放 |
 
 ## 一、当前态（2027-01-01）
 
@@ -54,7 +54,7 @@
 
 ## 六、阶段 3 · P1 / P2
 
-- **P1**：TP-9 真实支付（**硬门禁=G0-2+D-B**；沙箱→小额实单→灰度；`region_enforcement` 影子→强制）→ TP-10 多区复制/补贴 → **Gate P1**（真实对账通过）。
+- **P1**：TP-9 真实支付（**硬门禁=G0-2+D-B**；沙箱→小额实单→灰度；`region_enforcement` 影子→强制）——**⏸ 暂缓：用户 2027-01-02 明确「目前只能采取模拟支付」，不启动真实支付/真实结算，P0 试点内部演练维持模拟支付+虚拟台账 `simulate_flag:true`** → TP-10 多区复制/补贴 → **Gate P1**（真实对账通过）。
 - **P2**：规模化（自助门户/自动对账/BI）。
 - **独立立项**（不并入）：Node 运行时 16→18/20/22 升级（新建函数替换）；`region-admin` 独立网关（若启用，另行批准）。
 
