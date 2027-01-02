@@ -31,6 +31,12 @@ description: "Deploy WeChat CloudBase cloud functions for the zhaoren mini progr
 2. 无论哪条通道，部署后必须 `tcb fn detail <fn> -e <env>` 回读，确认运行时仍为 Nodejs16.13、timeout 未变（防误改）。
 3. 部署产物 `.deploy-*.log` / `.tmp-tcb/` **未被 .gitignore**，会以未跟踪文件留在工作区 → 暂存台账时只显式 `git add <目标文件>`，**禁 `git add -A` / `git add .`**，避免把部署日志误提交。
 
+### tcb fn deploy 补充纪律（2027-01-02 实证）
+
+- **必须 cwd=`c:\zhaoren` 执行**：在 `admin-web-frontend` 等子目录误跑 `tcb fn deploy admin-action` 时 CLI 仍可能返回 EXIT=0，且 `fn detail` 的修改时间会更新，但 `fn code download` 回读的线上代码仍是旧版（SHA 与本地不一致）——部署成功提示/修改时间均不可单独作为生效证据。
+- **必须回读改动文件 SHA256**：`tcb fn code download <fn> <新临时目录> --env-id <env>`（位置参数，无 `--dir`），用 `Get-FileHash -Algorithm SHA256` 对比本地改动文件；不一致立即从仓库根目录重部署再回读，直到一致。
+- **配合冷启动 + 线上回读**：`fn detail`（运行时/超时未变）+ `fn invoke <fn> --env-id ... -d "{}"` 预期拒绝码（如 `admin_no_openid`）+ 前端 hosting 部署后线上入口/chunk HTTP 200，三者与 SHA 回读一起构成完整证据链。
+
 ## 部署命令（PowerShell）
 
 **铁律：云函数必须一个一个串行部署**。并发部署会触发 `FailedOperation.UpdateFunctionCode 当前函数处于 Updating 状态`。用 foreach 串行循环：

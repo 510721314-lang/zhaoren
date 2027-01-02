@@ -158,6 +158,15 @@ cli.bat cloud functions inc-deploy -e <env> --path C:\zhaoren\cloudfunctions\adm
 症状：首页返回 `not found: /`（serveStatic 404）、所有 hash 资源 not found，但 `/api` 代理正常。
 排查辅助：`cli.bat cloud functions download -e <env> -n admin-web -p <dir>` 可核对云端实际文件（需 IDE 正常）。
 
+## 区域联营只读巡检与健康口径（2027-01-02 沉淀）
+
+- **只读健康接口**：`admin-action.region_timer_status` 读取 `admin_config.region_timer` + `region_timer_state`，返回 `config(version/enabled/dry_run/gray_regions/scope_limited/tasks)`、`state(heartbeat_at/last_run_at/last_status/last_summary/retry_queue_len)`、`health(ok/heartbeat_age_ms/checks/warnings)`；无 PII、零写库。
+- **权限与作用域缺一不可**：`admin_scope.js` 放行 6 个看板角色（P_OPS/P_AUDIT/R_ADMIN/R_OPS/R_REVIEW/R_FINANCE）；无 scope 返回 `scope_fail_closed`，非放行角色 `scope_forbidden`；平台角色返回全部启用区域（`scope_limited=false`），非平台角色仅返回 `adminScope.region_ids` 交集（`scope_limited=true`，无交集 fail-closed 空集）。只做角色放行不做数据作用域过滤＝跨区泄露。
+- **服务端 health 7 项 checks**（与 `scripts/check-region-timer.js` 必须同口径）：`heartbeat_fresh`(≤30min)、`no_run_drift`(`last_run_at===heartbeat_at`)、`last_status_ok`、`no_errors`、`no_retry_queue`、`retries_no_dead`、`retries_no_dropped`；`retries.requeued>0` 只记 `warnings:['retries_requeued:N']` 不改变 `health.ok`。由服务端 `ctx.now` 计算，禁止前端用本机时钟判定健康。
+- **前端健康卡**：`RegionOpsCenter.vue` 只用服务端 `health.ok/heartbeat_age_ms/warnings/checks`；展示作用域提示、刷新按钮、黄色「健康（有提示）」与异常项中文明细（7 项映射）；调用走 `api/admin.js` `READ_ONLY_ACTIONS`（504 安全重试）。
+- **自检脚本**：`scripts/check-region-timer.js` 默认只读巡检 + `--expect-p0l9`（B1~B7/D3-D4、夹具语义、业务集合零写入 `settlement_statement/ledger/adjustment/export_task`、报告用 `payload.region_id` 点路径过滤）；新增/调整健康口径时同步改服务端 action、CLI 脚本与两边正常/异常单测。
+- **测试与 A/B**：`admin-action-region-ops.entry.test.js` 至少覆盖无权限 fail-closed、两个区域角色隔离、平台角色全量、scope_limited、零写库、非看板角色拒绝、正常/异常健康判定；新增 admin-action 导致 A/B 枚举差异时在 `_shared/ab_equivalence.js` 登记 `auto_<action>` 为 KNOWN_EVOLUTION 并注释守护测试。
+
 ## 遗留（下一阶段）
 
 1. order-timer 改期 2h 超时自动拒绝需通知双方
