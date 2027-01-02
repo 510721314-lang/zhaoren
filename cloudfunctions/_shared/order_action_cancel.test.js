@@ -166,6 +166,11 @@ test('cancel_confirm: 对方同意 → S7 + 单条 refund 流水(单款10500=订
   assert.ok(w.data['fund.refunded_fen'] && w.data['fund.refunded_fen'].__sentinel === 'inc');
   assert.equal(w.data['cancel_request.status'], 'agreed');
   assert.equal(w.data.frozen, false);
+  // 售后全链路一致性: 顶层退款摘要同口径落库(含 tip 合并实退 10500)
+  assert.equal(w.data.refund_fen, 10500);
+  assert.ok(w.data.refund_no, '应写顶层 refund_no');
+  assert.equal(w.data.refund_source, 'cancel_confirm');
+  assert.equal(w.data.refund_by, PARTNER);
   // 单条 refund 流水(D18): amount=10500, note 明细字段 refund_fen/tip_refund_fen
   const txn = (sdk.writes.pay_transaction || []).find((x) => x.add && x.data.type === 'refund');
   assert.ok(txn, '应写 refund 流水');
@@ -173,6 +178,8 @@ test('cancel_confirm: 对方同意 → S7 + 单条 refund 流水(单款10500=订
   assert.equal(txn.data.refund_fen, 10000);
   assert.equal(txn.data.tip_refund_fen, 500);
   assert.equal(txn.data.is_mock, true);
+  assert.equal(txn.data.source, 'cancel_confirm');
+  assert.equal(txn.data.operator_openid, PARTNER);
   // 扣分: user_account 800-25=775 + credit_score_log(type=cancel)
   const ua = (sdk.writes.user_account || []).find((x) => x.doc);
   assert.ok(ua && ua.data.user_credit_score === 775);

@@ -93,11 +93,14 @@
           </el-descriptions-item>
           <el-descriptions-item label="场景">{{ detail.order.scene_name || detail.order.scene }}</el-descriptions-item>
           <el-descriptions-item label="订单金额">¥{{ fenToYuan(detail.order.total_fen) }}</el-descriptions-item>
+          <el-descriptions-item label="实付金额">¥{{ fenToYuan(detail.order.paid_fen || detail.order.total_fen) }}</el-descriptions-item>
           <el-descriptions-item label="发单人">{{ nickText(detail.order.user_nick, detail.order.user_openid) }}</el-descriptions-item>
           <el-descriptions-item label="耍伴">{{ nickText(detail.order.partner_nick, detail.order.partner_openid) }}</el-descriptions-item>
           <el-descriptions-item label="已退款" :span="2">
-            <span v-if="detail.order.refund_fen > 0">¥{{ fenToYuan(detail.order.refund_fen) }}（流水号 {{ detail.order.refund_no }}）</span>
-            <span v-else style="color:#909399">未退款</span>
+            <span v-if="(detail.order.refunded_fen || detail.order.refund_fen) > 0">
+              ¥{{ fenToYuan(detail.order.refunded_fen || detail.order.refund_fen) }}（流水号 {{ detail.order.refund_no || '—' }}；可退上限 ¥{{ fenToYuan(detail.order.refundable_fen || 0) }}）
+            </span>
+            <span v-else style="color:#909399">未退款（可退上限 ¥{{ fenToYuan(detail.order.refundable_fen || detail.order.paid_fen || detail.order.total_fen) }}）</span>
           </el-descriptions-item>
           <el-descriptions-item label="纠纷原因" :span="2">{{ detail.order.complaint_reason || '—' }}</el-descriptions-item>
           <el-descriptions-item label="处置备注" :span="2">{{ detail.order.admin_note || '—' }}</el-descriptions-item>
@@ -170,8 +173,14 @@ const handleBtnType = computed(() => {
   return m[handleDecision.value] || 'primary';
 });
 
-// 可退上限(元): 以订单总额为界, 已退部分由后端二次校验
-const refundMaxYuan = computed(() => Number(handleTarget.value?.total_fen || 0) / 100);
+// 可退上限(元): 与后端 dispute_handle 同口径(实付 − 已成功退款, 非订单总额; 含加时未补付/历史退款时更准确)
+const refundMaxYuan = computed(() => {
+  const t = handleTarget.value || {};
+  if (t.refundable_fen != null) return Math.max(0, Number(t.refundable_fen) || 0) / 100;
+  const paid = t.paid_fen != null ? (Number(t.paid_fen) || 0) : (Number(t.total_fen) || 0);
+  const refunded = t.refunded_fen != null ? (Number(t.refunded_fen) || 0) : (Number(t.refund_fen) || 0);
+  return Math.max(0, paid - refunded) / 100;
+});
 
 function disputeStatusLabel(s) {
   const m = { 'S10': '已关闭', 'S10.5': '争议处理中', 'S7': '已退款', 'S5': '已完成' };
@@ -219,7 +228,7 @@ function openHandle(row, decision) {
   handleTarget.value = row;
   handleDecision.value = decision;
   handleNote.value = '';
-  amountYuan.value = Number((row.total_fen || 0)) / 100;
+  amountYuan.value = refundMaxYuan.value;
   handleDialog.value = true;
 }
 
@@ -235,8 +244,10 @@ async function doHandle() {
   };
   if (handleDecision.value === 'refund') {
     const fen = yuanToFen(amountYuan.value);
+    const maxFen = Math.round(refundMaxYuan.value * 100);
     if (fen <= 0) { ElMessage.warning('请填写正确的退款金额'); return; }
-    if (fen > Number(handleTarget.value.total_fen || 0)) {
+    if (maxFen <= 0) { ElMessage.warning('当前订单无可退金额'); return; }
+    if (fen > maxFen) {
       ElMessage.warning(`退款金额不得超过可退上限 ¥${refundMaxYuan.value.toFixed(2)}`);
       return;
     }

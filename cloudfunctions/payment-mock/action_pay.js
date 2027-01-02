@@ -222,6 +222,8 @@ async function mockRefundAction(ctx) {
         casRes = await col('order_main').where({
           _id: order_id, status: 'S2'
         }).update({ data: { status: 'S7', refunded_at: now, updated_at: now,
+          // 售后全链路一致性: 顶层退款摘要与管理端纠纷视图可直接读取(取消/裁决路径同口径)
+          refund_fen: paidFen, refund_no: refundNo, refund_source: 'self_refund', refund_by: openid,
           // Wave1 正交位 dual-write(§3.2): 全额自助退 → paid/refunded 同步(幂等检查已保证无历史退款)
           fund: { paid_fen: paidFen, refunded_fen: paidFen, settle_state: 'pending', settled_at: 0 } } });
       } catch (e) {
@@ -249,9 +251,13 @@ async function mockRefundAction(ctx) {
             order_no: order.order_no,
             type: 'refund',
             amount_fen: paidFen,
+            refund_fen: paidFen,
             channel: 'mock',
             is_mock: true,
             status: 'success',
+            source: 'self_refund',
+            operator_openid: openid,
+            note: '用户自助全额退款',
             paid_at: now,
             created_at: now, updated_at: now, is_deleted: false
           }});
@@ -265,7 +271,7 @@ async function mockRefundAction(ctx) {
         log.d(`mock_refund txn fail: ${e.message}; compensating order ${order_id} → ${fromStatus}`);
         // 补偿须同时把 CAS 已写的已退金额清零(fund.refunded_fen), 否则订单回原态却显示"已退"
         await col('order_main').where({ _id: order_id, status: 'S7' }).update({
-          data: { status: fromStatus, refunded_at: 0, 'fund.refunded_fen': 0, updated_at: Date.now() }
+          data: { status: fromStatus, refunded_at: 0, refund_fen: 0, refund_no: '', refund_source: '', refund_by: '', 'fund.refunded_fen': 0, updated_at: Date.now() }
         }).catch((e2) => reportCompensateFail(col, log, 'mock_refund', order_id, e2));
         return { ok: false, code: 'refund_db_fail', msg: '退款失败,请联系管理员' };
       }

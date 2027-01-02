@@ -106,8 +106,8 @@ test('S3 里程碑超时 → milestone_auto_confirm=1', async () => {
   assert.strictEqual(upd.where.dispute_state.__sentinel, 'neq', 'CAS 应带 dispute 守卫');
 });
 
-// 6. S5 完成超 48h 未评价 → 默认 4 星 → S9 + 写系统评价
-test('S5 超时 → auto_eval=1 + 系统默认评价 star=4', async () => {
+// 6. S5 完成超 48h 未评价 → 默认 4 星 → S8 + auto_done + 写系统评价
+test('S5 超时 → auto_eval=1 + 系统默认评价 star=4 + 转 S8(auto_done)', async () => {
   const now = Date.now();
   const { r, sdk } = await run(baseStore({ F1: ord('F1', 'S5', { service_completed_at: now - 49 * H }) }));
   assert.strictEqual(r.data.counts.auto_eval, 1);
@@ -115,6 +115,11 @@ test('S5 超时 → auto_eval=1 + 系统默认评价 star=4', async () => {
   assert.ok(ev, '应写系统默认评价');
   assert.strictEqual(ev.data.star, 4);
   assert.strictEqual(ev.data.is_system, true);
+  const upd = (sdk.writes.order_main || []).find((w) => w.where && w.where._id === 'F1');
+  assert.ok(upd, '应 CAS 更新订单状态');
+  assert.strictEqual(upd.data.status, 'S8', '自动评价应落主轴 S8，不再写退役态 S9');
+  assert.strictEqual(upd.data.eval_state, 'auto_done');
+  assert.strictEqual(upd.where.status, 'S5');
 });
 
 // 7. S8 售后窗口(15d)届满 → S10 归档

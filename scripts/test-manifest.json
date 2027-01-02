@@ -132,6 +132,7 @@
     "dispute_handle: 无处置说明 → dispute_no_note",
     "dispute_detail: order_id 非法 → dispute_bad_id",
     "dispute_detail: 订单不存在 → dispute_not_found",
+    "dispute_list/detail: 按实付与成功退款流水计算 refundable_fen(含部分退款)",
     "no_show_decide: report_id 非法 → ns_bad_id",
     "no_show_decide: verdict 非法 → ns_bad_verdict",
     "no_show_decide: 无裁定说明 → ns_no_note",
@@ -783,7 +784,7 @@
     "S2_5 改期超时 → modify_auto_reject=1",
     "S2_5 无 expire_at → 按 modify_at+10min 兜底回收",
     "S3 里程碑超时 → milestone_auto_confirm=1",
-    "S5 超时 → auto_eval=1 + 系统默认评价 star=4",
+    "S5 超时 → auto_eval=1 + 系统默认评价 star=4 + 转 S8(auto_done)",
     "S8 售后届满 → s8_archive=1 且转 S10",
     "S8 冻结中 → 不归档(s8_archive=0)",
     "S4 裁定期届满 → s4_escalate=1 + 写 platform_event",
@@ -1115,7 +1116,8 @@
     "mock_pay: paid fields 覆盖映射 → 发送 data 按实际键位",
     "income_list: status 对象型 → 不进 where(防 command 注入)",
     "income_list: start_ts 非数字 → 不进 where(防 _.gte({}) 500)",
-    "income_list: 合法 status 透传 + status_in 过滤非法项 + limit 负数兜底"
+    "income_list: 合法 status 透传 + status_in 过滤非法项 + limit 负数兜底",
+    "mock_refund: S2 自助全额退款 → S7 + 顶层退款字段 + refund 流水来源"
   ],
   "cloudfunctions/_shared/phone_crypt.test.js": [
     "isHexKey: 仅接受 64 位 hex",

@@ -135,8 +135,14 @@ async function cancel_confirm(ctx) {
   if (fundExists) {
     casWhere['fund.refunded_fen'] = _.lt(paidFen - refundFen + 1);   // 评审修复 #4: 纵深防御防超额退款
   }
+  const refundNo = 'RF' + now.toString(36).toUpperCase() + String(Math.floor(Math.random() * 1e6));
   const casPatch = {
     status: 'S7', refunded_at: now,
+    // 售后全链路一致性: 顶层退款摘要(含 tip 合并实退)与管理端纠纷视图/详情同口径
+    refund_fen: totalRefund,
+    refund_no: refundNo,
+    refund_source: 'cancel_confirm',
+    refund_by: openid,
     'cancel_request.status': 'agreed',
     'cancel_request.refund_fen': refundFen,
     'cancel_request.tip_refund_fen': tipRefundFen,
@@ -155,7 +161,6 @@ async function cancel_confirm(ctx) {
   }
 
   // 2) 同事务: refund 流水 + 发起方信用分读-钳制[0,1000]-写 + credit_score_log + order_status_log(方案 §4.3)
-  const refundNo = 'RF' + now.toString(36).toUpperCase() + String(Math.floor(Math.random() * 1e6));
   try {
     await db.runTransaction(async (t) => {
       await t.collection('pay_transaction').add({ data: {
@@ -164,6 +169,7 @@ async function cancel_confirm(ctx) {
         refund_fen: refundFen, tip_refund_fen: tipRefundFen,
         lead_hours: Math.round(leadMs / 3600e3 * 10) / 10,
         channel: 'mock', is_mock: true, status: 'success',
+        source: 'cancel_confirm', operator_openid: openid, note: '协商取消梯度退款',
         reason: 'cancel_confirm', paid_at: now,
         created_at: now, updated_at: now, is_deleted: false
       }});
@@ -202,6 +208,7 @@ async function cancel_confirm(ctx) {
     try {
       back = await col('order_main').where({ _id: order_id, status: 'S7' }).update({ data: {
         status: fromStatus, refunded_at: 0,
+        refund_fen: 0, refund_no: '', refund_source: '', refund_by: '',
         'fund.refunded_fen': _.inc(-totalRefund),
         'cancel_request.status': 'pending',
         frozen: true, updated_at: Date.now()

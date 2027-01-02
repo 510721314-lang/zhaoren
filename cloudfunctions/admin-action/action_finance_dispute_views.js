@@ -22,19 +22,39 @@ async function dispute_list(ctx) {
     query.count().catch(() => ({ total: 0 })),
     query.orderBy('updated_at', 'desc').skip(pg.skip).limit(pg.size).get().catch(() => ({ data: [] }))
   ]);
+  const rows = r.data || [];
+  const orderIds = rows.map((o) => o._id).filter(Boolean);
+  const refundedMap = {};
+  if (orderIds.length) {
+    const txR = await col('pay_transaction').where({
+      order_id: _.in(orderIds), type: 'refund', status: 'success', is_deleted: _.neq(true)
+    }).limit(500).get().catch(() => ({ data: [] }));
+    (txR.data || []).forEach((t) => {
+      refundedMap[t.order_id] = (refundedMap[t.order_id] || 0) + (Math.round(Number(t.amount_fen) || 0));
+    });
+  }
   return ok({
-    list: (r.data || []).map((o) => ({
-      order_id: o._id, order_no: o.order_no, status: o.status, scene: o.scene,
-      user_openid: o.user_openid, partner_openid: o.partner_openid,
-      total_fen: o.total_fen, tip_total_fen: o.tip_total_fen || 0,
-      complaint_reason: o.complaint_reason || o.dispute_reason || '',
-      dispute_reason: o.dispute_reason || '',
-      admin_note: o.admin_note || '',
-      dispute_opened_at: o.dispute_opened_at || 0,
-      dispute_handled_at: o.dispute_handled_at || 0,
-      refund_fen: o.refund_fen || 0,
-      updated_at: o.updated_at
-    })),
+    list: rows.map((o) => {
+      const paidFen = Math.round(Number((o.fund && o.fund.paid_fen) || o.total_fen) || 0);
+      const refundedFen = refundedMap[o._id] != null
+        ? refundedMap[o._id]
+        : Math.round(Number((o.fund && o.fund.refunded_fen) || o.refund_fen) || 0);
+      const refundableFen = Math.max(0, paidFen - refundedFen);
+      return {
+        order_id: o._id, order_no: o.order_no, status: o.status, scene: o.scene,
+        user_openid: o.user_openid, partner_openid: o.partner_openid,
+        total_fen: o.total_fen, tip_total_fen: o.tip_total_fen || 0,
+        paid_fen: paidFen, refunded_fen: refundedFen, refundable_fen: refundableFen,
+        complaint_reason: o.complaint_reason || o.dispute_reason || '',
+        dispute_reason: o.dispute_reason || '',
+        admin_note: o.admin_note || '',
+        dispute_opened_at: o.dispute_opened_at || 0,
+        dispute_handled_at: o.dispute_handled_at || 0,
+        refund_fen: refundedFen || o.refund_fen || 0,
+        refund_no: o.refund_no || '',
+        updated_at: o.updated_at
+      };
+    }),
     total: totalR.total || 0, page: pg.page, scope,
     has_more: pg.page * pg.size < (totalR.total || 0)
   });

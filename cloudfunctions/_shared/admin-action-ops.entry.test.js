@@ -216,6 +216,38 @@ test('dispute_detail: 订单不存在 → dispute_not_found', async () => {
   assert.strictEqual(r.code, 'dispute_not_found');
 });
 
+// 售后全链路口径: 纠纷列表/详情的可退上限=实付−成功退款流水(与 dispute_handle 后端一致), 不以 total_fen 虚高
+test('dispute_list/detail: 按实付与成功退款流水计算 refundable_fen(含部分退款)', async () => {
+  const store = baseStore('dev', [ADMIN]);
+  store.order_main = {
+    [DOC]: {
+      _id: DOC, order_no: 'ORD-REFUNDABLE', status: 'S10.5', scene: 'W1',
+      total_fen: 12000, tip_total_fen: 0, fund: { paid_fen: 10000, refunded_fen: 0 },
+      updated_at: Date.now(), created_at: 100, is_deleted: false
+    }
+  };
+  store.pay_transaction = {
+    t1: { _id: 't1', order_id: DOC, pay_no: 'REF-1', type: 'refund', status: 'success', amount_fen: 3000, source: 'dispute', created_at: 200, is_deleted: false }
+  };
+  const sdk = makeSdk({ openid: '', store, countFromStore: true });
+  const { main } = loadIndex(sdk);
+  const lr = await main({ action: 'dispute_list', scope: 'active', mock_openid: ADMIN }, {});
+  assert.strictEqual(lr.ok, true, JSON.stringify(lr));
+  const row = (lr.data.list || []).find((x) => x.order_id === DOC);
+  assert.ok(row, '应返回争议订单');
+  assert.strictEqual(row.paid_fen, 10000);
+  assert.strictEqual(row.refunded_fen, 3000);
+  assert.strictEqual(row.refundable_fen, 7000);
+  assert.strictEqual(row.refund_fen, 3000);
+  const dr = await main({ action: 'dispute_detail', order_id: DOC, mock_openid: ADMIN }, {});
+  assert.strictEqual(dr.ok, true, JSON.stringify(dr));
+  assert.strictEqual(dr.data.order.paid_fen, 10000);
+  assert.strictEqual(dr.data.order.refunded_fen, 3000);
+  assert.strictEqual(dr.data.order.refundable_fen, 7000);
+  assert.strictEqual(dr.data.order.refund_fen, 3000);
+  assert.strictEqual(dr.data.transactions[0].amount_fen, 3000);
+});
+
 // ── no_show_decide ──
 test('no_show_decide: report_id 非法 → ns_bad_id', async () => {
   const sdk = makeSdk({ openid: '', store: baseStore('dev', [ADMIN]) });

@@ -84,6 +84,14 @@ async function dispute_detail(ctx) {
     desc: t.pay_no || '', actor_text: actorText(t.operator_openid, t.status || '')
   }));
   tl.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  const paidFen = Math.round(Number((o.fund && o.fund.paid_fen) || o.total_fen) || 0);
+  const refundTxns = txs.filter((t) => t && t.type === 'refund' && t.status === 'success');
+  const txRefundedFen = refundTxns.reduce((s, t) => s + (Math.round(Number(t.amount_fen) || 0)), 0);
+  const refundedFen = txRefundedFen > 0
+    ? txRefundedFen
+    : Math.round(Number((o.fund && o.fund.refunded_fen) || o.refund_fen) || 0);
+  const refundableFen = Math.max(0, paidFen - refundedFen);
+  const latestRefund = refundTxns.length ? refundTxns[refundTxns.length - 1] : null;
   return ok({
     order: maskDoc({
       order_id: o._id, order_no: o.order_no, status: o.status, scene: o.scene,
@@ -91,8 +99,12 @@ async function dispute_detail(ctx) {
       user_openid: o.user_openid, partner_openid: o.partner_openid,
       user_nick: nm[o.user_openid] || '', partner_nick: nm[o.partner_openid] || '',
       total_fen: o.total_fen, tip_total_fen: o.tip_total_fen || 0,
+      paid_fen: paidFen, refunded_fen: refundedFen, refundable_fen: refundableFen,
       fee_fen: o.fee_fen, partner_income_fen: o.partner_income_fen,
-      refund_fen: o.refund_fen || 0, refund_no: o.refund_no || '',
+      refund_fen: refundedFen || o.refund_fen || 0,
+      refund_no: o.refund_no || (latestRefund && (latestRefund.pay_no || latestRefund.refund_no)) || '',
+      refund_source: o.refund_source || (latestRefund && latestRefund.source) || '',
+      refund_by: o.refund_by || (latestRefund && latestRefund.operator_openid) || '',
       complaint_reason: o.complaint_reason || o.dispute_reason || '',
       complaint_at: o.complaint_at || 0, complaint_by: o.complaint_by || '',
       complaint_withdrawn_at: o.complaint_withdrawn_at || 0,

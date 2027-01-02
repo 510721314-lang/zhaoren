@@ -67,7 +67,7 @@ async function processMilestoneConfirm(ctx) {
 
 async function processAutoEval(ctx) {
   const { _, col, log, starCreditDelta, trackBacklog, SCAN_MAX, scanAll, logStatus, casStatus, now, out, evalH, defaultStar } = ctx;
-  // ───────── 4. S5 完成超 48 小时未评价 → 系统默认 4 星 → S9 ─────────
+  // ───────── 4. S5 完成超 48 小时未评价 → 系统默认 4 星 → S8 (eval_state=auto_done; S9 仅存量读兼容) ─────────
   try {
     const eCut = now - evalH * 3600 * 1000;
     const s5s = await scanAll('order_main', () => ({ status: 'S5' }));
@@ -95,7 +95,7 @@ async function processAutoEval(ctx) {
         return;
       }
 
-      const won = await casStatus(o._id, 'S5', { status: 'S9', evaluated_at: now, updated_at: now, eval_state: 'auto_done',
+      const won = await casStatus(o._id, 'S5', { status: 'S8', evaluated_at: now, updated_at: now, eval_state: 'auto_done',
         // Wave1 正交位 dual-write: 默认评价达成结算资格; 点路径保留 refunded_fen
         // P3-72(2026-12-13): 同上, paid_fen 不被 total_fen 覆盖
         'fund.paid_fen': (o.fund && Number.isFinite(Number(o.fund.paid_fen))) ? Number(o.fund.paid_fen) : (Number(o.total_fen) || 0), 'fund.settle_state': 'ready', 'fund.settled_at': 0 }, 'evaluate');
@@ -118,9 +118,9 @@ async function processAutoEval(ctx) {
         creditDeltas[o.partner_openid].push({ delta: starDelta, order_id: o._id });
       }
 
-      evalResults.push({ o, from: 'S5', to: 'S9', action: 'timeout_auto_eval' });
+      evalResults.push({ o, from: 'S5', to: 'S8', action: 'timeout_auto_eval' });
       out.auto_eval.push(o.order_no);
-      log.d(`timeout S5→S9 auto-eval: ${o.order_no} star=${defaultStar}`);
+      log.d(`timeout S5→S8 auto-eval: ${o.order_no} star=${defaultStar}`);
     }));
     await Promise.allSettled(evalResults.map(x => logStatus(x.o._id, x.from, x.to, x.action, 'system')));
 

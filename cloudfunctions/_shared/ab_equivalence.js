@@ -712,6 +712,9 @@ function cleanupBaselineTmp(dirs) {
     'auto_admin_region_org_bind', 'auto_admin_region_org_unbind', 'auto_admin_region_org_set_status', 'auto_admin_routing_config_set',
     'auto_admin_region_config_get', 'auto_admin_region_config_set', 'auto_admin_region_config_publish', 'auto_admin_region_config_rollback',
     'auto_admin_region_override_request', 'auto_admin_region_override_approve', 'auto_admin_region_override_list',
+    // 2027-01-02 核心交易/售后全链路完善: dispute_detail 新增 paid_fen/refunded_fen/refundable_fen 与退款流水来源口径(按实付−成功退款, 与 dispute_handle 一致);
+    //   行为由 admin-action-ops.entry.test.js 新增 1 例(dispute_list/detail refundable_fen)独立守护.
+    'auto_admin_dispute_detail',
     'auto_pm_extend_pay', // 2026-12-13 P3-72 阶段1: 新增加时补付脚手架 extend_pay(基线 pay_unknown_action; 总闸 real_pay_enabled 默认 0 → real_pay_disabled); 三态行为由 payment-mock.entry.test.js 新增 3 例独立守护
     'auto_pm_mock_ins', 'pm_ins_ok', 'pm_ins_not_found', // 2026-12-15 合规纠偏: mock_ins 停用(基线返回成功/成功幂等), 现固定返回 insurance_disabled
     'oc_create_build_path', 'auto_oc_create_from_take', // 2026-10-14 修复拆分前既有块作用域越界: create_from_take 成功路径 7 变量提升到 try 外, 基线仍抛 ReferenceError、修复后返回成功(成功路径另由 order_create_take_success.test.js 独立守护)

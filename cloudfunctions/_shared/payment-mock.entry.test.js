@@ -378,4 +378,38 @@ test('income_list: 合法 status 透传 + status_in 过滤非法项 + limit 负�
   assert.ok(lastWhereQuery(sdk2).status, 'status_in 合法项进 where, EVIL 被白名单过滤');
 });
 
+// 退款全链路一致性: mock_refund 写顶层退款摘要 + refund 流水来源/操作人, 供管理端纠纷视图与时间线读取
+test('mock_refund: S2 自助全额退款 → S7 + 顶层退款字段 + refund 流水来源', async () => {
+  const OID = 'b'.repeat(32);
+  const USER = 'o_user_1';
+  const store = Object.assign(baseStore(), {
+    order_main: {
+      [OID]: {
+        _id: OID, order_no: 'ORD-REFUND-1', user_openid: USER, partner_openid: 'o_partner_1',
+        status: 'S2', total_fen: 10000, fund: { paid_fen: 10000, refunded_fen: 0, settle_state: 'pending', settled_at: 0 },
+        created_at: 1, updated_at: 1
+      }
+    },
+    pay_transaction: {}, order_status_log: {}, system_notice: {}, audit_log: {}, platform_event: {}
+  });
+  const sdk = makeSdk({ openid: USER, store, addWritesBack: true, docUpdateWritesBack: true });
+  const { main } = loadIndex(sdk);
+  const r = await main({ action: 'mock_refund', order_id: OID, mock_openid: USER }, {});
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+  assert.strictEqual(r.data.status, 'S7');
+  const upd = (sdk.writes.order_main || []).find((w) => w.where && w.where._id === OID);
+  assert.ok(upd, '应 CAS 更新订单');
+  assert.strictEqual(upd.data.status, 'S7');
+  assert.strictEqual(upd.data.refund_fen, 10000);
+  assert.ok(upd.data.refund_no, '应写顶层 refund_no');
+  assert.strictEqual(upd.data.refund_source, 'self_refund');
+  assert.strictEqual(upd.data.refund_by, USER);
+  const txn = (sdk.writes.pay_transaction || []).find((w) => w.add && w.data.type === 'refund');
+  assert.ok(txn, '应写 refund 流水');
+  assert.strictEqual(txn.data.amount_fen, 10000);
+  assert.strictEqual(txn.data.refund_fen, 10000);
+  assert.strictEqual(txn.data.source, 'self_refund');
+  assert.strictEqual(txn.data.operator_openid, USER);
+});
+
 test.after(() => { Module._load = origLoad; });
