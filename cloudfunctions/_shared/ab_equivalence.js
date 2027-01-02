@@ -691,6 +691,14 @@ function cleanupBaselineTmp(dirs) {
     'auto_admin_statement_list', 'auto_admin_statement_confirm', 'auto_admin_statement_dispute',
     'auto_admin_statement_simulate_pay', 'auto_admin_statement_close',
     'auto_admin_adjustment_request', 'auto_admin_adjustment_approve',
+    // 2027-01-02 TP-6(区域联营 P0b): 新增合作方管理 13 个 admin action(基线 admin_unknown_action);
+    //   行为由 admin-action-region-partner.entry.test.js + partner_org_rules.test.js 独立守护(状态机 CAS/资质到期/版本化/终止 SOP).
+    'auto_admin_partner_org_list', 'auto_admin_partner_org_get', 'auto_admin_partner_org_apply',
+    'auto_admin_partner_org_review', 'auto_admin_partner_org_set_status', 'auto_admin_partner_org_terminate_sop',
+    'auto_admin_partner_qualification_submit', 'auto_admin_partner_qualification_review',
+    'auto_admin_partner_qualification_expire_scan',
+    'auto_admin_partner_manage_config_set', 'auto_admin_partner_manage_config_rollback',
+    'auto_admin_partner_contract_set', 'auto_admin_partner_contract_rollback',
     'auto_pm_extend_pay', // 2026-12-13 P3-72 阶段1: 新增加时补付脚手架 extend_pay(基线 pay_unknown_action; 总闸 real_pay_enabled 默认 0 → real_pay_disabled); 三态行为由 payment-mock.entry.test.js 新增 3 例独立守护
     'auto_pm_mock_ins', 'pm_ins_ok', 'pm_ins_not_found', // 2026-12-15 合规纠偏: mock_ins 停用(基线返回成功/成功幂等), 现固定返回 insurance_disabled
     'oc_create_build_path', 'auto_oc_create_from_take', // 2026-10-14 修复拆分前既有块作用域越界: create_from_take 成功路径 7 变量提升到 try 外, 基线仍抛 ReferenceError、修复后返回成功(成功路径另由 order_create_take_success.test.js 独立守护)

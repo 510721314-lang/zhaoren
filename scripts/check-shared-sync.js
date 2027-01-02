@@ -21,6 +21,9 @@ const SYNC_MAP = {
   // 区域联营 TP-5(2027-01-02): 虚拟台账纯规则(平衡校验/分摊/幂等键/状态机/对账, 规范源 _shared/settlement_rules.js);
   //   消费方 admin-action(action_region_settlement), 副本经 sync-settlement_rules.ps1 分发
   'settlement_rules.js': ['admin-action'],
+  // 区域联营 TP-6(2027-01-02): 合作方管理纯规则(状态机/资质到期/配置与合同版本化/保证金双人复核/终止 SOP/敏感加密,
+  //   规范源 _shared/partner_org_rules.js); 消费方 admin-action(action_region_partner), 副本经 sync-partner_org_rules.ps1 分发
+  'partner_org_rules.js': ['admin-action'],
   'test_data.js': ['demand-publish', 'order-create', 'admin-action', 'init-db'],
   'partner_audit.js': ['partner-action', 'admin-action', 'demand-match', 'order-create'],
   'no_show_rules.js': ['order-action', 'admin-action'],

@@ -116,7 +116,13 @@ const SCOPE_ACTION_GRANTS = {
     'no_show_report_list', 'no_show_decide',
     'partner_profile_pending_list', 'partner_profile_review', 'review',
     // TP-5: 台账/对账单只读(方案 §6.2 P_OPS 只读; 写/发布/调整均未授)
-    'settlement_rule_get', 'ledger_list', 'statement_list', 'statement_get', 'statement_poll'
+    'settlement_rule_get', 'ledger_list', 'statement_list', 'statement_get', 'statement_poll',
+    // TP-6: 合作方管理(R-07 平台运营域: 提交/审核/状态机/资质/到期扫描/参数与合同版本化/终止 SOP)
+    'partner_org_list', 'partner_org_get', 'partner_org_apply', 'partner_org_review',
+    'partner_org_set_status', 'partner_org_terminate_sop',
+    'partner_qualification_submit', 'partner_qualification_review', 'partner_qualification_expire_scan',
+    'partner_manage_config_set', 'partner_manage_config_rollback',
+    'partner_contract_set', 'partner_contract_rollback'
   ],
   P_AUDIT: [
     'audit_init', 'audit_query', 'audit_verify', 'evidence_query',
@@ -126,7 +132,9 @@ const SCOPE_ACTION_GRANTS = {
     'blog_list', 'blog_offline', 'blog_restore', 'blog_delete', 'blog_comment_list', 'blog_comment_delete',
     'demand_list', 'demand_offline', 'order_list', 'order_query', 'order_detail',
     'dispute_list', 'dispute_detail', 'dispute_handle',
-    'no_show_report_list', 'no_show_decide', 'penalty'
+    'no_show_report_list', 'no_show_decide', 'penalty',
+    // TP-6: 合作方审核域只读+审核(CAPABILITY_GRANTS partner.review; 写配置/状态未授)
+    'partner_org_list', 'partner_org_get', 'partner_org_review', 'partner_qualification_review'
   ],
   P_FINANCE: [
     'finance_list', 'finance_stats', 'withdraw_list', 'settlement_list', 'order_query',
@@ -140,7 +148,10 @@ const SCOPE_ACTION_GRANTS = {
     'partner_list', 'partner_detail', 'user_list', 'user_detail',
     'order_list', 'order_query', 'order_detail', 'demand_list', 'dispute_list', 'dispute_detail',
     // TP-5: 本区台账/对账单只读
-    'settlement_rule_get', 'ledger_list', 'statement_list', 'statement_get', 'statement_poll'
+    'settlement_rule_get', 'ledger_list', 'statement_list', 'statement_get', 'statement_poll',
+    // TP-6: 合作方管理区域提交+本合作方只读/审核(方案 §6.2: 区域提交, 平台最终配置写未授)
+    'partner_org_list', 'partner_org_get', 'partner_org_apply', 'partner_org_review',
+    'partner_qualification_submit', 'partner_qualification_review'
   ],
   R_OPS: ['user_list', 'user_detail', 'order_list', 'order_query', 'order_detail', 'demand_list'],
   R_REVIEW: [
@@ -150,7 +161,9 @@ const SCOPE_ACTION_GRANTS = {
     'im_degraded_list', 'im_message_admin_list', 'blog_list', 'blog_comment_list',
     'demand_list', 'order_list', 'order_query', 'order_detail',
     'dispute_list', 'dispute_detail', 'dispute_handle',
-    'no_show_report_list', 'no_show_decide'
+    'no_show_report_list', 'no_show_decide',
+    // TP-6: 合作方/资质审核只读+审核(本合作方; CAPABILITY_GRANTS partner.review)
+    'partner_org_list', 'partner_org_get', 'partner_org_review', 'partner_qualification_review'
   ],
   R_FINANCE: [
     'finance_list', 'finance_stats', 'withdraw_list', 'settlement_list', 'order_query',

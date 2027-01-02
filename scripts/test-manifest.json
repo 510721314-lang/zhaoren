@@ -168,6 +168,17 @@
     "user_ec_update: 姓名/手机号格式有误 → ec_field",
     "user_ec_update: 手机号加密密钥未配置 → ec_no_key"
   ],
+  "cloudfunctions/_shared/admin-action-region-partner.entry.test.js": [
+    "TP-6 放行表: 新 action 按矩阵登记(P_OPS 写/R_ADMIN 与 R_REVIEW 本合作方提交审核/P_AUDIT 审核/P_FINANCE 无)",
+    "作用域门: 无 token fail-closed; R_FINANCE scope_forbidden; R_ADMIN 跨合作方 get/apply 拒绝; 列表仅见本合作方",
+    "入驻全链路 UAT: 申请→审核中→资质提交/审核→复核通过→合同 DPA→启用, 审计前后可追溯",
+    "状态机与 CAS: 跳级/直终/非审核态审核拒绝; CAS 冲突 ORG_STATUS_CONFLICT",
+    "敏感加密与输出投影: 密钥缺失 fail-closed; 夹具兼容掩码且永不回明文/密文",
+    "配置版本化: 单调递增+历史+回滚追加新版本+原因必填+非法拒绝+权限门",
+    "合同/责任模板: DPA 门控 user_data_visible 切换+版本回滚+非法字段拒绝",
+    "资质到期: 过期提交 QUALIFICATION_EXPIRED; 审核校验; 到期扫描 active→pending_renewal+绑定停用+仅平台",
+    "终止 SOP 全链路演练: 启动停新单→在途→冻结→保证金双人复核→发票→数据交还→终止+绑定终止+审计"
+  ],
   "cloudfunctions/_shared/admin-action-region-settlement.entry.test.js": [
     "TP-5 放行表: 新 action 按矩阵登记(R_FINANCE/ R_ADMIN 只读, P_OPS 只读, P_FINANCE 写, R_FINANCE 调整单)",
     "作用域门: 无 token(key 模式) → SCOPE_FAIL_CLOSED; R_FINANCE 跨区 → CROSS_REGION_FORBIDDEN; P_OPS 写 → scope_forbidden",
@@ -1038,6 +1049,29 @@
     "部分通过(仅bio) → 保持锁, 不置 approved",
     "驳回某栏目 → 清 pending + 保持锁 + hist 带 reason/scope + 操作人脱敏",
     "非法字段被白名单拦截"
+  ],
+  "cloudfunctions/_shared/partner_org_rules.test.js": [
+    "canTransitionOrg: 全链路合法迁移通过, 终态/跳级/非法状态拒绝",
+    "validateApplyFields: 必填校验与 G0-6 占位默认配置生效",
+    "validateApplyFields: 非法配置覆盖/非法资质类型拒绝",
+    "mergeManageConfig/validateManageConfig: 嵌套 sla/penalty 合并与非法值拒绝",
+    "validateContractFields/mergeContractFields: 必填/DPA 时间默认/非法拒绝",
+    "canViewUserData: 未签 DPA 不可见用户数据, 终止/驳回后不可见",
+    "validateQualificationFields: 类型/有效期/文件校验",
+    "isQualificationExpired: 仅 approved 且 valid_to < now 判过期",
+    "computeQualificationStatus: 缺/待审/通过/过期四态计算",
+    "evaluateQualificationGate: 过期 → QUALIFICATION_EXPIRED, 缺/待审 → QUALIFICATION_MISSING",
+    "validateReview: start/approve/reject 流转校验与驳回原因必填",
+    "validateQualificationReview: 仅 pending 可审核, 驳回须原因",
+    "nextVersion/findSnapshot/appendHistory: 版本单调递增与历史截断保留最新",
+    "脱敏 helper: 信用代码/法人/联系方式/结算账户",
+    "敏感加密: AES-256-GCM 往返/密钥解析优先级/密文篡改与错钥返回空",
+    "buildSensitiveWrite: 密钥缺失 fail-closed 与密文/掩码补丁",
+    "projectOrgForView: 输出永不回明文/密文, 兼容 TP-1 夹具明文按口径现算掩码",
+    "projectQualificationForView: cert_no 明文与密文均剥离",
+    "validateDepositDisposition: 免押/退还/扣罚与双人复核强制",
+    "终止 SOP: 计划初始化/冻结天数校验/步骤推进与完成判定",
+    "validateTerminationStep: 顺序/在途单/冻结期/保证金双人/发票/数据交还全路径"
   ],
   "cloudfunctions/_shared/payment-mock.entry.test.js": [
     "withdraw: 非法金额 → wd_amount",
