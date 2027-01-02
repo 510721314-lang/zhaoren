@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 版本/状态 | v1.1 / 2027-01-02 / **待触发（未开启）**——`region_default` 维持关闭，本文件作为将来扩大 `region-timer` 灰度的准入门禁与执行前检查表；2027-01-02 只读复核后用户确认维持关闭并登记复核结果（A/B/C 仍未满足，无云端配置变更） |
+| 版本/状态 | v1.2 / 2027-01-02 / **待触发（未开启）**——`region_default` 维持关闭；2027-01-02 只读复核后用户确认「执行 dry-run 预演」：已完成 C3~C6 空跑预演并修复 config_set 移除区域失效缺陷（code `c74c6246`），最终配置 version 6 恢复仅 A/B 灰度/dry_run=false；A/B 类门槛仍未满足，不扩灰度 |
 | 背景 | 当前 `region-timer` 灰度=`REGION_TEST_A`+`REGION_TEST_B`（配置 version 2），`region_default` 仍关闭；自动触发心跳与四任务+补演练均已通过（见 [TP-8 演练通报 v1.1](file:///c:/zhaoren/docs/specs/region-joint-operation-tp8-drill-notice-v1.0.md)） |
 | 评估结论 | **当前无必要扩展到 `region_default`**：云端 `region_org_binding` 仅有 A/B 夹具绑定，`region_default` 无绑定合作方，开启后四任务均空跑；且 G0-3 DPA 未签、G0-6 参数未确认、导出默认关闭。待下列门禁全部满足后再由用户明确指示扩灰度 |
 | 关联约束 | 模拟支付口径不变（用户 2027-01-02「目前只能采取模拟支付」）；`region_default` 存量数据：demand 6023（回填后）/ order_main 282 等，参见 [TP-4 批次报告](file:///c:/zhaoren/docs/specs/region-joint-operation-tp4-backfill-report-v1.0.md) |
@@ -36,12 +36,12 @@
 
 | # | 准入项 | 要求 | 状态 |
 |---|---|---|---|
-| C1 | 明确 `region_default` 对账范围：基于北京昨日窗口 + 区域绑定合作方筛选；确认存量 282 单中哪些落在周期内、是否会产生预期差异 | 基线核对记录 | ☐ |
-| C2 | 存量异常清单 388 条治理状态知悉（`??` 225 条疑似脏数据等），不阻塞 timer 但不得误判为新增差异 | 引用 TP-4 报告 | ☐ |
-| C3 | 备份当前区域配置：记录 `admin_config.region_timer` 当前 version 与配置快照 | 只读回读 + deploy-log 留痕 | ☐ |
-| C4 | 临时开启 `dry_run=true` 对 `region_default`（仅加入区域白名单但不写业务/告警）跑至少 1 个完整对账周期（建议覆盖一次 15 分钟自动触发 + 手工 run 核对） | dry-run 统计记录，零业务写入 | ☐ |
-| C5 | 核对 dry-run 输出：`regions_processed`、各任务计数、预期对账差异/告警基线；确认 `errors=0`、无意外写库/告警 | 核对结论（差异清单/告警预期） | ☐ |
-| C6 | dry-run 后恢复 `dry_run=false`（或保持仅 A/B 灰度），记录配置版本变化与审计 | config 回读 + 审计 P2 | ☐ |
+| C1 | 明确 `region_default` 对账范围：基于北京昨日窗口 + 区域绑定合作方筛选；确认存量 282 单中哪些落在周期内、是否会产生预期差异 | 基线核对记录 | ☐（本次空跑 `orgs_total=0` 无绑定，未形成实质对账差异基线；待 B3/B4 就绪后重跑） |
+| C2 | 存量异常清单 388 条治理状态知悉（`??` 225 条疑似脏数据等），不阻塞 timer 但不得误判为新增差异 | 引用 TP-4 报告 | ☐（待正式扩灰度前确认登记） |
+| C3 | 备份当前区域配置：记录 `admin_config.region_timer` 当前 version 与配置快照 | 只读回读 + deploy-log 留痕 | ☑（2027-01-02：version 2 配置/状态/业务基线快照已存 `C:\zhaoren-bak\p0-l9-20270102\`） |
+| C4 | 临时开启 `dry_run=true` 对 `region_default`（仅加入区域白名单但不写业务/告警）跑至少 1 个完整对账周期（建议覆盖一次 15 分钟自动触发 + 手工 run 核对） | dry-run 统计记录，零业务写入 | ☑（2027-01-02 手工 run 一轮：version 3 加入 `region_default`+`dry_run=true`，`regions_processed=3`；因全局 dry_run 临时影响 A+B 且无绑定空跑，未等待 15 分钟自动触发即恢复） |
+| C5 | 核对 dry-run 输出：`regions_processed`、各任务计数、预期对账差异/告警基线；确认 `errors=0`、无意外写库/告警 | 核对结论（差异清单/告警预期） | ☑（空跑基线：`region_default` 四任务全 0/`orgs_total=0`、`A/B` dry_run 跳过既有报告、`alerts=0`/`errors=0`；业务集合零写入；实质差异基线待绑定后重跑） |
+| C6 | dry-run 后恢复 `dry_run=false`（或保持仅 A/B 灰度），记录配置版本变化与审计 | config 回读 + 审计 P2 | ☑（发现 CloudBase update 深层合并残留 region_default，已 `$unset` 修正并修复 code `c74c6246`；恢复 version 4，部署后 `REGION_TEST_Z` 加白/移除烟测 version 5→6 验证真实移除；最终 config 与预演前 normalize 等价） |
 
 ### D. 扩灰度执行与回滚（准入通过后）
 
@@ -64,6 +64,7 @@
 - 健康：自动触发已验证（`heartbeat_at=1798857016560` 对应北京时间 10:30:16，`last_status=ok`/2 区域/0 告警/0 错误）；最近一次状态 `last_status=ok`、`alerts=0`、`errors=0`、`retry_queue=0`；演练残留 0。
 - 结论：**保持 A+B 灰度继续观察，暂不开启 `region_default`；待本清单 A/B/C 全部满足并经用户指示后按 D 执行。**
 - **2027-01-02 只读复核（find-only，未改任何配置）**：`admin_config.region_timer` version=2（仅 A+B）、`region_timer_state` `last_status=ok`/`heartbeat_at=1798860610357`/`retry_queue=[]`；`region_default` active 存在 + `rule_region_default_v1` active(1000bp/ORG_PLATFORM_SELF) → B1/B2 满足；`region_org_binding(region_default)` **0 条**（B4 不满足，开启即空跑）；`partner_org` active 仅 `ORG_TEST_1/ORG_TEST_2` 两个 `is_test` 夹具、`partner_qualification` approved **0 条**（B3 不满足）；默认 `region_data_policy` **0 条**（B5 未确认）；A1/A2/A3 合规与参数门禁未关闭；C 组 dry-run 未执行。**用户选择「维持关闭并登记复核」，不做 dry-run/不扩灰度；待 G0 门禁关闭且 `region_default` 有有效合作方绑定与已审资质后重新评估。**
+- **2027-01-02 C3~C6 dry-run 空跑预演（用户确认执行；未扩灰度）**：备份 version 2 配置/状态/业务基线；`config_set` version 3 临时加入 `region_default` 且 `dry_run=true` → 手动 run 实测 `regions_processed=3`、`region_default` 四任务全 0（`orgs_total=0`）、`alerts=0`/`errors=0`、`retry_queue=[]`，`settlement_adjustment`/`export_task`/`partner_qualification` 均 0 写入；恢复时发现 **CloudBase `update` 深层合并**导致 `regions.region_default=null` 仅响应/历史移除、文档顶层仍残留启用键（version 4）→ 立即 `$unset config.regions.region_default` 修正；根因修复 code `c74c6246`（`region-timer` `config_set` 改用 `_.set(v.fields)` 整对象替换 config + 回归断言，已部署/冷启动/回读 SHA 一致）；部署后 `REGION_TEST_Z` 加白/移除烟测 version 5→6 验证移除真实生效；最终 version 6：`dry_run=false`、仅 `REGION_TEST_A/B`、normalize 配置与预演前等价、`region_timer_state` `last_status=ok`/`regions_processed=2`/`alerts=0`/`errors=0`/`retry_queue=[]`、业务集合零写入（`region_timer_config_set` 审计 6 条、`region_timer_*` 事件 8 条均为配置/既有报告）；**仍保持关闭，A/B 类门槛未满足，待主数据就绪后按 D 执行（C1/C2 需在正式扩灰度前补齐）。**
 
 ## 三、附：执行入口备忘（不改变当前配置）
 
