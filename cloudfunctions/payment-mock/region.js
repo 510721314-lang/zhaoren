@@ -57,6 +57,19 @@ function failClosedGuards({ cityDocs, region, hasRule }) {
   }
 }
 
+// 区域级执行开关(2027-01-02 P0-L5): 'shadow'=影子读(仅写快照字段+沿用全局费率, 不 fail-closed 阻断旧流程);
+//   'enforce'=强制(当前 P0 默认口径: fail-closed 守卫+按区域规则费率)。缺省一律 enforce, 保证已上线区域零行为变化;
+//   新区域灰度可按区域文档字段 enforcement:'shadow' 先影子验证, 再切 'enforce'。
+function normalizeEnforcement(v) {
+  return String(v || '').trim() === 'shadow' ? 'shadow' : 'enforce';
+}
+function effectiveEnforcementMode({ cityDocs, region }) {
+  if (region) return normalizeEnforcement(region.enforcement);
+  const docs = Array.isArray(cityDocs) ? cityDocs : [];
+  if (docs.length > 0 && docs.every((d) => d && d.enforcement === 'shadow')) return 'shadow';
+  return 'enforce';
+}
+
 // 版本降序(区域内多版本规则/配置取最新; 不依赖 orderBy 以规避驱动差异)
 function byVersionDesc(a, b) {
   return (Number(b && b.version) || 0) - (Number(a && a.version) || 0);
@@ -115,17 +128,37 @@ async function resolveActiveRegionRate({ db, cityCode, districtCode, scene, glob
     }
   }
 
-  // ④ fail-closed 守卫: 城市禁用/地址无覆盖/规则缺失 → 抛区域错误码(调用方转业务响应)
-  failClosedGuards({ cityDocs, region, hasRule: !!rule });
-
-  // ⑤ 区域配置版本(快照元数据, 尽力而为; 不影响费率): region_config active 最新版本
+  // ④ 区域配置版本(快照元数据, 尽力而为; 不影响费率): region_config active 最新版本
   let configVersion = null;
-  try {
-    const cr = await db.collection('region_config')
-      .where({ region_id: region.region_id, status: 'active' }).limit(5).get();
-    const rows = ((cr && cr.data) || []).slice().sort(byVersionDesc);
-    if (rows[0]) configVersion = rows[0].version || null;
-  } catch (e) { configVersion = null; }
+  if (region) {
+    try {
+      const cr = await db.collection('region_config')
+        .where({ region_id: region.region_id, status: 'active' }).limit(5).get();
+      const rows = ((cr && cr.data) || []).slice().sort(byVersionDesc);
+      if (rows[0]) configVersion = rows[0].version || null;
+    } catch (e) { configVersion = null; }
+  }
+
+  // ④.5 区域级执行开关: shadow=影子读(仅写快照字段, 不抛错, 费率沿用全局=旧行为不变);
+  //     enforce=强制(fail-closed 守卫 + 按区域生效规则费率, 即 P0 既有默认口径)
+  const mode = effectiveEnforcementMode({ cityDocs, region });
+  if (mode === 'shadow') {
+    if (!region) return globalResult();
+    return {
+      regionId: region.region_id || null,
+      orgId: rule ? (rule.org_id || null) : null,
+      ruleVersion: rule ? (rule.version || null) : null,
+      configVersion,
+      rateFen: globalRateFen,
+      source: 'region',
+      shadow: true,
+      enforcementMode: 'shadow',
+      cityCode: city
+    };
+  }
+
+  // ⑤ fail-closed 守卫: 城市禁用/地址无覆盖/规则缺失 → 抛区域错误码(调用方转业务响应)
+  failClosedGuards({ cityDocs, region, hasRule: !!rule });
 
   const rateFen = Number(rule.platform_fee_rate_bp);
   if (!Number.isFinite(rateFen) || rateFen < 0) {
@@ -138,6 +171,8 @@ async function resolveActiveRegionRate({ db, cityCode, districtCode, scene, glob
     configVersion,
     rateFen,
     source: 'region',
+    shadow: false,
+    enforcementMode: 'enforce',
     cityCode: city
   };
 }
@@ -155,6 +190,8 @@ async function resolveActiveRegionRate({ db, cityCode, districtCode, scene, glob
  * @throws {Error&{code,regionError}} REGION_NOT_FOUND(仅区域单)
  */
 async function resolveOrderRegionRate({ db, order, globalRateFen }) {
+  // 影子单(创建时 region_enforcement='shadow'): 后续支付/确认/变更一律沿用全局费率, 不按区域规则重算
+  if (order && order.region_enforcement === 'shadow') return { rateFen: globalRateFen, source: 'global' };
   const ver = order && order.settlement_rule_version;
   const regionId = order && order.region_id;
   if (!ver || !regionId || !db) return { rateFen: globalRateFen, source: 'global' };   // 存量/全局单
@@ -185,13 +222,19 @@ function regionSnapshotFields(r) {
   if (!r || r.source !== 'region') {
     return { region_id: null, city_code: null, org_id: null, config_version: null, settlement_rule_version: null };
   }
-  return {
+  const out = {
     region_id: r.regionId || null,
     city_code: r.cityCode || null,
     org_id: r.orgId || null,
     config_version: r.configVersion || null,
     settlement_rule_version: r.ruleVersion || null
   };
+  // 仅影子单写入执行模式标记, 后续环节据此沿用全局费率; enforce 单保持原 5 字段不变(存量零差异)
+  if (r.shadow === true) out.region_enforcement = 'shadow';
+  return out;
 }
 
-module.exports = { resolveActiveRegionRate, resolveOrderRegionRate, regionSnapshotFields, failClosedGuards };
+module.exports = {
+  resolveActiveRegionRate, resolveOrderRegionRate, regionSnapshotFields, failClosedGuards,
+  normalizeEnforcement, effectiveEnforcementMode
+};

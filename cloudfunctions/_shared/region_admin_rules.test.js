@@ -7,7 +7,10 @@ test('validateRegionCreate: 合法/缺字段/非法ID/status/geo_policy 校验',
   const ok = R.validateRegionCreate({ region_id: 'REGION_CQ_1', name: '重庆一区', city_code: '重庆', district_codes: ['渝中区', '渝中区'], geo_policy: { radius_km: 30 } });
   assert.strictEqual(ok.ok, true);
   assert.strictEqual(ok.fields.status, 'draft');
+  assert.strictEqual(ok.fields.enforcement, 'enforce');
   assert.deepStrictEqual(ok.fields.district_codes, ['渝中区']);
+  assert.strictEqual(R.validateRegionCreate({ region_id: 'REGION_CQ_2', name: '重庆二区', city_code: '重庆', enforcement: 'shadow' }).fields.enforcement, 'shadow');
+  assert.strictEqual(R.validateRegionCreate({ region_id: 'REGION_CQ_3', name: '重庆三区', city_code: '重庆', enforcement: 'bad' }).code, 'REGION_BAD_FIELD');
   assert.strictEqual(R.validateRegionCreate({ region_id: 'x', name: 'a', city_code: 'c' }).code, 'REGION_BAD_FIELD');
   assert.strictEqual(R.validateRegionCreate({ region_id: 'REGION_X', name: '', city_code: 'c' }).code, 'REGION_BAD_FIELD');
   assert.strictEqual(R.validateRegionCreate({ region_id: 'REGION_X', name: 'a', city_code: '' }).code, 'REGION_BAD_FIELD');
@@ -23,6 +26,8 @@ test('validateRegionUpdate: 部分字段/空更新/非法值', () => {
   assert.strictEqual(ok.ok, true);
   assert.strictEqual(ok.fields.name, '新名');
   assert.strictEqual(ok.fields.parent_region_id, null);
+  assert.strictEqual(R.validateRegionUpdate({ enforcement: 'shadow' }).fields.enforcement, 'shadow');
+  assert.strictEqual(R.validateRegionUpdate({ enforcement: 'bad' }).code, 'REGION_BAD_FIELD');
   assert.strictEqual(R.validateRegionUpdate({}).code, 'REGION_BAD_FIELD');
   assert.strictEqual(R.validateRegionUpdate({ city_code: '' }).code, 'REGION_BAD_FIELD');
   assert.strictEqual(R.validateRegionUpdate({ geo_policy: [] }).code, 'REGION_BAD_FIELD');

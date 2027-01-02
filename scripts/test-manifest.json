@@ -1180,6 +1180,14 @@
     "overrideOrderLock: 未支付可改派; 已支付/已结算/资金字段锁定",
     "validateOverrideDecision: 审批/驳回原因规则"
   ],
+  "cloudfunctions/_shared/region_enforcement.test.js": [
+    "normalizeEnforcement/effectiveEnforcementMode: 缺省 enforce(保持上线区域零变化), 显式 shadow 生效",
+    "强制模式(默认): 命中区域规则费率 900bp 并写 5 字段快照, 不加 shadow 标记",
+    "影子模式: 仍写快照字段但费率沿用全局(旧行为不变), 快照带 region_enforcement=shadow",
+    "影子模式: 规则缺失/城市停用不抛错(fail-open 沿用全局), 未命中区域快照全 null",
+    "强制模式回归: 规则缺失仍 fail-closed 抛 REGION_NOT_FOUND(不因开关退化)",
+    "后续环节: shadow 单沿用全局费率; enforce 单按快照版本规则; 存量单全局"
+  ],
   "cloudfunctions/_shared/region_ops_rules.test.js": [
     "validateDashboardFilters: 默认近 30 天/非法范围/超 366 天拒绝",
     "computeDashboardMetrics: 需求/订单/成单完成率/GMV/退款/台账/供给/SLA 聚合",

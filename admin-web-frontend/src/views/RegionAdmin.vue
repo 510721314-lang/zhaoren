@@ -32,6 +32,9 @@
           <el-table-column label="状态" width="95">
             <template #default="{row}"><el-tag size="small" :type="row.status==='active'?'success':row.status==='suspended'?'warning':row.status==='closed'?'info':'primary'">{{ row.status }}</el-tag></template>
           </el-table-column>
+          <el-table-column label="执行模式" width="100">
+            <template #default="{row}"><el-tag size="small" :type="(row.enforcement||'enforce')==='shadow'?'warning':'success'">{{ row.enforcement || 'enforce' }}</el-tag></template>
+          </el-table-column>
           <el-table-column label="区县" min-width="140">
             <template #default="{row}">{{ (row.district_codes || []).join('、') }}</template>
           </el-table-column>
@@ -183,6 +186,9 @@
         <el-form-item v-if="regionMode==='create'" label="初始状态">
           <el-select v-model="regionForm.status"><el-option label="draft" value="draft" /><el-option label="active" value="active" /></el-select>
         </el-form-item>
+        <el-form-item label="执行模式">
+          <el-select v-model="regionForm.enforcement"><el-option label="enforce(强制, 默认)" value="enforce" /><el-option label="shadow(影子读)" value="shadow" /></el-select>
+        </el-form-item>
       </el-form>
       <template #footer><el-button @click="regionDlg=false">取消</el-button><el-button type="primary" :loading="busy" @click="saveRegion">保存</el-button></template>
     </el-dialog>
@@ -220,7 +226,7 @@ const regions = ref([]);
 const rf = reactive({ status: '', city_code: '', q: '' });
 const regionDlg = ref(false);
 const regionMode = ref('create');
-const regionForm = reactive({ region_id: '', name: '', city_code: '', districts: '', status: 'draft' });
+const regionForm = reactive({ region_id: '', name: '', city_code: '', districts: '', status: 'draft', enforcement: 'enforce' });
 const statusDlg = ref(false);
 const statusForm = reactive({ region_id: '', status: 'suspended', reason: '' });
 
@@ -251,18 +257,18 @@ async function loadRegions() {
 }
 function openRegionCreate() {
   regionMode.value = 'create';
-  Object.assign(regionForm, { region_id: '', name: '', city_code: '', districts: '', status: 'draft' });
+  Object.assign(regionForm, { region_id: '', name: '', city_code: '', districts: '', status: 'draft', enforcement: 'enforce' });
   regionDlg.value = true;
 }
 function openRegionEdit(row) {
   regionMode.value = 'edit';
-  Object.assign(regionForm, { region_id: row.region_id, name: row.name, city_code: row.city_code, districts: (row.district_codes || []).join(','), status: row.status });
+  Object.assign(regionForm, { region_id: row.region_id, name: row.name, city_code: row.city_code, districts: (row.district_codes || []).join(','), status: row.status, enforcement: row.enforcement || 'enforce' });
   regionDlg.value = true;
 }
 async function saveRegion() {
   busy.value = true;
   try {
-    const base = { region_id: regionForm.region_id.trim(), name: regionForm.name.trim(), city_code: regionForm.city_code.trim(), district_codes: splitList(regionForm.districts) };
+    const base = { region_id: regionForm.region_id.trim(), name: regionForm.name.trim(), city_code: regionForm.city_code.trim(), district_codes: splitList(regionForm.districts), enforcement: regionForm.enforcement };
     const r = regionMode.value === 'create'
       ? await call('region_create', Object.assign({}, base, { status: regionForm.status }))
       : await call('region_update', Object.assign({}, base, { reason: '后台编辑区域' }));

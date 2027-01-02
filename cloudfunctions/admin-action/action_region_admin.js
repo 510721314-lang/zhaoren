@@ -170,7 +170,7 @@ async function region_update(ctx) {
   const cityRes = await syncCityEnabled(ctx, cities);
   const after = Object.assign({}, old, v.fields, { updated_at: now });
   await logEvent('P2', 'region_update', openid, {
-    region_id: rid, change_before: { name: old.name, city_code: old.city_code, district_codes: old.district_codes, parent_region_id: old.parent_region_id, geo_policy: old.geo_policy },
+    region_id: rid, change_before: { name: old.name, city_code: old.city_code, district_codes: old.district_codes, parent_region_id: old.parent_region_id, geo_policy: old.geo_policy, enforcement: old.enforcement || 'enforce' },
     change_after: v.fields, reason: R.str(event.reason), city_enabled_changed: cityRes.changed, by: actorOf(ctx)
   });
   return ok({ region: after, city_enabled: cityRes.city_enabled, city_enabled_changed: cityRes.changed });

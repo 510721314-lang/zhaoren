@@ -4,6 +4,7 @@
 'use strict';
 
 const REGION_STATUSES = ['draft', 'active', 'suspended', 'closed'];
+const REGION_ENFORCEMENT_MODES = ['shadow', 'enforce'];
 const REGION_TRANSITIONS = {
   draft: ['active', 'closed'],
   active: ['suspended', 'closed'],
@@ -76,11 +77,15 @@ function validateRegionCreate(input) {
   if (['draft', 'active'].indexOf(status) < 0) {
     return { ok: false, code: 'REGION_BAD_FIELD', msg: '新建区域 status 仅支持 draft/active(缺省 draft)' };
   }
+  const enforcement = inp.enforcement === undefined || inp.enforcement === null || inp.enforcement === '' ? 'enforce' : str(inp.enforcement);
+  if (REGION_ENFORCEMENT_MODES.indexOf(enforcement) < 0) {
+    return { ok: false, code: 'REGION_BAD_FIELD', msg: 'enforcement 仅支持 shadow/enforce(缺省 enforce)' };
+  }
   return {
     ok: true,
     fields: {
       region_id: regionId, name, city_code: cityCode, district_codes: districts,
-      parent_region_id: parentRegionId, geo_policy: gp.value, status
+      parent_region_id: parentRegionId, geo_policy: gp.value, status, enforcement
     }
   };
 }
@@ -116,7 +121,12 @@ function validateRegionUpdate(input) {
     if (!gp.ok) return gp;
     fields.geo_policy = gp.value;
   }
-  if (Object.keys(fields).length === 0) return { ok: false, code: 'REGION_BAD_FIELD', msg: '无可更新字段(name/city_code/district_codes/parent_region_id/geo_policy)' };
+  if (inp.enforcement !== undefined) {
+    const ef = str(inp.enforcement);
+    if (REGION_ENFORCEMENT_MODES.indexOf(ef) < 0) return { ok: false, code: 'REGION_BAD_FIELD', msg: 'enforcement 仅支持 shadow/enforce' };
+    fields.enforcement = ef;
+  }
+  if (Object.keys(fields).length === 0) return { ok: false, code: 'REGION_BAD_FIELD', msg: '无可更新字段(name/city_code/district_codes/parent_region_id/geo_policy/enforcement)' };
   return { ok: true, fields };
 }
 
@@ -370,7 +380,7 @@ function validateOverrideDecision(decision, reason) {
 }
 
 module.exports = {
-  REGION_STATUSES, REGION_TRANSITIONS, BINDING_STATUSES, BINDING_TRANSITIONS,
+  REGION_STATUSES, REGION_TRANSITIONS, REGION_ENFORCEMENT_MODES, BINDING_STATUSES, BINDING_TRANSITIONS,
   CONFIG_STATUSES, ROUTING_MODES, QUOTA_PERIODS, OVERRIDE_STATUSES, OVERRIDE_LOCKED_STATUSES,
   str, toInt, isPlainObject, validId, validRegionId,
   validateRegionCreate, validateRegionUpdate, canTransitionRegion, nextCityEnabled,

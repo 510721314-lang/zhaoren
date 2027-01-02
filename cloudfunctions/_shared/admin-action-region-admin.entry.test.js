@@ -105,18 +105,20 @@ test('区域主数据: 创建/重复/校验 → 更新 → 状态机(CAS+原因)
   const { main, sdk } = boot(store);
   const bad = await call(main, 'tok_ops1', 'region_create', { region_id: 'x', name: 'bad', city_code: '绵阳' });
   assert.strictEqual(bad.ok, false);
-  const created = await call(main, 'tok_ops1', 'region_create', { region_id: 'REGION_C_1', name: '测试分区一', city_code: '绵阳', district_codes: ['A区', 'B区'], status: 'active' });
+  const created = await call(main, 'tok_ops1', 'region_create', { region_id: 'REGION_C_1', name: '测试分区一', city_code: '绵阳', district_codes: ['A区', 'B区'], status: 'active', enforcement: 'shadow' });
   assert.strictEqual(created.ok, true, created.msg);
   assert.strictEqual(created.data.city_enabled_changed, true);
   assert.deepStrictEqual(created.data.city_enabled, ['成都', '重庆', '绵阳']);
+  assert.strictEqual(store.region.REGION_C_1.enforcement, 'shadow');
   assert.deepStrictEqual(store.admin_config.global.city_enabled, ['成都', '重庆', '绵阳']);
   const dup = await call(main, 'tok_ops2', 'region_create', { region_id: 'REGION_C_1', name: '重复', city_code: '绵阳' });
   assert.strictEqual(dup.ok, false);
   assert.strictEqual(dup.code, 'REGION_EXISTS');
 
-  const upd = await call(main, 'tok_ops1', 'region_update', { region_id: 'REGION_C_1', name: '测试分区一改', district_codes: ['A区'] });
+  const upd = await call(main, 'tok_ops1', 'region_update', { region_id: 'REGION_C_1', name: '测试分区一改', district_codes: ['A区'], enforcement: 'enforce' });
   assert.strictEqual(upd.ok, true, upd.msg);
   assert.strictEqual(store.region.REGION_C_1.name, '测试分区一改');
+  assert.strictEqual(store.region.REGION_C_1.enforcement, 'enforce');
   const updClosed = await call(main, 'tok_audit', 'region_update', { region_id: 'REGION_C_1', name: 'x' });
   assert.strictEqual(updClosed.ok, false); // P_AUDIT 未授写
 
